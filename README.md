@@ -79,6 +79,31 @@ MovieLens data should be obtained from its official source and used according to
 
 Do not commit API keys, credentials, or private user data. Keep secrets in environment variables and exclude local data files and generated experiment outputs from version control where appropriate.
 
+## Pilot (week 1)
+
+The first pilot from the project brief: one local Hugging Face model, 20 candidate
+movies, two personas that differ in one attribute (mainstream vs niche), top-10 as
+JSON, 3 runs per persona with the candidates shuffled, overlap measured with
+Jaccard@10 and RBO. Explanation and results: [PILOT.md](PILOT.md).
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt     # CPU-only machine: see the torch note inside the file
+python -m pilot.download_data       # MovieLens 1M from GroupLens, MD5-checked, into data/ (git-ignored)
+pytest                              # metrics, JSON parsing, personas, candidates
+python -m pilot.run                 # 6 model calls -> results/pilot/runs.jsonl
+python -m pilot.analyze             # overlap tables -> results/pilot/summary.md
+```
+
+| File | What it does |
+| --- | --- |
+| `pilot/data.py` | Loads MovieLens 1M, popularity = number of ratings, picks the 20 candidates |
+| `pilot/personas.py` | The persona template, the two levels, and the exact prompt |
+| `pilot/llm.py` | Runs the model with `transformers`, greedy decoding, thinking off |
+| `pilot/parsing.py` | Checks each answer: valid JSON, 10 distinct ids, all from the list |
+| `pilot/metrics.py` | Jaccard@10 and Rank-Biased Overlap |
+| `pilot/run.py` / `pilot/analyze.py` | The experiment loop and the analysis |
+
 ## Project Status
 
 Initial pilot setup. This README describes the intended design; implementation and experimental results will be added as development progresses.

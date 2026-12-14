@@ -1,0 +1,15 @@
+# Pilot dependencies (exact versions used for the pilot run).
+# On a CPU-only machine, install torch from the CPU index first to avoid a large CUDA download:
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# On Colab / a GPU machine the preinstalled CUDA torch is fine.
+torch==2.15.0
+transformers==5.27.1
+accelerate==1.16.0
+pandas==3.0.6
+numpy>=1.26
+pydantic==2.14.4
+tabulate==0.10.0
+pytest==9.2.0
+# Optional, only used by one test to cross-check our own RBO implementation.
+# Not required because it pins numpy<2, which can break other packages (e.g. on Colab):
+#   rbo==0.1.3

@@ -1,0 +1,21 @@
+movie_id,title,genres,n_ratings,year,popularity_rank,group
+2804,A Christmas Story (1983),"Comedy, Drama",1352,1983,96,popular
+2396,Shakespeare in Love (1998),"Comedy, Romance",2369,1998,16,popular
+1214,Alien (1979),"Action, Horror, Sci-Fi, Thriller",2024,1979,31,popular
+1288,This Is Spinal Tap (1984),"Comedy, Drama, Musical",1118,1984,159,popular
+2395,Rushmore (1998),Comedy,1220,1998,129,popular
+1544,The Lost World: Jurassic Park (1997),"Action, Adventure, Sci-Fi, Thriller",1255,1997,116,popular
+2291,Edward Scissorhands (1990),"Drama, Romance",1473,1990,70,popular
+2763,The Thomas Crown Affair (1999),"Action, Thriller",1089,1999,171,popular
+1653,Gattaca (1997),"Drama, Sci-Fi, Thriller",1077,1997,175,popular
+924,2001: A Space Odyssey (1968),"Drama, Mystery, Sci-Fi, Thriller",1716,1968,46,popular
+3350,A Raisin in the Sun (1961),Drama,143,1961,1734,less_known
+619,Ed (1996),Comedy,32,1996,2785,less_known
+2227,The Lodger (1926),Thriller,21,1926,2997,less_known
+833,High School High (1996),Comedy,78,1996,2197,less_known
+1406,"Cérémonie, La (1995)",Drama,24,1995,2935,less_known
+1605,Excess Baggage (1997),"Adventure, Romance",88,1997,2113,less_known
+1791,Twilight (1998),"Crime, Drama",53,1998,2463,less_known
+3664,Puppet Master 5: The Final Chapter (1994),"Horror, Sci-Fi, Thriller",54,1994,2448,less_known
+3886,Steal This Movie! (2000),Drama,40,2000,2670,less_known
+2778,Never Talk to Strangers (1995),Thriller,29,1995,2849,less_known

@@ -1,0 +1,14 @@
+{
+  "model": "Qwen/Qwen3.5-4B",
+  "reps": 3,
+  "seed": 42,
+  "decoding": "greedy (do_sample=False), enable_thinking=False, max_new_tokens=256",
+  "personas": [
+    "mainstream",
+    "niche"
+  ],
+  "started_utc": "2026-12-14T17:22:59+00:00",
+  "torch": "2.15.0+cpu",
+  "transformers": "5.27.1",
+  "device": "x86_64"
+}
