@@ -1,11 +1,17 @@
-"""Run a Hugging Face chat model locally with plain `transformers`.
+"""Serving (board frame 1): one local Hugging Face model shared by every agent.
 
-Decoding is greedy (do_sample=False): the same prompt always gives the same
-answer. So in the pilot, the ONLY thing that varies between repeated runs of
-the same persona is the order of the candidate list. That makes the
-"same persona, shuffled candidates" comparison a clean noise floor.
+Board settings kept: JSON schema, temperature 0 (greedy decoding), thinking off.
+The board serves Qwen3.5-9B with vLLM; the pilot runs the 4B dev model with
+plain transformers on CPU, and uses Outlines for the JSON schema (the board's
+"vLLM or Outlines + Pydantic").
+
+With greedy decoding the same prompt always gives the same answer, so between
+two runs of the same persona the ONLY thing that changes is the candidate
+order. That is what makes "same persona, other order" a clean noise floor.
 """
 
+import json
+import threading
 import time
 
 import torch
@@ -14,38 +20,61 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 def pick_dtype() -> torch.dtype:
     if torch.cuda.is_available():
-        # The free Colab/Kaggle T4 has no bf16 support -> use fp16 there.
+        # free Colab/Kaggle T4 has no bf16 -> fp16 there
         return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     return torch.bfloat16  # CPU: half the memory of fp32
 
 
 class LocalLLM:
-    def __init__(self, model_id: str):
+    def __init__(self, model_id: str, constrained: bool = True):
         self.model_id = model_id
+        self.constrained = constrained
         self.tokenizer = AutoTokenizer.from_pretrained(model_id)
         self.model = AutoModelForCausalLM.from_pretrained(
             model_id, dtype=pick_dtype(), device_map="auto"
         )
         self.model.eval()
+        self._generators: dict[str, object] = {}
+        self._outlines_model = None
+        # One model, several agents: LangGraph may call agents in parallel threads,
+        # so generation is serialised (results do not depend on call order).
+        self.lock = threading.Lock()
 
-    def generate(self, messages: list[dict], max_new_tokens: int = 256) -> dict:
-        prompt = self.tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=True,
-            enable_thinking=False,  # Qwen3.5: no hidden reasoning -> faster, JSON stays clean
+    def prompt_text(self, messages: list[dict]) -> str:
+        return self.tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
         )
-        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.model.device)
-        start = time.perf_counter()
-        with torch.no_grad():
-            output_ids = self.model.generate(
-                **inputs, max_new_tokens=max_new_tokens, do_sample=False
-            )
-        seconds = time.perf_counter() - start
-        new_ids = output_ids[0, inputs["input_ids"].shape[1] :]
+
+    def _generator(self, schema: dict):
+        key = json.dumps(schema, sort_keys=True)
+        if key not in self._generators:
+            import outlines
+            from outlines.types import JsonSchema
+
+            if self._outlines_model is None:
+                self._outlines_model = outlines.from_transformers(self.model, self.tokenizer)
+            # compact JSON: at most one space between tokens -> fewer tokens to generate
+            output_type = JsonSchema(json.dumps(schema), whitespace_pattern=r"[ ]?")
+            self._generators[key] = outlines.Generator(self._outlines_model, output_type)
+        return self._generators[key]
+
+    def generate(self, messages: list[dict], schema: dict | None = None, max_new_tokens: int = 200) -> dict:
+        prompt = self.prompt_text(messages)
+        prompt_tokens = len(self.tokenizer(prompt)["input_ids"])
+        with self.lock:
+            start = time.perf_counter()
+            if self.constrained and schema is not None:
+                text = self._generator(schema)(prompt, max_new_tokens=max_new_tokens, do_sample=False)
+            else:
+                inputs = self.tokenizer(prompt, return_tensors="pt").to(self.model.device)
+                with torch.no_grad():
+                    ids = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
+                text = self.tokenizer.decode(ids[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True)
+            seconds = time.perf_counter() - start
         return {
-            "text": self.tokenizer.decode(new_ids, skip_special_tokens=True),
-            "prompt_tokens": int(inputs["input_ids"].shape[1]),
-            "output_tokens": int(len(new_ids)),
+            "text": text,
+            "prompt_tokens": prompt_tokens,
+            "output_tokens": len(self.tokenizer(text)["input_ids"]),
             "seconds": round(seconds, 2),
+            "constrained": bool(self.constrained and schema is not None),
         }

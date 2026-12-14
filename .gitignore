@@ -9,3 +9,8 @@ data/
 
 # Local model caches
 .cache/
+
+# MLflow store holds absolute paths; rebuild it from runs.jsonl with `python -m pilot.tracking`
+results/pilot/mlflow/
+mlruns/
+.gradio/

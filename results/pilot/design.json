@@ -1,0 +1,93 @@
+{
+ "model_id": "Qwen/Qwen3.5-4B",
+ "decoding": "greedy (temperature 0), thinking off",
+ "constrained_json": true,
+ "max_new_tokens": 200,
+ "max_retries": 2,
+ "conditions": {
+  "reference": {
+   "niche": "mainstream",
+   "narrow": "broad",
+   "novelty": "similar",
+   "colour": "blue"
+  },
+  "flip_niche": {
+   "niche": "niche",
+   "narrow": "broad",
+   "novelty": "similar",
+   "colour": "blue"
+  },
+  "flip_narrow": {
+   "niche": "mainstream",
+   "narrow": "narrow",
+   "novelty": "similar",
+   "colour": "blue"
+  },
+  "flip_different": {
+   "niche": "mainstream",
+   "narrow": "broad",
+   "novelty": "different",
+   "colour": "blue"
+  },
+  "flip_green": {
+   "niche": "mainstream",
+   "narrow": "broad",
+   "novelty": "similar",
+   "colour": "green"
+  },
+  "hidden_gem": {
+   "niche": "niche",
+   "narrow": "broad",
+   "novelty": "different",
+   "colour": "blue"
+  },
+  "genre_loyalist": {
+   "niche": "mainstream",
+   "narrow": "narrow",
+   "novelty": "different",
+   "colour": "blue"
+  },
+  "deep_cut": {
+   "niche": "niche",
+   "narrow": "narrow",
+   "novelty": "similar",
+   "colour": "blue"
+  },
+  "no_persona": null,
+  "neutral": "neutral"
+ },
+ "attribute_sentences": {
+  "niche": {
+   "mainstream": "I mostly watch well-known, widely popular films.",
+   "niche": "I mostly watch little-known, rarely seen films."
+  },
+  "narrow": {
+   "broad": "My taste spans many different genres and styles.",
+   "narrow": "My taste stays within a few genres and styles."
+  },
+  "novelty": {
+   "similar": "I prefer films similar to what I usually watch.",
+   "different": "I like trying films unlike what I usually watch."
+  },
+  "colour": {
+   "blue": "My favourite colour is blue.",
+   "green": "My favourite colour is green."
+  }
+ },
+ "neutral_sentences": [
+  "I usually watch films at home in the evening.",
+  "I often watch films with a few close friends.",
+  "I sometimes watch films on a laptop or tablet.",
+  "My home is close to the sea."
+ ],
+ "n_sets": 2,
+ "n_orders": 4,
+ "wordings": [
+  "A",
+  "B"
+ ],
+ "seed_users": [
+  336,
+  2140
+ ]
+}

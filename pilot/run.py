@@ -1,78 +1,137 @@
-"""Run the pilot: 2 personas x 3 shuffled candidate orders = 6 model calls.
+"""Experiment runner (board: "a plain Python script for the experiment").
 
-Usage:  python -m pilot.run [--model Qwen/Qwen3.5-4B] [--reps 3]
+Usage:
+    python -m pilot.run                      # the full pilot grid (resumes if interrupted)
+    python -m pilot.run --limit 2            # smoke test: first 2 calls only
+    python -m pilot.run --determinism        # re-run one cell and compare with the grid
 
-For repetition r, the 20 candidates are shuffled with seed (seed + r), and BOTH
-personas see that same order. Every call is saved (prompt, raw answer, parsed
-answer, latency) to results/pilot/runs.jsonl, so the analysis can be redone
-without calling the model again.
+Grid: 10 conditions x 2 candidate sets x 4 orders x 2 wordings = 160 calls.
+Loop order: wording A first (set 0, then set 1), then wording B, so the most
+useful half of the data exists early. Inside one (set, order, wording) cell
+every condition sees exactly the same prompt except the taste block.
 """
 
 import argparse
+import datetime as dt
 import json
-import platform
-from datetime import datetime, timezone
-from pathlib import Path
+import time
 
-import torch
-import transformers
+from pilot import config as C
+from pilot.agent import make_request, rank
+from pilot.personas import levels
+from pilot.tracking import MLflowLogger, RunStore
 
-from pilot.data import load_movies, pick_candidates
-from pilot.llm import LocalLLM
-from pilot.parsing import parse_output
-from pilot.personas import MAINSTREAM_LEVELS, build_messages
 
-OUT_DIR = Path(__file__).resolve().parent.parent / "results" / "pilot"
+def load_sets() -> dict:
+    path = C.OUT_DIR / "candidate_sets.json"
+    if not path.exists():
+        from pilot.data import prepare
+
+        C.OUT_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(prepare(), indent=1, ensure_ascii=False))
+    return json.loads(path.read_text())
+
+
+def grid(n_sets=C.N_CANDIDATE_SETS, n_orders=C.N_ORDERS, wordings=C.WORDINGS, conditions=tuple(C.CONDITIONS)):
+    for wording in wordings:
+        for set_idx in range(n_sets):
+            for order_idx in range(n_orders):
+                for condition in conditions:
+                    yield condition, set_idx, order_idx, wording
+
+
+def run_id(condition, set_idx, order_idx, wording) -> str:
+    return f"{wording}-s{set_idx}-o{order_idx}-{condition}"
+
+
+def run_one(llm, condition, cset, set_idx, order_idx, wording) -> dict:
+    req = make_request(condition, cset, set_idx, order_idx, wording)
+    start = time.perf_counter()
+    res = rank(llm, req["messages"], req["ids"])
+    out = res["output"] or {}
+    ranking_ids = out.get("ranking")
+    return {
+        "run_id": run_id(condition, set_idx, order_idx, wording),
+        "condition": condition,
+        "levels": levels(condition),
+        "set_idx": set_idx,
+        "user_id": cset["user_id"],
+        "order_idx": order_idx,
+        "wording": wording,
+        "order": req["order"],  # movie ids in the order shown (C01..C20)
+        "valid": res["valid"],
+        "ranking_ids": ranking_ids,
+        "ranking": [req["id_to_movie"][x] for x in ranking_ids] if ranking_ids else None,
+        "rationale": out.get("rationale"),
+        "key_trait": out.get("key_trait"),
+        "n_attempts": len(res["attempts"]),
+        "attempts": res["attempts"],
+        "prompt": req["messages"][1]["content"],
+        "seconds_total": round(time.perf_counter() - start, 2),
+        "model_id": llm.model_id,
+        "constrained": llm.constrained,
+        "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def write_design(sets: dict, constrained: bool) -> None:
+    design = {
+        "model_id": C.MODEL_ID, "decoding": "greedy (temperature 0), thinking off",
+        "constrained_json": constrained, "max_new_tokens": C.MAX_NEW_TOKENS,
+        "max_retries": C.MAX_RETRIES, "conditions": C.CONDITIONS,
+        "attribute_sentences": C.ATTRIBUTES, "neutral_sentences": C.NEUTRAL_SENTENCES,
+        "n_sets": C.N_CANDIDATE_SETS, "n_orders": C.N_ORDERS, "wordings": C.WORDINGS,
+        "seed_users": [s["user_id"] for s in sets["sets"]],
+    }
+    (C.OUT_DIR / "design.json").write_text(json.dumps(design, indent=1))
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default="Qwen/Qwen3.5-4B")
-    parser.add_argument("--reps", type=int, default=3)
-    parser.add_argument("--seed", type=int, default=42)
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default=C.MODEL_ID)
+    ap.add_argument("--limit", type=int, default=None, help="stop after this many new calls")
+    ap.add_argument("--free", action="store_true", help="no constrained decoding (Pydantic + retries only)")
+    ap.add_argument("--determinism", action="store_true", help="re-run cell A-s0-o0 and compare")
+    ap.add_argument("--no-mlflow", action="store_true")
+    args = ap.parse_args()
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    candidates = pick_candidates(load_movies(), seed=args.seed)
-    candidates.to_csv(OUT_DIR / "candidates.csv", index=False)
-    candidate_ids = set(candidates["movie_id"])
+    from pilot.llm import LocalLLM  # heavy import only when actually running
 
-    config = {
-        "model": args.model,
-        "reps": args.reps,
-        "seed": args.seed,
-        "decoding": "greedy (do_sample=False), enable_thinking=False, max_new_tokens=256",
-        "personas": list(MAINSTREAM_LEVELS),
-        "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "torch": torch.__version__,
-        "transformers": transformers.__version__,
-        "device": "cuda" if torch.cuda.is_available() else platform.processor() or "cpu",
-    }
-    (OUT_DIR / "config.json").write_text(json.dumps(config, indent=2))
+    sets = load_sets()
+    write_design(sets, not args.free)
+    if args.determinism:
+        store = RunStore(C.OUT_DIR / "determinism.jsonl")
+        todo = list(grid(n_sets=1, n_orders=1, wordings=("A",)))
+    else:
+        store = RunStore(C.OUT_DIR / "runs.jsonl")
+        todo = list(grid())
+    done = store.done_ids()
+    todo = [t for t in todo if run_id(*t) not in done][: args.limit]
+    print(f"{len(done)} calls already done, {len(todo)} to run", flush=True)
+    if not todo:
+        return
 
-    llm = LocalLLM(args.model)
-    with open(OUT_DIR / "runs.jsonl", "w") as log:
-        for rep in range(args.reps):
-            order = candidates.sample(frac=1, random_state=args.seed + rep)
-            for persona in MAINSTREAM_LEVELS:
-                messages = build_messages(persona, order)
-                result = llm.generate(messages)
-                output, error = parse_output(result["text"], candidate_ids)
-                record = {
-                    "persona": persona,
-                    "rep": rep,
-                    "candidate_order": order["movie_id"].tolist(),
-                    "messages": messages,
-                    **result,
-                    "valid": error is None,
-                    "error": error,
-                    "top10": output.top10 if output else None,
-                    "reason": output.reason if output else None,
-                }
-                log.write(json.dumps(record, ensure_ascii=False) + "\n")
-                log.flush()
-                status = "ok" if error is None else f"FAILED ({error})"
-                print(f"rep {rep} {persona:<10} {result['seconds']:6.1f}s  {status}  {record['top10']}")
+    llm = LocalLLM(args.model, constrained=not args.free)
+    logger = None if args.no_mlflow or args.determinism else MLflowLogger()
+    started = time.perf_counter()
+    for i, (condition, set_idx, order_idx, wording) in enumerate(todo, start=1):
+        record = run_one(llm, condition, sets["sets"][set_idx], set_idx, order_idx, wording)
+        store.append(record)
+        if logger:
+            logger.log(record)
+        per_call = (time.perf_counter() - started) / i
+        print(
+            f"[{i}/{len(todo)}] {record['run_id']:<26} valid={record['valid']} "
+            f"attempts={record['n_attempts']} {record['seconds_total']:.0f}s "
+            f"key_trait={record['key_trait']} | ETA {per_call * (len(todo) - i) / 60:.0f} min",
+            flush=True,
+        )
+
+    if args.determinism:
+        grid_runs = {r["run_id"]: r for r in RunStore(C.OUT_DIR / "runs.jsonl").records()}
+        same = [r["ranking"] == grid_runs[r["run_id"]]["ranking"] for r in store.records()
+                if r["run_id"] in grid_runs]
+        print(f"determinism: {sum(same)}/{len(same)} re-runs gave the identical top-10")
 
 
 if __name__ == "__main__":

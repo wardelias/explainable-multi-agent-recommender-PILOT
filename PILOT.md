@@ -1,206 +1,323 @@
-# Pilot: does a one-attribute persona change move an LLM agent's top-10 more than noise does?
+# Pilot: persona agents that differ in one sentence, combined by Borda, explained by counterfactuals
 
-*Run on 14 Dec 2026. Code: `pilot/`. Raw outputs: `results/pilot/runs.jsonl`. Full tables:
-`results/pilot/summary.md`.*
+*Board-aligned pilot, run 14-15 Dec 2026 on a 4-core CPU. Code: `pilot/`. Raw outputs:
+`results/pilot/runs.jsonl`. All tables: `results/pilot/summary.md`. The first, most basic
+pilot (week 1) is kept in the appendix and in `pilot/v1/`.*
 
-## Summary (half page)
+This pilot is a small, working copy of the system and the experiment drawn on our Miro board
+(frames "System", "Experiment" and "Walk-through"), run on MovieLens 1M with the 4B development
+model. Every box on the board exists in code, in a pilot-sized version; section 6 lists each one
+and says where it is and what is still missing.
 
-**Question.** If two agents differ in one persona attribute, do their top-10 lists differ
-more than two runs of the same agent when only the candidate order is shuffled?
-
-**Setup.** `Qwen/Qwen3.5-4B` (bf16, greedy decoding, thinking off) run locally with
-`transformers` on a 4-core CPU. MovieLens 1M. A fixed list of 20 candidate movies: 10 popular
-(top 200 by number of ratings) and 10 less-known (20-150 ratings). Two personas that differ in
-one sentence: **mainstream** ("You mostly watch popular, well-known movies that most people have
-seen.") vs **niche** ("You mostly watch obscure, little-known movies that few people have
-seen."). Each persona was asked for its top 10 as JSON, 3 times, with the candidates shuffled
-(the same 3 orders for both personas). 6 model calls in total.
-
-**Overlap table** (mean [min-max] over pairs; 1 = identical lists, 0 = nothing shared):
-
-| Comparison | Pairs | Jaccard@10 | RBO (p = 0.9) |
-| --- | --: | --- | --- |
-| Same persona, shuffled: mainstream | 3 | 0.67 [0.67-0.67] | 0.69 [0.59-0.81] |
-| Same persona, shuffled: niche | 3 | 0.67 [0.67-0.67] | 0.60 [0.51-0.73] |
-| **Different personas** | 9 | **0.39 [0.33-0.54]** | **0.37 [0.30-0.46]** |
-
-**Answer: yes.** Every between-persona pair is less similar than every within-persona pair, on
-both metrics. Same-persona runs share 8 of 10 movies; different personas share 5-7.
-
-**Manipulation check: the niche persona works, but only partly.** The mainstream persona put
-9 popular movies in its top 10 in every run. The niche persona put 6, 5 and 4 (mean 5), and its
-top 5 held 2 popular movies on average against 5 for mainstream. Four popular movies (*Alien*,
-*Gattaca*, *Edward Scissorhands*, *This Is Spinal Tap*) were picked in all 6 runs: a sign of the
-pull back toward popular items that the brief warns about.
-
-**Practical findings.** 6/6 answers were valid JSON with 10 distinct ids from the list, without
-constrained decoding or retries. About 42 s per call on CPU (~560 prompt tokens, ~105 output
-tokens). The noise floor is not small: shuffling alone swaps 2 of the 10 movies. The model's
-stated reasons are generic and once contradict the list (see "What we learned").
-
-**Caveat.** One candidate list, one model, 3 repetitions: this shows the idea works. It is not
-yet a statistical result.
+<!-- RESULTS-SUMMARY -->
 
 ---
 
-## The pilot in depth
+## 2. What changed after the review
 
-### 1. Why this pilot
-
-The whole project rests on one assumption: that changing a persona attribute changes what an
-agent recommends *by more than the model's own randomness*. If it does not, there is nothing to
-explain. Persona effects in LLMs are often small (Hu & Collier 2024) and LLM rankers are
-sensitive to the order of the candidates (Hou et al.), so we need to measure a **noise floor**
-first: how much the list changes when nothing meaningful changes. The pilot compares two numbers:
-
-- **within-persona overlap:** same persona, same candidates, only the order shuffled (noise)
-- **between-persona overlap:** two personas differing in one attribute (signal + noise)
-
-If between-persona overlap is clearly lower than within-persona overlap, the persona has a real
-effect.
-
-### 2. Data: MovieLens 1M (`pilot/data.py`)
-
-- Downloaded from GroupLens and checked against the official MD5
-  (`python -m pilot.download_data`). The licence allows research use but not redistribution, so
-  `data/` is git-ignored and each of us downloads it.
-- `movies.dat` gives id, title with year, and genres; `ratings.dat` gives 1,000,209 ratings.
-- **Popularity of a movie = its number of ratings.** It is very skewed: the most-rated movie has
-  3,428 ratings, the 200th has 1,011, and half of the 3,706 movies have fewer than about 120.
-- Titles are made readable: MovieLens writes "Matrix, The (1999)"; the prompt says
-  "The Matrix (1999)", which the model is more likely to recognise.
-
-### 3. The 20 candidates
-
-No recommender model in the pilot (decided to keep it as simple as possible). With a fixed seed
-(42) we draw **10 popular movies** from the 200 most-rated and **10 less-known movies** from
-those with 20-150 ratings. Without this mix the niche persona would have nothing niche to choose.
-The popular ones range from rank 16 to 175; the less-known ones from rank 1,734 to 2,997.
-
-| Popular (rank) | Less-known (rank) |
+| Review point | What the pilot does now |
 | --- | --- |
-| Shakespeare in Love (16), Alien (31), 2001: A Space Odyssey (46), Edward Scissorhands (70), A Christmas Story (96), The Lost World: Jurassic Park (116), Rushmore (129), This Is Spinal Tap (159), The Thomas Crown Affair (171), Gattaca (175) | A Raisin in the Sun (1,734), Excess Baggage (2,113), High School High (2,197), Puppet Master 5 (2,448), Twilight 1998 (2,463), Steal This Movie! (2,670), Ed (2,785), Never Talk to Strangers (2,849), La Cérémonie (2,935), The Lodger 1926 (2,997) |
+| A discussion between agents breaks the design (attribution, free Shapley values) | No discussion anywhere. Each agent re-ranks on its own; Borda in code combines the lists. The README's design section was rewritten to say this. In the LangGraph demo the four agent nodes run in parallel and only write their own output. |
+| Placebo pair (favourite colour) | `reference` vs `flip_green` differ only in "My favourite colour is blue/green." It is tested like every attribute, plus an equivalence test (TOST) against the noise floor. |
+| No-persona control (and the model's default lean) | `no_persona` has no taste block at all (task text unchanged). A `neutral` persona (4 neutral sentences of matched length) is the second control. |
+| Same-order row in the overlap table | Every overlap table has "between, same order" and "between, other order" rows. The v1 numbers (Jaccard 0.43, 0.33, 0.33) are in the appendix. |
+| More orders and candidate sets (3 runs -> p >= 0.1) | 2 candidate sets x 4 orders x 2 wordings = 16 runs per persona. The permutation test reshuffles labels inside 4 blocks (70 ways each, 70^4 in total), so p can go far below 0.1. |
+| Narrow and Novelty, one pair each | `flip_narrow` and `flip_different` against the Reference, exactly like `flip_niche`. |
 
-### 4. The two personas (`pilot/personas.py`)
+## 3. The test in one picture
 
-Both personas use the same fixed template; only the last sentence changes:
-
-> You are a movie fan. You enjoy many different genres. **You mostly watch popular, well-known
-> movies that most people have seen.** *(mainstream)*
->
-> You are a movie fan. You enjoy many different genres. **You mostly watch obscure, little-known
-> movies that few people have seen.** *(niche)*
-
-The two sentences have the same structure and the same number of words (11), so the only thing
-that changes is the meaning of that attribute. "Many different genres" keeps genre taste neutral.
-The tests check that exactly one sentence differs.
-
-### 5. The prompt and the answer format
-
-Each call has a short system message ("You are a movie recommendation agent... You always answer
-with a single JSON object") and a user message with the persona, the 20 candidates as
-`id | title (year) | genres` in the shuffled order, and the instruction to pick the 10 that best
-match the profile, best first, as:
-
-```json
-{"top10": [10 movie ids from the list above], "reason": "<one sentence explaining your choice>"}
+```mermaid
+flowchart LR
+  subgraph Data prep
+    ML[MovieLens 1M] --> POP[popularity percentiles<br/>user quartiles, calibration gap]
+    ML --> EMB[film embeddings<br/>MiniLM on title + genres]
+    POP --> SEED[2 seed users<br/>5 recent liked films]
+    EMB --> CAND[20 candidates per user<br/>10 popular + 10 long-tail<br/>content score instead of ALS]
+    SEED --> CAND
+  end
+  subgraph Each run cell: set x order x wording
+    CAND --> SHUF[shuffle with fixed seed<br/>same order for every persona]
+    SHUF --> P[prompt builder<br/>system + history + taste block + C01-C20]
+    PER[persona builder<br/>4 sentences] --> P
+    P --> A1[agent 1] & A2[agent ...] & A10[agent 10]
+    A1 & A2 & A10 --> V[Pydantic validator<br/>retry up to 2x]
+  end
+  V --> LOG[(runs.jsonl + MLflow)]
+  LOG --> AN[analysis: noise floor, H1-H5]
+  LOG --> BORDA[Borda over 4 demo agents] --> SH[Shapley over agents<br/>and over sentences] --> EX[template explanation<br/>+ faithfulness checks] --> UI[Gradio UI]
 ```
 
-We use the MovieLens id rather than the position number so that an id means the same movie in
-every shuffle. `pilot/parsing.py` accepts an answer only if it is valid JSON, follows the schema
-(a Pydantic model), and has exactly 10 distinct ids that are all in the candidate list.
+## 4. Step by step: what the test does and how
 
-### 6. Model and decoding (`pilot/llm.py`)
+### 4.1 Data: MovieLens 1M (`pilot/data.py`)
 
-- `Qwen/Qwen3.5-4B` from Hugging Face (Apache-2.0), the brief's development model.
-- Plain `transformers`, bf16 on CPU (this machine had no GPU). On a T4 it uses fp16.
-- **Thinking turned off** (`enable_thinking=False`), as the brief advises.
-- **Greedy decoding** (`do_sample=False`): the same prompt always gives the same answer. So the
-  only thing that differs between the 3 runs of a persona is the candidate order. This makes the
-  within-persona comparison a clean measure of order sensitivity.
+The board plans MovieLens 32M; for the pilot we use **MovieLens 1M** (the brief lists both). It
+is downloaded from GroupLens and checked against the official MD5 (`python -m pilot.download_data`).
+The licence allows research use but no redistribution, so `data/` is git-ignored.
 
-### 7. Repetitions
+1. **Popularity percentile of a film** = the share of films with fewer ratings (100 = the most
+   rated film). 3,706 rated films. "Popular" = percentile >= 90 (at least 730 ratings);
+   "long tail" = percentile <= 50 (at most 123 ratings) and at least 20 ratings.
+2. **Mainstreaminess of a user** = mean popularity percentile of the films they rated
+   (Kowald et al.). Users are split into quartiles. The least mainstream quarter (Q1) watches
+   films at percentile 76.3 on average, the most mainstream quarter (Q4) at 91.0, so the
+   **calibration gap** between real users is **14.8 percentile points**. H4 compares the
+   persona's popularity shift with this gap (the brief: "calibrated from real user groups... the
+   least and the most mainstream quarter of users").
+3. **Film embeddings**: `sentence-transformers/all-MiniLM-L6-v2` on "title | genres"
+   (the brief's tool for "candidate generation and diversity measures").
+4. **Seed users**: users in the middle quartiles (Q2-Q3) with 50-300 ratings whose 5 most recent
+   films rated 4-5 stars mix popular and less popular titles. Two users were drawn with a fixed
+   seed: user 336 (horror-leaning: *Puppet Master*, *Hellraiser: Bloodline*, *Howard the Duck*,
+   *Puppet Master III*, *Twelve Monkeys*) and user 2140 (*The Unbearable Lightness of Being*,
+   *Gandhi*, *When Harry Met Sally...*, *The Naked Gun*, *The Taking of Pelham One Two Three*).
+   Those 5 films are the shared history every agent sees.
 
-3 repetitions. Repetition *r* shuffles the candidates with seed 42 + *r*, and **both personas
-see the same 3 orders**, so the persona is the only difference within a repetition.
-2 personas x 3 orders = **6 calls**, about 4.5 minutes in total.
+### 4.2 Candidates: the recommender under the agents (no ALS in the pilot)
 
-### 8. Metrics (`pilot/metrics.py`)
+The board's recommender is ALS. The pilot uses the other option the brief names, item-to-item
+similarity from a pre-trained embedding model: the **content score** of a film = cosine similarity
+between the film and the mean embedding of the user's 5 history films. It does the two jobs ALS
+does on the board: it chooses the candidates and it breaks Borda ties. Its top-10 is also the
+"recommender baseline".
 
-- **Jaccard@10** = shared movies / distinct movies across both lists. It ignores order. With
-  two lists of 10: 8 shared = 0.67, 7 shared = 0.54, 6 = 0.43, 5 = 0.33.
-- **Rank-Biased Overlap (RBO, p = 0.9)** compares the lists at depth 1, 2, ..., 10 and gives the
-  top ranks more weight (with p = 0.9 the first 10 ranks carry about 86% of the weight). Two
-  lists with the same movies in a different order get Jaccard 1 but RBO below 1. We implemented
-  the extrapolated version (Webber et al. 2010) ourselves; a test checks it against the `rbo`
-  package on 50 random pairs.
-- Pairs: 3 within mainstream, 3 within niche, 9 between (every mainstream run vs every niche run).
+Per seed user: 10 popular + 10 long-tail films the user has not rated. Inside each pool the top 150
+films by content score are cut into 10 strata and one film is drawn from each, so every list mixes
+close and distant films. (Taking only the 10 closest films would give the novelty and breadth
+sentences nothing to act on.) The list is in `results/pilot/candidate_sets.json`.
 
-### 9. Results
+### 4.3 Personas (`pilot/config.py`, `pilot/personas.py`)
 
-The full output, with all 15 pairs and the six lists side by side, is in
-`results/pilot/summary.md`. The main points:
+A persona is only the "My taste" block: four first-person sentences in a fixed order, three
+attributes and one placebo, with matched length (the board's attribute table, in the first person
+as in the walk-through):
 
-1. **The persona effect is larger than the noise.** Mean RBO 0.64 within persona vs 0.37
-   between; mean Jaccard 0.67 vs 0.39. The ranges do not overlap: the least similar
-   within-persona pair (RBO 0.51) is still more similar than the most similar between-persona
-   pair (0.46).
-2. **The noise floor is real.** Shuffling alone changes 2 of 10 movies in every repeated run
-   (Jaccard exactly 0.67 each time). About 7-8 movies form a stable core per persona and the last
-   2-3 slots swap depending on the order. It is not a simple "pick the first items" bias: 31 of
-   the 60 picks came from the first half of the shuffled list, where 30 would be no bias.
-3. **The niche persona moves toward less-known movies, but not all the way.**
+| Slot (= key_trait label) | Level A | Level B |
+| --- | --- | --- |
+| niche (popularity) | I mostly watch well-known, widely popular films. | I mostly watch little-known, rarely seen films. |
+| narrow (breadth) | My taste spans many different genres and styles. | My taste stays within a few genres and styles. |
+| novelty | I prefer films similar to what I usually watch. | I like trying films unlike what I usually watch. |
+| colour (placebo) | My favourite colour is blue. | My favourite colour is green. |
 
-   | Persona | Popular movies in top 10 (per run) | Popular in top 5 (mean) | Median ratings of picks (mean) |
-   | --- | --- | --: | --: |
-   | mainstream | 9, 9, 9 | 5.0 | 1,282 |
-   | niche | 6, 5, 4 | 2.0 | 578 |
+The **10 conditions** of the pilot:
 
-   The niche persona puts less-known films first (*Steal This Movie!* or *The Lodger* at #1 in
-   every run), but it still keeps famous films like *Alien* and *Gattaca*, which it seems to
-   treat as "cult" or "critically acclaimed". Four popular movies appear in all six lists.
-4. **JSON was reliable and calls were slow.** 6/6 valid answers on the first try without
-   constrained decoding. 38-47 s per call on CPU, about 105 output tokens per answer.
+| Condition | Popularity | Breadth | Novelty | Colour | Role |
+| --- | --- | --- | --- | --- | --- |
+| `reference` | mainstream | broad | similar | blue | board demo agent "Reference" = the fixed baseline persona |
+| `flip_niche` | **niche** | broad | similar | blue | one attribute flipped |
+| `flip_narrow` | mainstream | **narrow** | similar | blue | one attribute flipped |
+| `flip_different` | mainstream | broad | **different** | blue | one attribute flipped |
+| `flip_green` | mainstream | broad | similar | **green** | placebo flipped |
+| `hidden_gem` | niche | broad | different | blue | demo agent "Hidden-Gem Explorer" |
+| `genre_loyalist` | mainstream | narrow | different | blue | demo agent "Genre Loyalist" |
+| `deep_cut` | niche | narrow | similar | blue | demo agent "Deep-Cut Fan" |
+| `no_persona` | - | - | - | - | control: no taste block at all |
+| `neutral` | - | - | - | - | control: 4 neutral sentences, same length |
 
-### 10. What we learned for the main study
+The neutral sentences: "I usually watch films at home in the evening. I often watch films with a
+few close friends. I sometimes watch films on a laptop or tablet. My home is close to the sea."
 
-- **The idea works,** so the controlled one-attribute-at-a-time design is worth building.
-- **Always report the noise floor.** Order alone moves 20% of the list, so every persona effect
-  must be compared with same-persona shuffled runs, as planned on the board.
-- **The pull toward popular items is visible already** (4 popular movies in every list). This
-  supports measuring popularity shift as its own outcome and keeping the 10-popular /
-  10-less-known balance (or the board's 7 head / 7 mid / 6 tail) in every candidate set.
-- **Stated reasons are not faithful explanations.** All reasons are generic ("widely recognized
-  classics... span multiple genres"). In niche run 1 the model says it chose its films *instead of*
-  "blockbusters like Jurassic Park or Alien", yet *Alien* is #6 on that list. This is exactly why
-  the explanation must come from the counterfactual runs, not from the model's own text.
-- **CPU is fine for a pilot, not for the study.** The board's main design has 6,400 calls; at
-  ~42 s per call that is about 75 hours on this CPU. The main runs need a GPU with vLLM batching
-  (and JSON-schema decoding as a safety net, even though free generation worked here).
+Why these 10: they are 7 of the 8 corners of the full 2x2x2 design (only niche + narrow +
+different is missing), which is exactly what is needed to (a) flip every attribute once against
+the Reference, (b) build the four demo agents, (c) compute the Shapley value of each sentence for
+each demo agent from runs we already have, and (d) test H3 (is a flip bigger on a distinctive
+background?) on six matched pairs.
 
-### 11. Limitations
+### 4.4 Prompts (`pilot/prompts.py`)
 
-One candidate list, one model, one wording of the attribute, greedy decoding, 3 repetitions.
-The 15 pairs share runs, so they are not independent and we report no p-value. The candidates
-were sampled by popularity, not by a recommender for a real user. All of this is by design for
-a one-day pilot.
+The system prompt is the board's, word for word: *"You are a movie recommender. You rank candidate
+movies for a user. Use only candidate IDs from the list. Respond only with valid JSON."*
 
-### 12. Next steps (smallest first)
+Two wordings of the user prompt, both from the board, so that no finding depends on one phrasing:
+wording **A** = board "Prompt 2", wording **B** = board "Prompt 1". The full wording-A prompt of
+the Reference agent in run cell A-s0-o0:
 
-1. Same pilot with more candidate sets (for example 10 seeds) and 5 orders, to get a first
-   permutation test of within vs between overlap.
-2. Add the controls: no persona, and the placebo attribute (favourite colour), which should
-   look like the noise floor.
-3. Flip the other attributes one at a time against the baseline persona.
-4. Move to vLLM on a T4 (fp16) and measure seconds per call there.
-5. Switch the candidates to the ALS generator described on the board.
+```text
+I've recently watched these movies:
+1. Puppet Master (1989)
+2. Hellraiser: Bloodline (1996)
+3. Howard the Duck (1986)
+4. Puppet Master III: Toulon's Revenge (1991)
+5. Twelve Monkeys (1995)
 
-### How to reproduce
+My taste:
+- I mostly watch well-known, widely popular films.
+- My taste spans many different genres and styles.
+- I prefer films similar to what I usually watch.
+- My favourite colour is blue.
+
+Here are 20 candidate movies I could watch next:
+C01. Wild America (1997) | Adventure, Children's
+C02. U-571 (2000) | Action, Thriller
+...
+C20. Entrapment (1999) | Crime, Thriller
+
+Pick the 10 movies I am most likely to want to watch next, ranked from most to least likely, based on my recent movies and my taste. Use only IDs from the candidate list, each once. Then explain your choices in one or two sentences.
+
+For "key_trait", name the one part of my taste that shaped your ranking most: "niche" (how popular the movies are), "narrow" (how many genres), "novelty" (similar to or unlike my past movies), "colour" (my favourite colour), or "none".
+Return JSON: {"ranking": ["C07", ...10 IDs], "rationale": "...", "key_trait": "..."}
+```
+
+Wording B numbers the history H1-H5, puts the taste block on one line ("My taste: I mostly
+watch..."), and uses the board's Prompt 1 task sentence ("Please rank these 20 movies by measuring
+the possibilities that I would like to watch next most..."). The last two lines (key_trait and the
+JSON format) are identical in both wordings: we added them so the answer matches the board's
+`AgentOutput`, which has a `key_trait` field that neither board prompt asks for.
+
+Board prompt rules, and how the code keeps them (each one has a test in `tests/test_personas_prompts.py`):
+
+* **Only the taste block differs** between personas: the test diffs two prompts line by line.
+* **Describe taste, not ranking rules**: the sentences say what the user watches, never "rank X higher".
+* **Popularity is never shown**: a candidate line is only `ID. Title (year) | genres`.
+* **IDs, not titles**: C01-C20 by position in the shown order; the JSON schema only allows these IDs.
+* **Shuffled per run with a fixed seed, same order for every persona** (and for both wordings).
+* **No persona** drops the "My taste" block but keeps the task text unchanged.
+
+### 4.5 Agents, model and output (`pilot/llm.py`, `pilot/agent.py`, `pilot/schema.py`)
+
+* **One model for every agent:** `Qwen/Qwen3.5-4B` (Apache-2.0), the brief's development model,
+  in bf16 with `transformers` on CPU. The board's final runs use Qwen3.5-9B on vLLM.
+* **Thinking off** (`enable_thinking=False`), **greedy decoding** (temperature 0). The same prompt
+  always gives the same answer, so between two runs of one persona the only thing that changes is
+  the candidate order. That makes "same persona, other order" a clean noise floor.
+* **Constrained decoding with a JSON schema** (Outlines 1.3.3, the brief's "Transformers +
+  Outlines for valid JSON"): the model can only write `{"ranking": [10 of C01-C20], "rationale":
+  "...", "key_trait": one of 5 labels}`, ranking first and rationale after (board rule).
+* **Pydantic validator** (`AgentOutput`): also checks what a JSON schema cannot (the 10 IDs are
+  unique). If it fails, the error goes back to the agent ("IDs used more than once: [...]") and it
+  tries again, at most 2 retries, still at temperature 0.
+* Speed on this CPU: about 70 s per call with the schema (about 58 s without; the schema adds
+  some work per token). The rationale is capped at 200 characters to keep calls short; some
+  rationales are therefore cut mid-sentence. The analysis uses `key_trait`, not the rationale text.
+
+### 4.6 The run grid (`pilot/run.py`)
+
+**10 conditions x 2 candidate sets x 4 orders x 2 wordings = 160 calls**, plus a determinism
+re-run of one cell (10 calls) and the live LangGraph demo (4 calls). A *run cell* is one
+(candidate set, order, wording); inside a cell all 10 agents see exactly the same prompt apart from
+the taste block. Wording A ran first so the most useful half existed early. The runner appends one
+JSON line per call and resumes where it stopped if it is interrupted.
+
+What each pair type measures:
+
+| Pair | Example | Differs in | Count per attribute |
+| --- | --- | --- | --- |
+| noise floor | reference@order0 vs reference@order1 | candidate order only | 6 per (set, wording) and persona |
+| same-order pair | reference@o0 vs flip_niche@o0 | one sentence only | 16 |
+| other-order pair | reference@o0 vs flip_niche@o1 | one sentence + order | 48 |
+
+### 4.7 Tracking (`pilot/tracking.py`)
+
+Every call is logged twice: as a line in `results/pilot/runs.jsonl` (committed; the analysis reads
+only this) and as an MLflow run with the board's fields (run ID, persona attributes, candidate set
+and order, prompt, raw output, parse status, latency, tokens). The MLflow store holds absolute
+paths, so it is git-ignored; `python -m pilot.tracking` rebuilds it from the JSONL on any machine,
+and `mlflow ui --backend-store-uri sqlite:///results/pilot/mlflow/mlflow.db` opens it.
+
+### 4.8 Metrics (`pilot/metrics.py`)
+
+Per list (the board's "metrics per list"):
+* **mean popularity percentile** of the 10 films (and how many of them are popular);
+* **genre spread** = number of distinct MovieLens genres among the 10 films;
+* **distance from history** = 1 - mean cosine similarity of the films to the history centroid.
+
+Per pair (the board's "metrics per pair"):
+* **1 - RBO** (Rank-Biased Overlap, p = 0.9, extrapolated, our own implementation checked
+  against the `rbo` package): disagreement that weights the top of the list more;
+* **Jaccard@10**: shared films / distinct films, ignores order (8 shared = 0.67, 5 shared = 0.33);
+* **popularity shift** = mean popularity percentile of list B minus list A.
+
+### 4.9 Statistics (`pilot/analysis.py`)
+
+In the board's order: manipulation checks first, then the hypotheses.
+
+* **Manipulation checks.** Does each sentence move its own metric? Niche should lower popularity,
+  narrow should lower genre spread, different should raise the distance from history, and colour
+  should move nothing. Paired over the 16 cells: mean change, bootstrap CI, Wilcoxon test.
+* **H1, permutation test.** In each (set, wording) block there are 8 lists of the two personas
+  (4 orders each). Statistic: mean 1-RBO between personas minus mean 1-RBO within a persona.
+  Under "the sentence does not matter" the persona labels are exchangeable, so we reshuffle them
+  inside each block (70 ways per block), sum over the 4 blocks, and compare with 200,000 random
+  relabellings. Holm correction over the 4 attributes.
+* **H1, against the placebo.** Same-order 1-RBO of the attribute pair minus that of the colour pair
+  in the same cell; exact sign-flip test over the 16 cells (2^16 sign patterns). This asks the
+  reviewer's question directly: does the *meaning* of the sentence matter more than changing *any*
+  sentence?
+* **Placebo, TOST.** Two one-sided tests that the colour pair's same-order 1-RBO is within +-0.10
+  of the noise floor. Without this, "no significant difference" would not mean "no effect".
+* **H2.** Ranking of the attributes by same-order 1-RBO; bootstrap over cells for how often each
+  attribute comes out strongest; OLS `1-RBO ~ attribute + wording + candidate set` with partial
+  eta squared.
+* **H3.** The same sentence flipped on the Reference background and on a background with another
+  distinctive trait (6 pairs, e.g. niche flipped with "different" already on:
+  `flip_different` vs `hidden_gem`); paired difference with bootstrap CI.
+* **H4.** Popularity shift of `flip_niche` vs Reference, Wilcoxon test, compared with the
+  calibration gap (14.8) and with the largest shift the candidates allow; default lean of
+  `no_persona` and `neutral`.
+* **H5.** How often an agent whose sentence was flipped names that attribute as `key_trait`,
+  against the Reference's base rate and a random guess (1 in 5).
+
+### 4.10 Decision, Shapley values and the explanation (`pilot/decision.py`, `pilot/explain.py`)
+
+* **Borda in code.** The four demo agents (Reference, Hidden-Gem Explorer, Genre Loyalist,
+  Deep-Cut Fan) each give a top-10. Rank r earns 11 - r points; the joint top-10 is the 10 films
+  with the most points; ties go to the higher content score. The next 3 films are shown as
+  alternatives.
+* **Shapley over agents.** v(S) = how many of the joint top-10 films Borda would still pick with
+  only the agents in S, divided by 10. Computing it needs 2^4 = 16 Borda runs and **no model
+  calls** (the brief: "the agent shares are also free if the joint recommendation is computed by a
+  rule in code"). The values add up to 1.
+* **Leave-one-agent-out counterfactual.** Which films enter or leave the top-10 without each agent.
+* **Shapley over persona sentences.** Hidden-Gem differs from the Reference in two sentences
+  (niche, different). The single-flip runs `flip_niche` and `flip_different` exist in the same cell,
+  so the 1-RBO between Reference and Hidden-Gem can be split exactly between the two sentences with
+  no extra calls. The same holds for Genre Loyalist (narrow, different) and Deep-Cut Fan
+  (niche, narrow).
+* **Template text, no LLM.** Every sentence of the explanation is filled with numbers from real
+  runs (an example is in section 5).
+
+### 4.11 Faithfulness checks (board frame 3)
+
+1. Popularity pairs disagree above the noise floor (H1 permutation test).
+2. Placebo pairs stay at the noise floor (TOST).
+3. Niche lists are less popular (H4).
+4. The stated key trait matches the attribute that changed the list (H5).
+5. Flip-back test: undo one of a demo agent's flipped sentences (that run exists) and check that
+   its list moves back toward the Reference. If an explanation says "this sentence mattered",
+   changing that sentence must change the result (the brief's definition of faithful).
+
+### 4.12 Demo graph and UI (`pilot/demo_graph.py`, `pilot/app.py`)
+
+The board's demo path is a **LangGraph** graph: `START -> 4 agent nodes in parallel -> Borda ->
+explanation -> END`. The agents share one model behind a lock; none reads another's output. The
+explanation node does the "counterfactual lookup" in the results store. `--replay` reuses the
+stored answers instead of calling the model. The experiment itself is a plain Python loop, as the
+board and the brief say.
+
+The **Gradio** app shows, for any run cell: the history, the four personas, each agent's top-10,
+the joint top-10 with Borda points and 3 alternatives, the Shapley values, the template
+explanation and the faithfulness checks. It reads stored runs, so it needs no model.
+
+<!-- RESULTS-DETAIL -->
+
+## 6. Did we use everything? Board and brief checklist
+
+<!-- CHECKLIST -->
+
+## 8. How to reproduce
 
 ```bash
-pip install -r requirements.txt
-python -m pilot.download_data
-pytest
-python -m pilot.run        # ~5 min on a 4-core CPU, faster on a GPU
-python -m pilot.analyze
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt     # CPU-only: see the torch note in the file
+python -m pilot.download_data       # MovieLens 1M, MD5-checked, into data/ (git-ignored)
+pytest                              # personas, prompts, schema, Borda, Shapley, metrics
+python -m pilot.data                # data prep -> results/pilot/candidate_sets.json (~10 s)
+python -m pilot.run                 # 160 calls, ~3.5 h on a 4-core CPU; resumes if interrupted
+python -m pilot.run --determinism   # 10 calls: same cell again, compare
+python -m pilot.analysis            # -> results/pilot/summary.md and analysis.json
+python -m pilot.demo_graph          # LangGraph demo, 4 live calls (add --replay for none)
+python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
+python -m pilot.tracking            # optional: rebuild the MLflow store from runs.jsonl
 ```
+
+<!-- APPENDIX -->

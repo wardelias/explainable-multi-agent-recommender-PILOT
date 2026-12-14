@@ -1,0 +1,613 @@
+{
+ "n_films": 3706,
+ "n_users": 6040,
+ "n_ratings": 1000209,
+ "popular_min_ratings": 730,
+ "long_tail_max_ratings": 123,
+ "calibration": {
+  "mean_pop_pct_by_quartile": {
+   "Q1": 76.26,
+   "Q2": 83.23,
+   "Q3": 86.93,
+   "Q4": 91.04
+  },
+  "gap_Q4_minus_Q1": 14.78
+ },
+ "sets": [
+  {
+   "user_id": 336,
+   "history": [
+    {
+     "movie_id": 3660,
+     "title": "Puppet Master (1989)",
+     "genres": [
+      "Horror",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 157,
+     "pop_pct": 55.45
+    },
+    {
+     "movie_id": 611,
+     "title": "Hellraiser: Bloodline (1996)",
+     "genres": [
+      "Action",
+      "Horror",
+      "Sci-Fi"
+     ],
+     "n_ratings": 216,
+     "pop_pct": 63.59
+    },
+    {
+     "movie_id": 2450,
+     "title": "Howard the Duck (1986)",
+     "genres": [
+      "Adventure",
+      "Children's",
+      "Sci-Fi"
+     ],
+     "n_ratings": 434,
+     "pop_pct": 80.22
+    },
+    {
+     "movie_id": 3662,
+     "title": "Puppet Master III: Toulon's Revenge (1991)",
+     "genres": [
+      "Horror",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 92,
+     "pop_pct": 43.87
+    },
+    {
+     "movie_id": 32,
+     "title": "Twelve Monkeys (1995)",
+     "genres": [
+      "Drama",
+      "Sci-Fi"
+     ],
+     "n_ratings": 1511,
+     "pop_pct": 98.23
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 3017,
+     "title": "Creepshow 2 (1987)",
+     "genres": [
+      "Horror"
+     ],
+     "n_ratings": 104,
+     "pop_pct": 46.68,
+     "group": "long_tail",
+     "content_score": 0.6117
+    },
+    {
+     "movie_id": 1655,
+     "title": "Phantoms (1998)",
+     "genres": [
+      "Horror"
+     ],
+     "n_ratings": 77,
+     "pop_pct": 40.47,
+     "group": "long_tail",
+     "content_score": 0.5702
+    },
+    {
+     "movie_id": 2368,
+     "title": "King Kong Lives (1986)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Horror"
+     ],
+     "n_ratings": 58,
+     "pop_pct": 35.11,
+     "group": "long_tail",
+     "content_score": 0.5558
+    },
+    {
+     "movie_id": 1003,
+     "title": "Extreme Measures (1996)",
+     "genres": [
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 121,
+     "pop_pct": 49.57,
+     "group": "long_tail",
+     "content_score": 0.5531
+    },
+    {
+     "movie_id": 292,
+     "title": "Outbreak (1995)",
+     "genres": [
+      "Action",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 733,
+     "pop_pct": 90.1,
+     "group": "popular",
+     "content_score": 0.5409
+    },
+    {
+     "movie_id": 2002,
+     "title": "Lethal Weapon 3 (1992)",
+     "genres": [
+      "Action",
+      "Comedy",
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 802,
+     "pop_pct": 91.54,
+     "group": "popular",
+     "content_score": 0.5327
+    },
+    {
+     "movie_id": 3692,
+     "title": "Class of Nuke 'Em High (1986)",
+     "genres": [
+      "Comedy",
+      "Horror"
+     ],
+     "n_ratings": 58,
+     "pop_pct": 35.11,
+     "group": "long_tail",
+     "content_score": 0.5279
+    },
+    {
+     "movie_id": 1582,
+     "title": "Wild America (1997)",
+     "genres": [
+      "Adventure",
+      "Children's"
+     ],
+     "n_ratings": 60,
+     "pop_pct": 35.62,
+     "group": "long_tail",
+     "content_score": 0.5154
+    },
+    {
+     "movie_id": 3431,
+     "title": "Death Wish II (1982)",
+     "genres": [
+      "Action",
+      "Drama"
+     ],
+     "n_ratings": 85,
+     "pop_pct": 42.32,
+     "group": "long_tail",
+     "content_score": 0.5145
+    },
+    {
+     "movie_id": 3081,
+     "title": "Sleepy Hollow (1999)",
+     "genres": [
+      "Horror",
+      "Romance"
+     ],
+     "n_ratings": 1066,
+     "pop_pct": 95.16,
+     "group": "popular",
+     "content_score": 0.5134
+    },
+    {
+     "movie_id": 2516,
+     "title": "Children of the Corn III (1994)",
+     "genres": [
+      "Horror"
+     ],
+     "n_ratings": 45,
+     "pop_pct": 30.46,
+     "group": "long_tail",
+     "content_score": 0.503
+    },
+    {
+     "movie_id": 704,
+     "title": "The Quest (1996)",
+     "genres": [
+      "Action",
+      "Adventure"
+     ],
+     "n_ratings": 42,
+     "pop_pct": 29.06,
+     "group": "long_tail",
+     "content_score": 0.5011
+    },
+    {
+     "movie_id": 3555,
+     "title": "U-571 (2000)",
+     "genres": [
+      "Action",
+      "Thriller"
+     ],
+     "n_ratings": 908,
+     "pop_pct": 93.21,
+     "group": "popular",
+     "content_score": 0.496
+    },
+    {
+     "movie_id": 1355,
+     "title": "Nightwatch (1997)",
+     "genres": [
+      "Horror",
+      "Thriller"
+     ],
+     "n_ratings": 77,
+     "pop_pct": 40.47,
+     "group": "long_tail",
+     "content_score": 0.4951
+    },
+    {
+     "movie_id": 1544,
+     "title": "The Lost World: Jurassic Park (1997)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 1255,
+     "pop_pct": 96.9,
+     "group": "popular",
+     "content_score": 0.4898
+    },
+    {
+     "movie_id": 2605,
+     "title": "Entrapment (1999)",
+     "genres": [
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 777,
+     "pop_pct": 91.08,
+     "group": "popular",
+     "content_score": 0.4753
+    },
+    {
+     "movie_id": 1266,
+     "title": "Unforgiven (1992)",
+     "genres": [
+      "Western"
+     ],
+     "n_ratings": 997,
+     "pop_pct": 94.41,
+     "group": "popular",
+     "content_score": 0.4612
+    },
+    {
+     "movie_id": 1246,
+     "title": "Dead Poets Society (1989)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 855,
+     "pop_pct": 92.42,
+     "group": "popular",
+     "content_score": 0.4571
+    },
+    {
+     "movie_id": 2081,
+     "title": "The Little Mermaid (1989)",
+     "genres": [
+      "Animation",
+      "Children's",
+      "Comedy",
+      "Musical",
+      "Romance"
+     ],
+     "n_ratings": 1035,
+     "pop_pct": 94.82,
+     "group": "popular",
+     "content_score": 0.4474
+    },
+    {
+     "movie_id": 1299,
+     "title": "The Killing Fields (1984)",
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 732,
+     "pop_pct": 90.04,
+     "group": "popular",
+     "content_score": 0.4315
+    }
+   ],
+   "quartile": "Q3",
+   "mainstreaminess": 85.64
+  },
+  {
+   "user_id": 2140,
+   "history": [
+    {
+     "movie_id": 1295,
+     "title": "The Unbearable Lightness of Being (1988)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 266,
+     "pop_pct": 68.59
+    },
+    {
+     "movie_id": 1293,
+     "title": "Gandhi (1982)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 671,
+     "pop_pct": 88.48
+    },
+    {
+     "movie_id": 1307,
+     "title": "When Harry Met Sally... (1989)",
+     "genres": [
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 1568,
+     "pop_pct": 98.41
+    },
+    {
+     "movie_id": 3868,
+     "title": "The Naked Gun: From the Files of Police Squad! (1988)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 692,
+     "pop_pct": 89.1
+    },
+    {
+     "movie_id": 3384,
+     "title": "The Taking of Pelham One Two Three (1974)",
+     "genres": [
+      "Action"
+     ],
+     "n_ratings": 276,
+     "pop_pct": 69.71
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 2755,
+     "title": "Light of Day (1987)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 31,
+     "pop_pct": 24.16,
+     "group": "long_tail",
+     "content_score": 0.6663
+    },
+    {
+     "movie_id": 2897,
+     "title": "And the Ship Sails On (E la nave va) (1984)",
+     "genres": [
+      "Comedy",
+      "War"
+     ],
+     "n_ratings": 20,
+     "pop_pct": 18.34,
+     "group": "long_tail",
+     "content_score": 0.5858
+    },
+    {
+     "movie_id": 2011,
+     "title": "Back to the Future Part II (1989)",
+     "genres": [
+      "Comedy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 1158,
+     "pop_pct": 96.21,
+     "group": "popular",
+     "content_score": 0.5773
+    },
+    {
+     "movie_id": 3101,
+     "title": "Fatal Attraction (1987)",
+     "genres": [
+      "Thriller"
+     ],
+     "n_ratings": 802,
+     "pop_pct": 91.54,
+     "group": "popular",
+     "content_score": 0.5544
+    },
+    {
+     "movie_id": 2758,
+     "title": "Plenty (1985)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 31,
+     "pop_pct": 24.16,
+     "group": "long_tail",
+     "content_score": 0.5478
+    },
+    {
+     "movie_id": 2737,
+     "title": "Assassination (1987)",
+     "genres": [
+      "Action"
+     ],
+     "n_ratings": 23,
+     "pop_pct": 19.97,
+     "group": "long_tail",
+     "content_score": 0.5341
+    },
+    {
+     "movie_id": 2003,
+     "title": "Gremlins (1984)",
+     "genres": [
+      "Comedy",
+      "Horror"
+     ],
+     "n_ratings": 776,
+     "pop_pct": 91.04,
+     "group": "popular",
+     "content_score": 0.5243
+    },
+    {
+     "movie_id": 1305,
+     "title": "Paris, Texas (1984)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 121,
+     "pop_pct": 49.57,
+     "group": "long_tail",
+     "content_score": 0.5221
+    },
+    {
+     "movie_id": 2255,
+     "title": "Young Doctors in Love (1982)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 79,
+     "pop_pct": 40.92,
+     "group": "long_tail",
+     "content_score": 0.5119
+    },
+    {
+     "movie_id": 2104,
+     "title": "Tex (1982)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 53,
+     "pop_pct": 33.55,
+     "group": "long_tail",
+     "content_score": 0.5052
+    },
+    {
+     "movie_id": 3692,
+     "title": "Class of Nuke 'Em High (1986)",
+     "genres": [
+      "Comedy",
+      "Horror"
+     ],
+     "n_ratings": 58,
+     "pop_pct": 35.11,
+     "group": "long_tail",
+     "content_score": 0.4981
+    },
+    {
+     "movie_id": 1184,
+     "title": "Mediterraneo (1991)",
+     "genres": [
+      "Comedy",
+      "War"
+     ],
+     "n_ratings": 91,
+     "pop_pct": 43.62,
+     "group": "long_tail",
+     "content_score": 0.4848
+    },
+    {
+     "movie_id": 3309,
+     "title": "A Dog's Life (1920)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 24,
+     "pop_pct": 20.53,
+     "group": "long_tail",
+     "content_score": 0.4765
+    },
+    {
+     "movie_id": 2395,
+     "title": "Rushmore (1998)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 1220,
+     "pop_pct": 96.55,
+     "group": "popular",
+     "content_score": 0.4687
+    },
+    {
+     "movie_id": 153,
+     "title": "Batman Forever (1995)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Comedy",
+      "Crime"
+     ],
+     "n_ratings": 777,
+     "pop_pct": 91.08,
+     "group": "popular",
+     "content_score": 0.4624
+    },
+    {
+     "movie_id": 527,
+     "title": "Schindler's List (1993)",
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 2304,
+     "pop_pct": 99.54,
+     "group": "popular",
+     "content_score": 0.438
+    },
+    {
+     "movie_id": 778,
+     "title": "Trainspotting (1996)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 751,
+     "pop_pct": 90.52,
+     "group": "popular",
+     "content_score": 0.4263
+    },
+    {
+     "movie_id": 1748,
+     "title": "Dark City (1998)",
+     "genres": [
+      "Film-Noir",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 874,
+     "pop_pct": 92.7,
+     "group": "popular",
+     "content_score": 0.4081
+    },
+    {
+     "movie_id": 3510,
+     "title": "Frequency (2000)",
+     "genres": [
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 821,
+     "pop_pct": 91.91,
+     "group": "popular",
+     "content_score": 0.3996
+    },
+    {
+     "movie_id": 2671,
+     "title": "Notting Hill (1999)",
+     "genres": [
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 780,
+     "pop_pct": 91.15,
+     "group": "popular",
+     "content_score": 0.3785
+    }
+   ],
+   "quartile": "Q3",
+   "mainstreaminess": 87.36
+  }
+ ]
+}

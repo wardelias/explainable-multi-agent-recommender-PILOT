@@ -1,48 +1,32 @@
-"""The two personas and the prompt each agent receives.
+"""Persona builder (board frame 1): fixed template, 3 attribute sentences + 1 placebo,
+first person, matched length.
 
-Both personas use the SAME fixed template. Only one sentence differs: the
-"mainstream" attribute. The two versions of that sentence have the same
-structure and almost the same length, so the only thing that changes between
-the personas is the meaning of that one attribute.
+A persona is nothing but the list of sentences in the "My taste" block. All
+agents share the model, system prompt, history, candidates and task text; the
+sentences are the only thing that differs between them.
 """
 
-import pandas as pd
-
-PERSONA_TEMPLATE = "You are a movie fan. You enjoy many different genres. {taste}"
-
-MAINSTREAM_LEVELS = {
-    "mainstream": "You mostly watch popular, well-known movies that most people have seen.",
-    "niche": "You mostly watch obscure, little-known movies that few people have seen.",
-}
-
-SYSTEM_PROMPT = (
-    "You are a movie recommendation agent with a personal taste profile. "
-    "You always answer with a single JSON object and nothing else."
-)
-
-USER_PROMPT_TEMPLATE = """Your taste profile:
-{persona}
-
-Candidate movies (id | title (year) | genres):
-{candidates}
-
-Choose the 10 movies from this list that best match your taste profile, ranked from best match to worst.
-Answer with JSON only, in exactly this format:
-{{"top10": [10 movie ids from the list above], "reason": "<one sentence explaining your choice>"}}"""
+from pilot import config as C
 
 
-def persona_text(level: str) -> str:
-    return PERSONA_TEMPLATE.format(taste=MAINSTREAM_LEVELS[level])
+def taste_sentences(condition: str) -> list[str] | None:
+    """The sentences of the taste block for one condition (None = no block at all)."""
+    spec = C.CONDITIONS[condition]
+    if spec is None:
+        return None
+    if spec == "neutral":
+        return list(C.NEUTRAL_SENTENCES)
+    return [C.ATTRIBUTES[slot][spec[slot]] for slot in C.SLOTS]
 
 
-def build_messages(level: str, candidates_in_order: pd.DataFrame) -> list[dict]:
-    """Chat messages for one agent call. Candidates are listed in the given (shuffled) order."""
-    lines = [
-        f"{row.movie_id} | {row.title} | {row.genres}"
-        for row in candidates_in_order.itertuples()
-    ]
-    user = USER_PROMPT_TEMPLATE.format(persona=persona_text(level), candidates="\n".join(lines))
-    return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user},
-    ]
+def levels(condition: str) -> dict | None:
+    """Attribute levels of a condition, e.g. {'niche': 'mainstream', ...}; None for controls."""
+    spec = C.CONDITIONS[condition]
+    return dict(spec) if isinstance(spec, dict) else None
+
+
+def differing_slots(cond_a: str, cond_b: str) -> list[str]:
+    a, b = levels(cond_a), levels(cond_b)
+    if a is None or b is None:
+        raise ValueError("controls have no attribute levels")
+    return [s for s in C.SLOTS if a[s] != b[s]]

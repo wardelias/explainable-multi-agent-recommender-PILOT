@@ -40,3 +40,50 @@ def rbo(a: list, b: list, p: float = 0.9) -> float:
         seen_b.add(item_b)
         weighted_sum += (overlap / depth) * p**depth
     return (overlap / k) * p**k + (1 - p) / p * weighted_sum
+
+
+# ------------------------------------------------------------------ per list
+# Board, frame "Experiment" -> metrics per list: mean popularity, genre spread,
+# distance from history.  `films` maps movie_id -> candidate dict from data prep.
+
+
+def mean_pop_pct(ranking: list, films: dict) -> float:
+    """Mean popularity percentile of the films in the list (100 = most rated film)."""
+    return sum(films[m]["pop_pct"] for m in ranking) / len(ranking)
+
+
+def n_popular(ranking: list, films: dict) -> int:
+    return sum(films[m]["group"] == "popular" for m in ranking)
+
+
+def genre_spread(ranking: list, films: dict) -> int:
+    """Number of distinct MovieLens genres in the list (lower = narrower)."""
+    return len({g for m in ranking for g in films[m]["genres"]})
+
+
+def dist_from_history(ranking: list, films: dict) -> float:
+    """1 - mean cosine similarity between each film and the user's history centroid."""
+    return 1 - sum(films[m]["content_score"] for m in ranking) / len(ranking)
+
+
+def list_metrics(ranking: list, films: dict) -> dict:
+    return {
+        "mean_pop_pct": mean_pop_pct(ranking, films),
+        "n_popular": n_popular(ranking, films),
+        "genre_spread": genre_spread(ranking, films),
+        "dist_from_history": dist_from_history(ranking, films),
+    }
+
+
+# ------------------------------------------------------------------ per pair
+# Board -> metrics per pair: 1 - RBO, Jaccard@10, popularity shift.
+
+
+def pair_metrics(a: list, b: list, films: dict) -> dict:
+    r = rbo(a, b)
+    return {
+        "jaccard": jaccard(a, b),
+        "rbo": r,
+        "disagreement": 1 - r,
+        "pop_shift": mean_pop_pct(b, films) - mean_pop_pct(a, films),
+    }

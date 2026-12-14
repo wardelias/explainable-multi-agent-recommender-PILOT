@@ -1,7 +1,7 @@
 import pytest
 
-from pilot.data import DATA_DIR, load_movies, pick_candidates, readable_title
-from pilot.personas import MAINSTREAM_LEVELS, build_messages, persona_text
+from pilot.v1.data import DATA_DIR, load_movies, pick_candidates, readable_title
+from pilot.v1.personas import MAINSTREAM_LEVELS, build_messages, persona_text
 
 
 def test_personas_differ_in_exactly_one_sentence():

@@ -1,6 +1,6 @@
 import json
 
-from pilot.parsing import parse_output
+from pilot.v1.parsing import parse_output
 
 CANDIDATES = set(range(100, 120))
 GOOD_IDS = list(range(100, 110))
