@@ -302,7 +302,85 @@ explanation and the faithfulness checks. It reads stored runs, so it needs no mo
 
 ## 6. Did we use everything? Board and brief checklist
 
-<!-- CHECKLIST -->
+✅ = in the pilot as on the board/brief · 🟡 = in the pilot in a smaller or substitute form (why given) · ❌ = not in the pilot (planned for the full project)
+
+### Board, frame 1: System
+
+| Board element | Pilot | Where |
+| --- | --- | --- |
+| MovieLens 32M | 🟡 MovieLens 1M (agreed for the pilot; same files and fields, 1M ratings) | `pilot/download_data.py`, `pilot/data.py` |
+| Data prep: popularity percentiles, user quartiles, film embeddings | ✅ all three, plus the Q4-Q1 calibration gap | `pilot/data.py` |
+| ALS: 20 films per seed user, 10 popular + 10 long-tail | 🟡 10 + 10 per seed user, chosen by an embedding content score instead of ALS (agreed: no ALS for now) | `pilot/data.py` |
+| Persona builder: fixed template, 3 attribute sentences + 1 placebo, first person, matched length | ✅ board sentences, tested for one-sentence difference and length | `pilot/config.py`, `pilot/personas.py` |
+| Prompt builder: fixed system prompt; shared history + taste block + 20 shuffled candidates C01-C20 | ✅ board system prompt and both board prompts (wordings A and B) | `pilot/prompts.py` |
+| 4 demo agents: Reference, Hidden-Gem Explorer, Genre Loyalist, Deep-Cut Fan | ✅ same attribute levels as the board | `pilot/config.py` |
+| Validator (Pydantic): 10 unique IDs + rationale + key trait, retry up to 2x | ✅ plus JSON-schema constrained decoding | `pilot/schema.py`, `pilot/agent.py` |
+| Decision: Borda in code, ties by ALS score | ✅ ties by the content score (our ALS stand-in) | `pilot/decision.py` |
+| Explanation module: counterfactual lookup + Shapley over agents, template text, no LLM | ✅ plus Shapley over persona sentences and leave-one-agent-out | `pilot/explain.py` |
+| Gradio UI | ✅ local app (not yet on a Hugging Face Space) | `pilot/app.py` |
+| MLflow logs every call: run ID, persona, candidate set and order, prompt, raw output, parse status, latency | ✅ all fields, plus tokens and retries | `pilot/tracking.py` |
+| Results store | ✅ `results/pilot/runs.jsonl` (one line per call) | `pilot/tracking.py` |
+| LangGraph for the demo, plain Python script for the experiment | ✅ | `pilot/demo_graph.py`, `pilot/run.py` |
+| Serving: vLLM, Qwen3.5-9B, JSON schema, temp 0, fixed seed, thinking off (4B for dev) | 🟡 Qwen3.5-4B (the dev model) with transformers + Outlines on CPU; JSON schema, temp 0, thinking off ✅. Greedy decoding needs no sampling seed. vLLM and the 9B need a GPU | `pilot/llm.py` |
+
+### Board, frame 2: Experiment
+
+| Board element | Pilot | Where |
+| --- | --- | --- |
+| 3 attributes + placebo, 2 levels each | ✅ | `pilot/config.py` |
+| Full factorial: 16 personas + 2 controls = 18 conditions | 🟡 10 conditions: the Reference, the 4 single flips, the 3 other demo agents (7 of the 8 corners of the 3 real attributes) and both controls. Enough for every comparison and Shapley value in the pilot | `pilot/config.py` |
+| Controls: no persona; neutral persona (same length, no taste) | ✅ both | `pilot/config.py` |
+| 10 candidate sets x 3 orders x 2 wordings = 1,080 calls (dry run 108 on the 4B) | 🟡 2 sets x 4 orders x 2 wordings = 160 calls, the size of the board's dry run | `pilot/run.py` |
+| Determinism re-run | ✅ one full cell (10 calls) | `python -m pilot.run --determinism` |
+| Metrics per list: mean popularity, genre spread, distance from history | ✅ | `pilot/metrics.py` |
+| Metrics per pair: 1 - RBO, Jaccard@10, popularity shift | ✅ | `pilot/metrics.py` |
+| Attribute pairs (480 per attribute) and noise-floor pairs (960) | 🟡 16 same-order + 48 other-order pairs per attribute; 240 noise-floor pairs | `pilot/analysis.py` |
+| Statistics: manipulation checks first, permutation tests, regression, bootstrap CIs, Holm | ✅ all, plus TOST for the placebo and Wilcoxon tests | `pilot/analysis.py` |
+| Outputs: H1-H5 and a counterfactual table | ✅ | `results/pilot/summary.md` |
+| Held fixed: model, temperature 0, seed, system prompt, shared history, task text, template structure | ✅ (tests check that only the taste block differs) | `tests/test_personas_prompts.py` |
+| Baselines: the ALS ranking and the no-persona agent | ✅ content-score ranking (ALS stand-in) and `no_persona` | `pilot/analysis.py` |
+
+### Board, frame 3: Walk-through
+
+| Board element | Pilot |
+| --- | --- |
+| Persona A vs persona B (one sentence apart), what each recommends, their overlap | ✅ Reference vs flip_niche, real lists (section 5) |
+| Noise floor next to the overlap | ✅ |
+| Popularity shift | ✅ |
+| Borda joint top-10 + 3 alternatives | ✅ |
+| What the user sees | ✅ template text and the Gradio app |
+| 4 faithfulness checks | ✅ all four, plus the flip-back test |
+
+### Project brief
+
+| Brief item | Pilot |
+| --- | --- |
+| **Core:** one dataset and one open Hugging Face model, run locally | ✅ MovieLens 1M, Qwen3.5-4B on CPU |
+| **Core:** 3-5 agents | ✅ 4 demo agents (and 10 conditions in the experiment) |
+| **Core:** about 5 two-level attributes, changed one at a time against a fixed baseline persona, plus controls | 🟡 3 attributes + placebo (the board's choice), each flipped once against the Reference; no persona, neutral persona, noise floor and placebo controls ✅. Era and genre attributes are for the full design |
+| **Core:** disagreement and popularity-shift metrics with a statistical test of which attributes matter | ✅ |
+| **Core:** a joint recommendation computed by a transparent rule in code | ✅ Borda |
+| **Core:** counterfactual explanations checked for faithfulness against the runs; consistency and latency | ✅ 5 checks; determinism re-run; latency per call logged |
+| **Core:** an interactive interface (e.g. Gradio) and a small user study with 10-15 people | 🟡 Gradio ✅; the user study is for the full project |
+| **Stretch:** Shapley values over agents and over attributes | ✅ both, from runs we already have |
+| **Stretch:** compare the reasons agents state with what actually changed their output | ✅ H5 (`key_trait`) |
+| **Stretch:** second model, second dataset, model-based aggregator | ❌ |
+| Q1 dataset checked in the actual files, licence | ✅ files read, MD5 checked, licence respected (data never committed) |
+| Q2 attributes written so only one thing changes (fixed template, matched length); levels calibrated from real user groups | ✅ template + tests; calibration gap from Q1 vs Q4 users |
+| Q3 measure mainstreaminess and diversity for the persona and the list; manipulation check | ✅ popularity percentile, genre spread, distance from history; manipulation checks run first. 🟡 no generalist-specialist score yet |
+| Q4 model and hardware: structured JSON, speed, parse failures | ✅ measured (section 5) |
+| Q5 candidates from a recommender (embedding similarity or ALS), mixing popular and long-tail | ✅ embedding similarity, 10 + 10 |
+| Q6 joint recommendation: who it is for, how outputs are combined | ✅ a panel of perspective agents advising one user; Borda |
+| Q7 design: controls, candidate order, prompt wording, repetitions, total calls | ✅ |
+| Q8 Jaccard@k, RBO (`rbo` package), change in average popularity | ✅ (our RBO is tested against the `rbo` package) |
+| Q9 3-5 testable hypotheses incl. distinctive taste; regression/ANOVA, permutation tests, bootstrap | ✅ H1-H5 |
+| Q10 explain each agent's contribution and attribute disagreement to persona attributes; test faithfulness against counterfactual runs | ✅ |
+| Q11 baselines (CF ranking, no persona), consistency, latency | ✅ |
+| Tools: Transformers + Outlines; sentence-transformers; LangGraph; Pydantic; MLflow; pandas/statsmodels/SciPy; pytest; uv; Git | ✅ |
+| Tools: vLLM, Gradio on a Space, Docker, plots | ❌ (full project; the pilot reports tables) |
+| Tips: thinking off; fp16 on a T4 | ✅ `enable_thinking=False`; `pick_dtype()` chooses fp16 on a GPU without bf16 |
+| Tip: LangGraph's `ChatHuggingFace` does not enforce structured output | ✅ avoided: the graph nodes call our own model wrapper, which enforces the JSON schema |
+| **The pilot deliverable:** 20 candidates, two personas differing in one attribute, top-10 as JSON, 3 shuffled repeats, Jaccard and RBO, half a page with the overlap table | ✅ 20 candidates; 4 one-attribute pairs instead of 1; 16 runs per persona instead of 3; the overlap table is in section 5 |
 
 ## 8. How to reproduce
 
@@ -320,4 +398,40 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 python -m pilot.tracking            # optional: rebuild the MLflow store from runs.jsonl
 ```
 
-<!-- APPENDIX -->
+## Appendix: pilot v1 (week 1, the most basic version)
+
+*Code `pilot/v1/`, results `results/v1_basic/`. Kept because it is the brief's minimal pilot and
+because the review of it shaped the pilot above.*
+
+**Setup.** `Qwen/Qwen3.5-4B`, greedy, thinking off, free generation (no schema). One fixed list of
+20 MovieLens 1M films (10 from the 200 most rated, 10 with 20-150 ratings), no user history.
+Two personas in a second-person template that differ in one sentence: mainstream ("You mostly
+watch popular, well-known movies that most people have seen.") vs niche ("You mostly watch
+obscure, little-known movies that few people have seen."). 3 shuffled orders each, the same 3
+orders for both personas: 6 calls.
+
+**Overlap table, now with the same-order rows** (mean [min-max] over pairs):
+
+| Comparison | Pairs | Jaccard@10 | RBO (p = 0.9) |
+| --- | --: | --- | --- |
+| Same persona, other order: mainstream | 3 | 0.67 [0.67-0.67] | 0.69 [0.59-0.81] |
+| Same persona, other order: niche | 3 | 0.67 [0.67-0.67] | 0.60 [0.51-0.73] |
+| Different personas, all pairs | 9 | 0.39 [0.33-0.54] | 0.37 [0.30-0.46] |
+| **Different personas, same order** (M0-N0, M1-N1, M2-N2) | 3 | **0.37** (0.43, 0.33, 0.33) | **0.37** (0.41, 0.30, 0.39) |
+| Different personas, other order | 6 | 0.40 [0.33-0.54] | 0.37 [0.30-0.46] |
+
+The same-order pairs, where only the persona sentence differs, overlap just as little as the
+other-order pairs: the order adds almost nothing on top of the persona effect.
+
+**Findings.** Every within-persona pair was more similar than every between-persona pair. The
+niche persona put 6, 5 and 4 popular films in its top 10 (mainstream: 9, 9, 9). Four popular films
+were in all six lists (pull toward popular items). 6/6 answers were valid JSON. One stated reason
+contradicted its own list (it says it avoided "blockbusters like Jurassic Park or Alien", with
+*Alien* at #6), which is why explanations are built from counterfactual runs and not from the
+model's text.
+
+**Why v1 was not enough** (the review): no placebo, so a change of meaning could not be told apart
+from a change of wording; no no-persona control; with 3 runs per persona the smallest possible
+permutation p-value is 0.1 (C(6,3) / 2 = 10 distinct splits); only one of the three attributes
+was tested; and the team README described a discussion step between agents, which the brief's
+design rules out.

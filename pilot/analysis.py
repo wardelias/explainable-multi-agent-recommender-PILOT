@@ -29,7 +29,8 @@ RNG_SEED = 2024
 N_PERM = 200_000
 N_BOOT = 5_000
 TOST_MARGIN = 0.10
-CLAIM_THRESHOLD = 0.10  # an explanation "claims" a sentence mattered if its Shapley share of 1-RBO >= 0.10  # placebo "equivalent to noise" if its excess 1-RBO is within +-0.10
+CLAIM_THRESHOLD = 0.10  # an explanation "claims" a sentence mattered if its Shapley share of 1-RBO >= 0.10
+# TOST_MARGIN: the placebo counts as "at the noise floor" if between-minus-within 1-RBO is within +-0.10
 SLOT_METRIC = {  # manipulation check: which list metric each sentence should move, and which way
     "niche": ("mean_pop_pct", "down"),
     "narrow": ("genre_spread", "down"),
@@ -93,6 +94,26 @@ def diff_order_pairs(lists, films, a, b):
             if i != j:
                 rows.append({"set": s, "wording": w, **pair_metrics(la[i], lb[j], films[s])})
     return pairs_df(rows)
+
+
+def order_pair_contrasts(lists, a, b):
+    """Like-for-like noise-floor contrast, one value per (set, wording, order pair i<j).
+
+    between = mean 1-RBO of a@i vs b@j and a@j vs b@i (different personas, different orders)
+    within  = mean 1-RBO of a@i vs a@j and b@i vs b@j (same persona, different orders)
+    Both sides compare lists shown in two different orders, so order noise is in both;
+    the difference is what the persona sentence adds on top of order noise.
+    Units share runs, so tests on them are approximate.
+    """
+    out = []
+    for s, w in blocks(lists):
+        orders = sorted(o for (s2, o, w2), v in lists.items() if (s2, w2) == (s, w) and a in v and b in v)
+        for i, j in itertools.combinations(orders, 2):
+            L = lambda o, c: lists[(s, o, w)][c]
+            between = (2 - rbo(L(i, a), L(j, b)) - rbo(L(j, a), L(i, b))) / 2
+            within = (2 - rbo(L(i, a), L(j, a)) - rbo(L(i, b), L(j, b))) / 2
+            out.append(between - within)
+    return np.array(out)
 
 
 # ------------------------------------------------------------------ statistics
@@ -341,10 +362,11 @@ def analyse() -> tuple[str, dict]:
         stat, p = label_permutation_test(lists, a, b, rng)
         p_perm[slot] = p
         floor_ab = pd.concat([floor_by_cond.get(a, pairs_df()), floor_by_cond.get(b, pairs_df())])
-        excess = so.disagreement.mean() - floor_ab.disagreement.mean()
+        other = diff_order_pairs(lists, films, a, b)
         row = {"attribute": slot, "cells": len(so), "same-order 1-RBO": so.disagreement.mean(),
                "95% CI": ci(bootstrap_ci(so.disagreement, rng)),
-               "noise floor 1-RBO": floor_ab.disagreement.mean(), "excess over floor": excess,
+               "between, other order": other.disagreement.mean(),
+               "within (noise floor)": floor_ab.disagreement.mean(),
                "between-within (perm. stat)": stat, "perm. p": p}
         if slot != "colour" and len(placebo):
             merged = so.merge(placebo, on=["set", "order", "wording"], suffixes=("", "_pl"))
@@ -358,25 +380,31 @@ def analyse() -> tuple[str, dict]:
         row["p vs placebo (Holm)"] = p_pl_holm.get(row["attribute"], float("nan"))
     h1 = pd.DataFrame(h1_rows)
 
-    tost_p = float("nan")
-    if len(placebo):
-        floor_ref_green = pd.concat([floor_by_cond.get("reference", pairs_df()),
-                                     floor_by_cond.get("flip_green", pairs_df())])
-        block_floor = floor_ref_green.groupby(["set", "wording"]).disagreement.mean()
-        excess_cells = [r.disagreement - block_floor.get((r.set, r.wording), np.nan) for r in placebo.itertuples()]
-        excess_cells = [x for x in excess_cells if not np.isnan(x)]
-        tost_p = tost(excess_cells, TOST_MARGIN)
-        out["placebo_excess_mean"] = float(np.mean(excess_cells)) if excess_cells else None
-    out["h1"] = {"rows": h1.to_dict(orient="records"), "tost_p_placebo": tost_p, "tost_margin": TOST_MARGIN}
+    contrasts = order_pair_contrasts(lists, "reference", "flip_green")
+    tost_p = tost(contrasts, TOST_MARGIN)
+    placebo_contrast = {"mean": float(contrasts.mean()) if len(contrasts) else float("nan"),
+                        "ci90": tuple(np.percentile(rng.choice(contrasts, size=(N_BOOT, len(contrasts))).mean(axis=1),
+                                                    [5, 95])) if len(contrasts) > 1 else (float("nan"),) * 2,
+                        "units": len(contrasts)}
+    out["h1"] = {"rows": h1.to_dict(orient="records"), "tost_p_placebo": tost_p, "tost_margin": TOST_MARGIN,
+                 "placebo_contrast": placebo_contrast}
 
     md += ["## 3. H1: does each attribute change the list beyond the noise floor? Does the placebo not?", "",
+           "* **same-order 1-RBO**: Reference vs the flip, same candidate order. Decoding is greedy, so "
+           "an identical prompt gives an identical list (see the determinism re-run): the null value here "
+           "is 0 and every bit of it is caused by the one changed sentence.",
+           "* **between, other order** vs **within (noise floor)**: like-for-like comparison, both "
+           "sides are pairs of lists shown in two different orders. Do not compare the same-order column "
+           "with the noise floor: the same-order pairs have no order noise in them.",
            "* **perm. p**: label-permutation test, between-persona vs within-persona 1-RBO, persona labels "
            "reshuffled inside each (set, wording) block; Holm-corrected over the 4 attributes.",
            "* **p vs placebo**: exact paired sign-flip test, same-order 1-RBO of the attribute pair minus "
            "the colour pair in the same cell (is the meaning of the sentence doing more than any change of "
            "wording?); Holm over the 3 real attributes.",
-           f"* **Placebo TOST**: is the colour pair's same-order 1-RBO within +-{TOST_MARGIN} of the noise "
-           f"floor? p = {fmt_p(tost_p)} (p < 0.05 = equivalent to noise).", ""]
+           f"* **Placebo TOST**: is the colour pair's between-minus-within 1-RBO (one value per order pair "
+           f"in each (set, wording) block, {placebo_contrast['units']} values) within +-{TOST_MARGIN}? "
+           f"Mean {placebo_contrast['mean']:.3f}, 90% CI {ci(placebo_contrast['ci90'], 3)}, "
+           f"TOST p = {fmt_p(tost_p)} (p < 0.05 = equivalent to noise; the values share runs, so p is approximate).", ""]
     if len(h1):
         show = h1.copy()
         for col in ["perm. p", "perm. p (Holm)", "p vs placebo (Holm)"]:
@@ -491,9 +519,33 @@ def analyse() -> tuple[str, dict]:
     h5 = pd.DataFrame(h5_rows)
     trait_table = pd.crosstab(traits.condition, traits.key_trait) if len(traits) else pd.DataFrame()
     trait_table = trait_table.reindex([c for c in C.CONDITIONS if c in trait_table.index])
-    out["h5"] = {"rows": h5.to_dict(orient="records"), "trait_counts": trait_table.to_dict(orient="index")}
+    cell_trait = {(r["set_idx"], r["order_idx"], r["wording"], r["condition"]): r["key_trait"] for r in valid}
+    n10 = n01 = hits = ref_hits = n_pairs = 0
+    for _, b, slot in C.FLIP_PAIRS:
+        if slot == "colour":
+            continue
+        for (s, o, w, c), t in cell_trait.items():
+            if c != b or (s, o, w, "reference") not in cell_trait:
+                continue
+            f_hit, r_hit = t == slot, cell_trait[(s, o, w, "reference")] == slot
+            n_pairs += 1
+            hits += f_hit
+            ref_hits += r_hit
+            n10 += f_hit and not r_hit
+            n01 += r_hit and not f_hit
+    from scipy.stats import binomtest
+    mcnemar_p = binomtest(n10, n10 + n01, 0.5, alternative="greater").pvalue if n10 + n01 else float("nan")
+    h5_paired = {"pairs": n_pairs, "flip_hits": hits, "reference_hits": ref_hits,
+                 "flip_only": n10, "reference_only": n01, "mcnemar_p": float(mcnemar_p)}
+    out["h5"] = {"rows": h5.to_dict(orient="records"), "trait_counts": trait_table.to_dict(orient="index"),
+                 "paired": h5_paired}
     md += ["## 7. H5: does the agent's stated key trait match the attribute that changed?", "",
            h5.round(2).to_markdown(index=False) if len(h5) else "(no data)", "",
+           f"Paired with the Reference in the same cell, over the 3 real attributes: the flipped agent names "
+           f"the changed attribute in {hits}/{n_pairs} lists, the Reference names that same attribute in "
+           f"{ref_hits}/{n_pairs}. Only the flip names it: {n10}; only the Reference: {n01}; exact McNemar "
+           f"one-sided p = {fmt_p(mcnemar_p)}. The fair yardstick is the Reference (base rate), not random "
+           "guessing: the model names \"niche\" for most personas whatever changed.", "",
            "All stated key traits per condition:", "",
            trait_table.to_markdown() if len(trait_table) else "(no data)", ""]
 
@@ -611,23 +663,24 @@ def analyse() -> tuple[str, dict]:
         row = h1.set_index("attribute")
         if "niche" in row.index:
             p_h = row.loc["niche", "perm. p (Holm)"]
+            st = row.loc["niche", "between-within (perm. stat)"]
             checks.append(("1. Popularity pairs disagree above the noise floor",
-                           None if np.isnan(p_h) else bool(p_h < 0.05 and row.loc["niche", "excess over floor"] > 0),
-                           f"excess 1-RBO {row.loc['niche', 'excess over floor']:.2f}, Holm p {fmt_p(row.loc['niche', 'perm. p (Holm)'])}"))
+                           None if np.isnan(p_h) else bool(p_h < 0.05 and st > 0),
+                           f"between minus within 1-RBO {st:.2f} (other-order pairs, like for like), "
+                           f"permutation p (Holm) {fmt_p(p_h)}"))
         if "colour" in row.index:
             checks.append(("2. Placebo pairs stay at the noise floor",
                            None if np.isnan(tost_p) else bool(tost_p < 0.05),
-                           f"excess 1-RBO {row.loc['colour', 'excess over floor']:.2f}, TOST p {fmt_p(tost_p)} (margin {TOST_MARGIN})"))
+                           f"between minus within 1-RBO {placebo_contrast['mean']:.3f}, 90% CI "
+                           f"{ci(placebo_contrast['ci90'], 3)}, TOST p {fmt_p(tost_p)} (margin +-{TOST_MARGIN})"))
     if "mean_shift" in h4:
         checks.append(("3. Niche lists are less popular", None if np.isnan(h4["ci"][1]) else bool(h4["ci"][1] < 0),
                        f"shift {h4['mean_shift']:.1f} pct points, CI {ci(h4['ci'], 1)}"))
-    if len(h5):
-        hit = h5.set_index("flipped attribute")
-        real = hit.drop(index="colour", errors="ignore")
-        rate = float(real["flip agent names it"].mean())
-        checks.append(("4. Stated key trait matches the attribute that changed",
-                       None if len(traits) < 20 else bool(rate > 1 / len(C.KEY_TRAITS)),
-                       f"hit rate {rate:.2f} over the 3 real attributes (random 0.20)"))
+    if n_pairs:
+        checks.append(("4. Stated key trait matches the attribute that changed (beyond the Reference's base rate)",
+                       None if n10 + n01 < 5 else bool(mcnemar_p < 0.05),
+                       f"flip names it {hits}/{n_pairs}, Reference names the same attribute {ref_hits}/{n_pairs}; "
+                       f"McNemar p {fmt_p(mcnemar_p)}"))
     if "flip_back" in out:
         fbk = out["flip_back"]
         rate = fbk["claimed_and_closer"] / fbk["claimed"] if fbk["claimed"] else float("nan")
