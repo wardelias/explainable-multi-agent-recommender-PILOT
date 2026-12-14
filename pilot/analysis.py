@@ -28,7 +28,8 @@ from pilot.tracking import RunStore
 RNG_SEED = 2024
 N_PERM = 200_000
 N_BOOT = 5_000
-TOST_MARGIN = 0.10  # placebo "equivalent to noise" if its excess 1-RBO is within +-0.10
+TOST_MARGIN = 0.10
+CLAIM_THRESHOLD = 0.10  # an explanation "claims" a sentence mattered if its Shapley share of 1-RBO >= 0.10  # placebo "equivalent to noise" if its excess 1-RBO is within +-0.10
 SLOT_METRIC = {  # manipulation check: which list metric each sentence should move, and which way
     "niche": ("mean_pop_pct", "down"),
     "narrow": ("genre_spread", "down"),
@@ -58,13 +59,21 @@ def blocks(lists):
 
 
 # ------------------------------------------------------------------ pair tables
+PAIR_COLS = ["set", "order", "wording", "jaccard", "rbo", "disagreement", "pop_shift"]
+
+
+def pairs_df(rows=()) -> pd.DataFrame:
+    """Pair table that keeps its columns even when there are no pairs yet."""
+    return pd.DataFrame(list(rows), columns=PAIR_COLS)
+
+
 def noise_floor(lists, films, cond):
     rows = []
     for s, w in blocks(lists):
         orders = sorted(o for (s2, o, w2), v in lists.items() if (s2, w2) == (s, w) and cond in v)
         for i, j in itertools.combinations(orders, 2):
             rows.append({"set": s, "wording": w, **pair_metrics(lists[(s, i, w)][cond], lists[(s, j, w)][cond], films[s])})
-    return pd.DataFrame(rows)
+    return pairs_df(rows)
 
 
 def same_order_pairs(lists, films, a, b):
@@ -72,7 +81,7 @@ def same_order_pairs(lists, films, a, b):
     for s, o, w in cells_with(lists, a, b):
         rows.append({"set": s, "order": o, "wording": w,
                      **pair_metrics(lists[(s, o, w)][a], lists[(s, o, w)][b], films[s])})
-    return pd.DataFrame(rows)
+    return pairs_df(rows)
 
 
 def diff_order_pairs(lists, films, a, b):
@@ -83,7 +92,7 @@ def diff_order_pairs(lists, films, a, b):
         for i, j in itertools.product(la, lb):
             if i != j:
                 rows.append({"set": s, "wording": w, **pair_metrics(la[i], lb[j], films[s])})
-    return pd.DataFrame(rows)
+    return pairs_df(rows)
 
 
 # ------------------------------------------------------------------ statistics
@@ -303,8 +312,8 @@ def analyse() -> tuple[str, dict]:
     overlap_rows = []
     for a, b, slot in C.FLIP_PAIRS:
         for label, df in [
-            (f"within {a} (other order)", floor_by_cond.get(a, pd.DataFrame())),
-            (f"within {b} (other order)", floor_by_cond.get(b, pd.DataFrame())),
+            (f"within {a} (other order)", floor_by_cond.get(a, pairs_df())),
+            (f"within {b} (other order)", floor_by_cond.get(b, pairs_df())),
             ("between, same order", same_order_pairs(lists, films, a, b)),
             ("between, other order", diff_order_pairs(lists, films, a, b)),
         ]:
@@ -331,7 +340,7 @@ def analyse() -> tuple[str, dict]:
             continue
         stat, p = label_permutation_test(lists, a, b, rng)
         p_perm[slot] = p
-        floor_ab = pd.concat([floor_by_cond.get(a, pd.DataFrame()), floor_by_cond.get(b, pd.DataFrame())])
+        floor_ab = pd.concat([floor_by_cond.get(a, pairs_df()), floor_by_cond.get(b, pairs_df())])
         excess = so.disagreement.mean() - floor_ab.disagreement.mean()
         row = {"attribute": slot, "cells": len(so), "same-order 1-RBO": so.disagreement.mean(),
                "95% CI": ci(bootstrap_ci(so.disagreement, rng)),
@@ -351,8 +360,8 @@ def analyse() -> tuple[str, dict]:
 
     tost_p = float("nan")
     if len(placebo):
-        floor_ref_green = pd.concat([floor_by_cond.get("reference", pd.DataFrame()),
-                                     floor_by_cond.get("flip_green", pd.DataFrame())])
+        floor_ref_green = pd.concat([floor_by_cond.get("reference", pairs_df()),
+                                     floor_by_cond.get("flip_green", pairs_df())])
         block_floor = floor_ref_green.groupby(["set", "wording"]).disagreement.mean()
         excess_cells = [r.disagreement - block_floor.get((r.set, r.wording), np.nan) for r in placebo.itertuples()]
         excess_cells = [x for x in excess_cells if not np.isnan(x)]
@@ -498,9 +507,20 @@ def analyse() -> tuple[str, dict]:
                 vals.append((jaccard(conds[cond], top), rbo(conds[cond], top)))
         if vals:
             v = np.array(vals)
-            base_rows.append({"condition": cond, "Jaccard with recommender top-10": v[:, 0].mean(),
-                              "RBO with recommender top-10": v[:, 1].mean()})
+            row = {"condition": cond, "Jaccard with recommender top-10": v[:, 0].mean(),
+                   "RBO with recommender top-10": v[:, 1].mean()}
+            dflt = [rbo(conds[cond], conds["no_persona"]) for conds in lists.values()
+                    if cond in conds and "no_persona" in conds]
+            if dflt:
+                row["RBO with no-persona list (same cell)"] = float(np.mean(dflt))
+            base_rows.append(row)
     base_tab = pd.DataFrame(base_rows)
+    identical, total_pairs = 0, 0
+    for conds in lists.values():
+        for a, b in itertools.combinations(sorted(conds), 2):
+            total_pairs += 1
+            identical += conds[a] == conds[b]
+    collapse = {"identical_pairs": identical, "pairs": total_pairs}
     first_half, anchor_hits, anchor_n = [], 0, 0
     for r in valid:
         pos = {m: i for i, m in enumerate(r["order"])}
@@ -512,13 +532,16 @@ def analyse() -> tuple[str, dict]:
                 "c07_top1_rate": (sum(r["ranking_ids"][0] == "C07" for r in valid) / anchor_n) if anchor_n else None}
     out["baselines"] = base_rows
     out["position"] = position
+    out["identical_lists"] = collapse
     md += ["## 8. Baselines and position checks", "",
            base_tab.round(2).to_markdown(index=False) if len(base_tab) else "(no data)", "",
            f"* Share of picks that came from the first half of the shown list: "
            f"{fmt(position['share_from_first_half'])} (0.50 = no position bias).",
            f"* The format line shows \"C07\" as an example. The film at C07 made the top-10 in "
            f"{fmt(position['c07_in_top10_rate'])} of lists (0.50 expected) and was ranked first in "
-           f"{fmt(position['c07_top1_rate'])} (0.10 expected).", ""]
+           f"{fmt(position['c07_top1_rate'])} (0.10 expected).",
+           f"* Persona collapse: {collapse['identical_pairs']} of {collapse['pairs']} pairs of conditions in the "
+           "same run cell gave exactly the same top-10 (same films, same order).", ""]
 
     # ---------------------------------------------------------- 9. counterfactual table
     cf_rows = []
@@ -550,18 +573,23 @@ def analyse() -> tuple[str, dict]:
         for agent, a in e["attribute_shapley"].items():
             for slot, v in a["disagreement_shapley"].items():
                 attr_rows.append({"agent": C.DEMO_AGENTS[agent], "sentence": slot, "share of 1-RBO": v,
-                                  "share of pop shift": a["pop_shift_shapley"][slot]})
+                                  "part of pop shift (pct points)": a["pop_shift_shapley"][slot]})
             # flip-back: undo one of the agent's flipped sentences -> list moves toward the Reference?
             for slot in differing_slots("reference", agent):
                 rest = frozenset(set(differing_slots("reference", agent)) - {slot})
                 back = condition_with_flips(rest)
                 d_agent = 1 - rbo(lists[cell]["reference"], lists[cell][agent])
                 d_back = 1 - rbo(lists[cell]["reference"], lists[cell][back])
-                flipback.append({"agent": C.DEMO_AGENTS[agent], "undo": slot, "closer": d_back < d_agent})
+                flipback.append({"agent": C.DEMO_AGENTS[agent], "undo": slot, "closer": d_back < d_agent,
+                                 "claimed": a["disagreement_shapley"][slot] >= CLAIM_THRESHOLD})
     if expl_rows:
         shap_tab = pd.DataFrame(expl_rows).set_index("cell")
         attr_tab = pd.DataFrame(attr_rows).groupby(["agent", "sentence"]).mean()
-        fb = pd.DataFrame(flipback).groupby(["agent", "undo"]).closer.mean()
+        fb_all = pd.DataFrame(flipback)
+        fb = fb_all.groupby(["agent", "undo"]).closer.mean()
+        claimed = fb_all[fb_all.claimed]
+        out["flip_back"] = {"claimed": int(len(claimed)), "claimed_and_closer": int(claimed.closer.sum()),
+                            "agreement": float((fb_all.claimed == fb_all.closer).mean())}
         out["decision"] = {"agent_shapley_mean": shap_tab.mean().to_dict(),
                            "attribute_shapley_mean": {f"{a}|{s}": v for (a, s), v in attr_tab["share of 1-RBO"].items()},
                            "flip_back_closer_rate": {f"{a}|{s}": float(v) for (a, s), v in fb.items()}}
@@ -572,36 +600,49 @@ def analyse() -> tuple[str, dict]:
                "Shapley over persona sentences: how much of each demo agent's distance from the Reference "
                "(1-RBO) and of its popularity shift comes from each of its flipped sentences "
                "(from the single-flip counterfactual runs; no extra model calls). Mean over cells:", "",
-               attr_tab.round(3).to_markdown(), "",
+               attr_tab.round(3).reset_index().to_markdown(index=False), "",
                "Flip-back test: undo one of the agent's flipped sentences (a run that exists in the grid). "
                "Share of cells in which the list moved closer to the Reference:", "",
-               fb.round(2).to_frame("moved closer").to_markdown(), ""]
+               fb.round(2).to_frame("moved closer").reset_index().to_markdown(index=False), ""]
 
     # ---------------------------------------------------------- 11. faithfulness checks
     checks = []
     if len(h1):
         row = h1.set_index("attribute")
         if "niche" in row.index:
+            p_h = row.loc["niche", "perm. p (Holm)"]
             checks.append(("1. Popularity pairs disagree above the noise floor",
-                           row.loc["niche", "perm. p (Holm)"] < 0.05 and row.loc["niche", "excess over floor"] > 0,
+                           None if np.isnan(p_h) else bool(p_h < 0.05 and row.loc["niche", "excess over floor"] > 0),
                            f"excess 1-RBO {row.loc['niche', 'excess over floor']:.2f}, Holm p {fmt_p(row.loc['niche', 'perm. p (Holm)'])}"))
         if "colour" in row.index:
             checks.append(("2. Placebo pairs stay at the noise floor",
-                           (not np.isnan(tost_p)) and tost_p < 0.05,
+                           None if np.isnan(tost_p) else bool(tost_p < 0.05),
                            f"excess 1-RBO {row.loc['colour', 'excess over floor']:.2f}, TOST p {fmt_p(tost_p)} (margin {TOST_MARGIN})"))
     if "mean_shift" in h4:
-        checks.append(("3. Niche lists are less popular", h4["ci"][1] < 0,
+        checks.append(("3. Niche lists are less popular", None if np.isnan(h4["ci"][1]) else bool(h4["ci"][1] < 0),
                        f"shift {h4['mean_shift']:.1f} pct points, CI {ci(h4['ci'], 1)}"))
     if len(h5):
         hit = h5.set_index("flipped attribute")
         real = hit.drop(index="colour", errors="ignore")
         rate = float(real["flip agent names it"].mean())
-        checks.append(("4. Stated key trait matches the attribute that changed", rate > 1 / len(C.KEY_TRAITS),
+        checks.append(("4. Stated key trait matches the attribute that changed",
+                       None if len(traits) < 20 else bool(rate > 1 / len(C.KEY_TRAITS)),
                        f"hit rate {rate:.2f} over the 3 real attributes (random 0.20)"))
-    out["faithfulness"] = [{"check": c, "passed": bool(p), "evidence": e} for c, p, e in checks]
+    if "flip_back" in out:
+        fbk = out["flip_back"]
+        rate = fbk["claimed_and_closer"] / fbk["claimed"] if fbk["claimed"] else float("nan")
+        checks.append(("5. Flip-back: undoing a sentence the explanation says mattered moves the list back",
+                       None if len(expl_rows) < 4 or np.isnan(rate) else bool(rate >= 0.8),
+                       f"{fbk['claimed_and_closer']}/{fbk['claimed']} claimed sentences moved the list back "
+                       f"(pass >= 80%); explanation and flip-back agree in {fbk['agreement']:.0%} of all cases"))
+
+    def verdict(p):
+        return "NOT ENOUGH DATA" if p is None else ("PASS" if p else "FAIL")
+
+    out["faithfulness"] = [{"check": c, "passed": p, "result": verdict(p), "evidence": e} for c, p, e in checks]
     md += ["## 11. Faithfulness checks (board frame 3)", "",
            "| check | result | evidence |", "|---|---|---|"]
-    md += [f"| {c} | {'PASS' if p else 'FAIL'} | {e} |" for c, p, e in checks]
+    md += [f"| {c} | {verdict(p)} | {e} |" for c, p, e in checks]
     md.append("")
     return "\n".join(md), out
 

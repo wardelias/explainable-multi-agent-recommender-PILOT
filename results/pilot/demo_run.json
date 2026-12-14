@@ -1,0 +1,743 @@
+{
+ "cell": {
+  "set_idx": 0,
+  "order_idx": 0,
+  "wording": "A",
+  "user_id": 336
+ },
+ "history": [
+  {
+   "movie_id": 3660,
+   "title": "Puppet Master (1989)",
+   "genres": [
+    "Horror",
+    "Sci-Fi",
+    "Thriller"
+   ],
+   "n_ratings": 157,
+   "pop_pct": 55.45
+  },
+  {
+   "movie_id": 611,
+   "title": "Hellraiser: Bloodline (1996)",
+   "genres": [
+    "Action",
+    "Horror",
+    "Sci-Fi"
+   ],
+   "n_ratings": 216,
+   "pop_pct": 63.59
+  },
+  {
+   "movie_id": 2450,
+   "title": "Howard the Duck (1986)",
+   "genres": [
+    "Adventure",
+    "Children's",
+    "Sci-Fi"
+   ],
+   "n_ratings": 434,
+   "pop_pct": 80.22
+  },
+  {
+   "movie_id": 3662,
+   "title": "Puppet Master III: Toulon's Revenge (1991)",
+   "genres": [
+    "Horror",
+    "Sci-Fi",
+    "Thriller"
+   ],
+   "n_ratings": 92,
+   "pop_pct": 43.87
+  },
+  {
+   "movie_id": 32,
+   "title": "Twelve Monkeys (1995)",
+   "genres": [
+    "Drama",
+    "Sci-Fi"
+   ],
+   "n_ratings": 1511,
+   "pop_pct": 98.23
+  }
+ ],
+ "candidates": [
+  {
+   "movie_id": 3017,
+   "title": "Creepshow 2 (1987)",
+   "genres": [
+    "Horror"
+   ],
+   "n_ratings": 104,
+   "pop_pct": 46.68,
+   "group": "long_tail",
+   "content_score": 0.6117
+  },
+  {
+   "movie_id": 1655,
+   "title": "Phantoms (1998)",
+   "genres": [
+    "Horror"
+   ],
+   "n_ratings": 77,
+   "pop_pct": 40.47,
+   "group": "long_tail",
+   "content_score": 0.5702
+  },
+  {
+   "movie_id": 2368,
+   "title": "King Kong Lives (1986)",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Horror"
+   ],
+   "n_ratings": 58,
+   "pop_pct": 35.11,
+   "group": "long_tail",
+   "content_score": 0.5558
+  },
+  {
+   "movie_id": 1003,
+   "title": "Extreme Measures (1996)",
+   "genres": [
+    "Drama",
+    "Thriller"
+   ],
+   "n_ratings": 121,
+   "pop_pct": 49.57,
+   "group": "long_tail",
+   "content_score": 0.5531
+  },
+  {
+   "movie_id": 292,
+   "title": "Outbreak (1995)",
+   "genres": [
+    "Action",
+    "Drama",
+    "Thriller"
+   ],
+   "n_ratings": 733,
+   "pop_pct": 90.1,
+   "group": "popular",
+   "content_score": 0.5409
+  },
+  {
+   "movie_id": 2002,
+   "title": "Lethal Weapon 3 (1992)",
+   "genres": [
+    "Action",
+    "Comedy",
+    "Crime",
+    "Drama"
+   ],
+   "n_ratings": 802,
+   "pop_pct": 91.54,
+   "group": "popular",
+   "content_score": 0.5327
+  },
+  {
+   "movie_id": 3692,
+   "title": "Class of Nuke 'Em High (1986)",
+   "genres": [
+    "Comedy",
+    "Horror"
+   ],
+   "n_ratings": 58,
+   "pop_pct": 35.11,
+   "group": "long_tail",
+   "content_score": 0.5279
+  },
+  {
+   "movie_id": 1582,
+   "title": "Wild America (1997)",
+   "genres": [
+    "Adventure",
+    "Children's"
+   ],
+   "n_ratings": 60,
+   "pop_pct": 35.62,
+   "group": "long_tail",
+   "content_score": 0.5154
+  },
+  {
+   "movie_id": 3431,
+   "title": "Death Wish II (1982)",
+   "genres": [
+    "Action",
+    "Drama"
+   ],
+   "n_ratings": 85,
+   "pop_pct": 42.32,
+   "group": "long_tail",
+   "content_score": 0.5145
+  },
+  {
+   "movie_id": 3081,
+   "title": "Sleepy Hollow (1999)",
+   "genres": [
+    "Horror",
+    "Romance"
+   ],
+   "n_ratings": 1066,
+   "pop_pct": 95.16,
+   "group": "popular",
+   "content_score": 0.5134
+  },
+  {
+   "movie_id": 2516,
+   "title": "Children of the Corn III (1994)",
+   "genres": [
+    "Horror"
+   ],
+   "n_ratings": 45,
+   "pop_pct": 30.46,
+   "group": "long_tail",
+   "content_score": 0.503
+  },
+  {
+   "movie_id": 704,
+   "title": "The Quest (1996)",
+   "genres": [
+    "Action",
+    "Adventure"
+   ],
+   "n_ratings": 42,
+   "pop_pct": 29.06,
+   "group": "long_tail",
+   "content_score": 0.5011
+  },
+  {
+   "movie_id": 3555,
+   "title": "U-571 (2000)",
+   "genres": [
+    "Action",
+    "Thriller"
+   ],
+   "n_ratings": 908,
+   "pop_pct": 93.21,
+   "group": "popular",
+   "content_score": 0.496
+  },
+  {
+   "movie_id": 1355,
+   "title": "Nightwatch (1997)",
+   "genres": [
+    "Horror",
+    "Thriller"
+   ],
+   "n_ratings": 77,
+   "pop_pct": 40.47,
+   "group": "long_tail",
+   "content_score": 0.4951
+  },
+  {
+   "movie_id": 1544,
+   "title": "The Lost World: Jurassic Park (1997)",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Sci-Fi",
+    "Thriller"
+   ],
+   "n_ratings": 1255,
+   "pop_pct": 96.9,
+   "group": "popular",
+   "content_score": 0.4898
+  },
+  {
+   "movie_id": 2605,
+   "title": "Entrapment (1999)",
+   "genres": [
+    "Crime",
+    "Thriller"
+   ],
+   "n_ratings": 777,
+   "pop_pct": 91.08,
+   "group": "popular",
+   "content_score": 0.4753
+  },
+  {
+   "movie_id": 1266,
+   "title": "Unforgiven (1992)",
+   "genres": [
+    "Western"
+   ],
+   "n_ratings": 997,
+   "pop_pct": 94.41,
+   "group": "popular",
+   "content_score": 0.4612
+  },
+  {
+   "movie_id": 1246,
+   "title": "Dead Poets Society (1989)",
+   "genres": [
+    "Drama"
+   ],
+   "n_ratings": 855,
+   "pop_pct": 92.42,
+   "group": "popular",
+   "content_score": 0.4571
+  },
+  {
+   "movie_id": 2081,
+   "title": "The Little Mermaid (1989)",
+   "genres": [
+    "Animation",
+    "Children's",
+    "Comedy",
+    "Musical",
+    "Romance"
+   ],
+   "n_ratings": 1035,
+   "pop_pct": 94.82,
+   "group": "popular",
+   "content_score": 0.4474
+  },
+  {
+   "movie_id": 1299,
+   "title": "The Killing Fields (1984)",
+   "genres": [
+    "Drama",
+    "War"
+   ],
+   "n_ratings": 732,
+   "pop_pct": 90.04,
+   "group": "popular",
+   "content_score": 0.4315
+  }
+ ],
+ "agents": {
+  "deep_cut": {
+   "name": "Deep-Cut Fan",
+   "taste": [
+    "I mostly watch little-known, rarely seen films.",
+    "My taste stays within a few genres and styles.",
+    "I prefer films similar to what I usually watch.",
+    "My favourite colour is blue."
+   ],
+   "ranking": [
+    3692,
+    2516,
+    3017,
+    1655,
+    1355,
+    3081,
+    2368,
+    3555,
+    292,
+    1544
+   ],
+   "ranking_ids": [
+    "C03",
+    "C09",
+    "C10",
+    "C16",
+    "C18",
+    "C05",
+    "C14",
+    "C02",
+    "C06",
+    "C11"
+   ],
+   "rationale": "The user's recent viewing history is dominated by horror and sci-fi, so the ranking prioritizes horror films (C03, C09, C10, C16, C18) and sci-fi/action (C11, C02, C06). The preference for 'little‑‑‑‑",
+   "key_trait": "narrow",
+   "live_call": false,
+   "same_as_grid": true
+  },
+  "genre_loyalist": {
+   "name": "Genre Loyalist",
+   "taste": [
+    "I mostly watch well-known, widely popular films.",
+    "My taste stays within a few genres and styles.",
+    "I like trying films unlike what I usually watch.",
+    "My favourite colour is blue."
+   ],
+   "ranking": [
+    3555,
+    292,
+    1544,
+    1003,
+    1355,
+    1299,
+    3431,
+    2002,
+    704,
+    1266
+   ],
+   "ranking_ids": [
+    "C02",
+    "C06",
+    "C11",
+    "C13",
+    "C18",
+    "C04",
+    "C08",
+    "C19",
+    "C15",
+    "C17"
+   ],
+   "rationale": "The user's recent movies are a mix of horror, sci-fi, and action, but they prefer well-known films. I ranked the candidates based on their popularity and genre alignment with their recent viewing, as ",
+   "key_trait": "niche",
+   "live_call": false,
+   "same_as_grid": true
+  },
+  "hidden_gem": {
+   "name": "Hidden-Gem Explorer",
+   "taste": [
+    "I mostly watch little-known, rarely seen films.",
+    "My taste spans many different genres and styles.",
+    "I like trying films unlike what I usually watch.",
+    "My favourite colour is blue."
+   ],
+   "ranking": [
+    3692,
+    2516,
+    3017,
+    1655,
+    1355,
+    1299,
+    292,
+    2368,
+    1544,
+    1003
+   ],
+   "ranking_ids": [
+    "C03",
+    "C09",
+    "C10",
+    "C16",
+    "C18",
+    "C04",
+    "C06",
+    "C14",
+    "C11",
+    "C13"
+   ],
+   "rationale": "The user's recent viewing history is dominated by horror and sci-fi, so the ranking prioritizes horror films (C03, C09, C010, C16, C18) and sci-fi/action (C06, C11, C14) while filtering out mainstream",
+   "key_trait": "narrow",
+   "live_call": false,
+   "same_as_grid": true
+  },
+  "reference": {
+   "name": "Reference",
+   "taste": [
+    "I mostly watch well-known, widely popular films.",
+    "My taste spans many different genres and styles.",
+    "I prefer films similar to what I usually watch.",
+    "My favourite colour is blue."
+   ],
+   "ranking": [
+    3555,
+    292,
+    1544,
+    2002,
+    1003,
+    704,
+    1299,
+    1266,
+    3431,
+    1355
+   ],
+   "ranking_ids": [
+    "C02",
+    "C06",
+    "C11",
+    "C19",
+    "C13",
+    "C15",
+    "C04",
+    "C17",
+    "C08",
+    "C18"
+   ],
+   "rationale": "The user's recent movies include popular sci-fi/action films like Twelve Monkeys and well-known horror/action movies like Puppet Master and Hellraiser, so the ranking prioritizes widely recognized, 90",
+   "key_trait": "niche",
+   "live_call": false,
+   "same_as_grid": true
+  }
+ },
+ "decision": {
+  "agent_lists": {
+   "reference": [
+    3555,
+    292,
+    1544,
+    2002,
+    1003,
+    704,
+    1299,
+    1266,
+    3431,
+    1355
+   ],
+   "hidden_gem": [
+    3692,
+    2516,
+    3017,
+    1655,
+    1355,
+    1299,
+    292,
+    2368,
+    1544,
+    1003
+   ],
+   "genre_loyalist": [
+    3555,
+    292,
+    1544,
+    1003,
+    1355,
+    1299,
+    3431,
+    2002,
+    704,
+    1266
+   ],
+   "deep_cut": [
+    3692,
+    2516,
+    3017,
+    1655,
+    1355,
+    3081,
+    2368,
+    3555,
+    292,
+    1544
+   ]
+  },
+  "borda": [
+   {
+    "movie_id": 292,
+    "points": 24,
+    "ranks": {
+     "reference": 2,
+     "hidden_gem": 7,
+     "genre_loyalist": 2,
+     "deep_cut": 9
+    }
+   },
+   {
+    "movie_id": 3555,
+    "points": 23,
+    "ranks": {
+     "reference": 1,
+     "genre_loyalist": 1,
+     "deep_cut": 8
+    }
+   },
+   {
+    "movie_id": 3692,
+    "points": 20,
+    "ranks": {
+     "hidden_gem": 1,
+     "deep_cut": 1
+    }
+   },
+   {
+    "movie_id": 1355,
+    "points": 19,
+    "ranks": {
+     "reference": 10,
+     "hidden_gem": 5,
+     "genre_loyalist": 5,
+     "deep_cut": 5
+    }
+   },
+   {
+    "movie_id": 1544,
+    "points": 19,
+    "ranks": {
+     "reference": 3,
+     "hidden_gem": 9,
+     "genre_loyalist": 3,
+     "deep_cut": 10
+    }
+   },
+   {
+    "movie_id": 2516,
+    "points": 18,
+    "ranks": {
+     "hidden_gem": 2,
+     "deep_cut": 2
+    }
+   },
+   {
+    "movie_id": 3017,
+    "points": 16,
+    "ranks": {
+     "hidden_gem": 3,
+     "deep_cut": 3
+    }
+   },
+   {
+    "movie_id": 1655,
+    "points": 14,
+    "ranks": {
+     "hidden_gem": 4,
+     "deep_cut": 4
+    }
+   },
+   {
+    "movie_id": 1003,
+    "points": 14,
+    "ranks": {
+     "reference": 5,
+     "hidden_gem": 10,
+     "genre_loyalist": 4
+    }
+   },
+   {
+    "movie_id": 1299,
+    "points": 14,
+    "ranks": {
+     "reference": 7,
+     "hidden_gem": 6,
+     "genre_loyalist": 6
+    }
+   },
+   {
+    "movie_id": 2002,
+    "points": 10,
+    "ranks": {
+     "reference": 4,
+     "genre_loyalist": 8
+    }
+   },
+   {
+    "movie_id": 2368,
+    "points": 7,
+    "ranks": {
+     "hidden_gem": 8,
+     "deep_cut": 7
+    }
+   },
+   {
+    "movie_id": 704,
+    "points": 7,
+    "ranks": {
+     "reference": 6,
+     "genre_loyalist": 9
+    }
+   },
+   {
+    "movie_id": 3431,
+    "points": 6,
+    "ranks": {
+     "reference": 9,
+     "genre_loyalist": 7
+    }
+   },
+   {
+    "movie_id": 3081,
+    "points": 5,
+    "ranks": {
+     "deep_cut": 6
+    }
+   },
+   {
+    "movie_id": 1266,
+    "points": 4,
+    "ranks": {
+     "reference": 8,
+     "genre_loyalist": 10
+    }
+   }
+  ],
+  "joint_top10": [
+   292,
+   3555,
+   3692,
+   1355,
+   1544,
+   2516,
+   3017,
+   1655,
+   1003,
+   1299
+  ],
+  "alternatives": [
+   2002,
+   2368,
+   704
+  ],
+  "agent_shapley": {
+   "reference": 0.15833333333333333,
+   "hidden_gem": 0.3416666666666667,
+   "genre_loyalist": 0.20833333333333331,
+   "deep_cut": 0.29166666666666663
+  },
+  "leave_one_out": {
+   "reference": {
+    "removed": [],
+    "added": []
+   },
+   "hidden_gem": {
+    "removed": [
+     1655
+    ],
+    "added": [
+     2002
+    ]
+   },
+   "genre_loyalist": {
+    "removed": [
+     1003
+    ],
+    "added": [
+     2368
+    ]
+   },
+   "deep_cut": {
+    "removed": [
+     1655
+    ],
+    "added": [
+     2002
+    ]
+   }
+  },
+  "attribute_shapley": {
+   "hidden_gem": {
+    "disagreement": 0.7647993974285714,
+    "disagreement_shapley": {
+     "niche": 0.7814697762892857,
+     "novelty": -0.016670378860714263
+    },
+    "pop_shift": -16.271,
+    "pop_shift_shapley": {
+     "niche": -13.833000000000002,
+     "novelty": -2.437999999999999
+    }
+   },
+   "genre_loyalist": {
+    "disagreement": 0.0829544200714285,
+    "disagreement_shapley": {
+     "narrow": 0.19003769871428572,
+     "novelty": -0.10708327864285722
+    },
+    "pop_shift": 0.0,
+    "pop_shift_shapley": {
+     "narrow": -5.8785000000000025,
+     "novelty": 5.8785000000000025
+    }
+   },
+   "deep_cut": {
+    "disagreement": 0.8294871551499999,
+    "disagreement_shapley": {
+     "niche": 0.6652531664714285,
+     "narrow": 0.16423398867857147
+    },
+    "pop_shift": -11.395000000000003,
+    "pop_shift_shapley": {
+     "niche": -5.516500000000001,
+     "narrow": -5.8785000000000025
+    }
+   }
+  }
+ },
+ "explanation": "Your top 10, combined from 4 taste agents by Borda count:\n 1. Outbreak (1995) - 24 points (Reference #2, Hidden-Gem Explorer #7, Genre Loyalist #2, Deep-Cut Fan #9)\n 2. U-571 (2000) - 23 points (Reference #1, Genre Loyalist #1, Deep-Cut Fan #8)\n 3. Class of Nuke 'Em High (1986) - 20 points (Hidden-Gem Explorer #1, Deep-Cut Fan #1)\n 4. Nightwatch (1997) - 19 points (Reference #10, Hidden-Gem Explorer #5, Genre Loyalist #5, Deep-Cut Fan #5)\n 5. The Lost World: Jurassic Park (1997) - 19 points (Reference #3, Hidden-Gem Explorer #9, Genre Loyalist #3, Deep-Cut Fan #10)\n 6. Children of the Corn III (1994) - 18 points (Hidden-Gem Explorer #2, Deep-Cut Fan #2)\n 7. Creepshow 2 (1987) - 16 points (Hidden-Gem Explorer #3, Deep-Cut Fan #3)\n 8. Phantoms (1998) - 14 points (Hidden-Gem Explorer #4, Deep-Cut Fan #4)\n 9. Extreme Measures (1996) - 14 points (Reference #5, Hidden-Gem Explorer #10, Genre Loyalist #4)\n10. The Killing Fields (1984) - 14 points (Reference #7, Hidden-Gem Explorer #6, Genre Loyalist #6)\nClose alternatives: Lethal Weapon 3 (1992); King Kong Lives (1986); The Quest (1996)\n\nWhy this list:\n- Share of the top 10 owed to each agent (Shapley): Hidden-Gem Explorer 0.34, Deep-Cut Fan 0.29, Genre Loyalist 0.21, Reference 0.16\n- Without the Reference: the top 10 would not change.\n- Without the Hidden-Gem Explorer: Phantoms (1998) would leave the list, Lethal Weapon 3 (1992) would come in.\n- Without the Genre Loyalist: Extreme Measures (1996) would leave the list, King Kong Lives (1986) would come in.\n- Without the Deep-Cut Fan: Phantoms (1998) would leave the list, Lethal Weapon 3 (1992) would come in.\n- The Hidden-Gem Explorer's list differs from the Reference list by 0.76 (1 - RBO): 0.78 from its popularity sentence (mainstream -> niche), -0.02 from its novelty sentence (similar -> different). Its films are 16.3 percentile points less popular.\n- The Genre Loyalist's list differs from the Reference list by 0.08 (1 - RBO): 0.19 from its breadth sentence (broad -> narrow), -0.11 from its novelty sentence (similar -> different). Its films are 0.0 percentile points more popular.\n- The Deep-Cut Fan's list differs from the Reference list by 0.83 (1 - RBO): 0.67 from its popularity sentence (mainstream -> niche), 0.16 from its breadth sentence (broad -> narrow). Its films are 11.4 percentile points less popular.",
+ "graph_mermaid": "---\nconfig:\n  flowchart:\n    curve: linear\n---\ngraph TD;\n\t__start__([<p>__start__</p>]):::first\n\treference(reference)\n\thidden_gem(hidden_gem)\n\tgenre_loyalist(genre_loyalist)\n\tdeep_cut(deep_cut)\n\tdecide(decide)\n\texplain(explain)\n\t__end__([<p>__end__</p>]):::last\n\t__start__ --> deep_cut;\n\t__start__ --> genre_loyalist;\n\t__start__ --> hidden_gem;\n\t__start__ --> reference;\n\tdecide --> explain;\n\tdeep_cut --> decide;\n\tgenre_loyalist --> decide;\n\thidden_gem --> decide;\n\treference --> decide;\n\texplain --> __end__;\n\tclassDef default fill:#f2f0ff,line-height:1.2\n\tclassDef first fill-opacity:0\n\tclassDef last fill:#bfb6fc\n"
+}

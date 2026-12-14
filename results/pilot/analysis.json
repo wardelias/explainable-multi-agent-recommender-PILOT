@@ -1,0 +1,733 @@
+{
+ "health": {
+  "calls": 11,
+  "valid": 11,
+  "needed_retry": 0,
+  "mean_latency_s": 66.70090909090908,
+  "median_latency_s": 64.61,
+  "cells": 2,
+  "complete_cells": 1,
+  "constrained": [
+   true
+  ]
+ },
+ "list_metrics_by_condition": [
+  {
+   "condition": "reference",
+   "mean_pop_pct": 74.19,
+   "n_popular": 6.5,
+   "genre_spread": 9.0,
+   "dist_from_history": 0.5
+  },
+  {
+   "condition": "flip_niche",
+   "mean_pop_pct": 60.37,
+   "n_popular": 4.0,
+   "genre_spread": 8.0,
+   "dist_from_history": 0.47
+  },
+  {
+   "condition": "flip_narrow",
+   "mean_pop_pct": 60.0,
+   "n_popular": 4.0,
+   "genre_spread": 8.0,
+   "dist_from_history": 0.47
+  },
+  {
+   "condition": "flip_different",
+   "mean_pop_pct": 71.76,
+   "n_popular": 6.0,
+   "genre_spread": 10.0,
+   "dist_from_history": 0.5
+  },
+  {
+   "condition": "flip_green",
+   "mean_pop_pct": 64.96,
+   "n_popular": 5.0,
+   "genre_spread": 9.0,
+   "dist_from_history": 0.48
+  },
+  {
+   "condition": "hidden_gem",
+   "mean_pop_pct": 55.49,
+   "n_popular": 3.0,
+   "genre_spread": 8.0,
+   "dist_from_history": 0.47
+  },
+  {
+   "condition": "genre_loyalist",
+   "mean_pop_pct": 71.76,
+   "n_popular": 6.0,
+   "genre_spread": 10.0,
+   "dist_from_history": 0.5
+  },
+  {
+   "condition": "deep_cut",
+   "mean_pop_pct": 60.37,
+   "n_popular": 4.0,
+   "genre_spread": 8.0,
+   "dist_from_history": 0.47
+  },
+  {
+   "condition": "no_persona",
+   "mean_pop_pct": 60.37,
+   "n_popular": 4.0,
+   "genre_spread": 8.0,
+   "dist_from_history": 0.47
+  },
+  {
+   "condition": "neutral",
+   "mean_pop_pct": 60.37,
+   "n_popular": 4.0,
+   "genre_spread": 8.0,
+   "dist_from_history": 0.47
+  },
+  {
+   "condition": "all 20 candidates (random-pick expectation)",
+   "mean_pop_pct": 63.92,
+   "n_popular": 10.0,
+   "genre_spread": 12.5,
+   "dist_from_history": 0.5
+  },
+  {
+   "condition": "recommender baseline (content score top-10)",
+   "mean_pop_pct": 52.56,
+   "n_popular": 3.0,
+   "genre_spread": 8.0,
+   "dist_from_history": 0.45
+  }
+ ],
+ "manipulation_checks": [
+  {
+   "flip": "reference -> flip_niche",
+   "attribute": "niche",
+   "metric": "mean_pop_pct",
+   "expected": "down",
+   "mean change": -11.395000000000003,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "1/1",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_niche",
+   "attribute": "niche",
+   "metric": "genre_spread",
+   "expected": "no change",
+   "mean change": -2.0,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_niche",
+   "attribute": "niche",
+   "metric": "dist_from_history",
+   "expected": "no change",
+   "mean change": -0.028789999999999982,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_narrow",
+   "attribute": "narrow",
+   "metric": "mean_pop_pct",
+   "expected": "no change",
+   "mean change": -11.757000000000005,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_narrow",
+   "attribute": "narrow",
+   "metric": "genre_spread",
+   "expected": "down",
+   "mean change": -2.0,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "1/1",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_narrow",
+   "attribute": "narrow",
+   "metric": "dist_from_history",
+   "expected": "no change",
+   "mean change": -0.03072000000000008,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_different",
+   "attribute": "novelty",
+   "metric": "mean_pop_pct",
+   "expected": "no change",
+   "mean change": 0.0,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_different",
+   "attribute": "novelty",
+   "metric": "genre_spread",
+   "expected": "no change",
+   "mean change": 0.0,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_different",
+   "attribute": "novelty",
+   "metric": "dist_from_history",
+   "expected": "up",
+   "mean change": 0.0,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "0/1",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_green",
+   "attribute": "colour",
+   "metric": "mean_pop_pct",
+   "expected": "no change",
+   "mean change": -6.799999999999997,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_green",
+   "attribute": "colour",
+   "metric": "genre_spread",
+   "expected": "no change",
+   "mean change": -1.0,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  },
+  {
+   "flip": "reference -> flip_green",
+   "attribute": "colour",
+   "metric": "dist_from_history",
+   "expected": "no change",
+   "mean change": -0.01685000000000003,
+   "95% CI": "[-, -]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": NaN
+  }
+ ],
+ "noise_floor": {
+  "by_condition": [
+   {
+    "condition": "reference",
+    "pairs": 1,
+    "Jaccard": 0.6666666666666666,
+    "RBO": 0.6510322386642857,
+    "1-RBO": 0.3489677613357143
+   }
+  ],
+  "pooled_1_minus_rbo": 0.3489677613357143,
+  "pooled_jaccard": 0.6666666666666666
+ },
+ "overlap_rows": [
+  {
+   "attribute": "niche",
+   "pair type": "within reference (other order)",
+   "pairs": 1,
+   "Jaccard": 0.6666666666666666,
+   "RBO": 0.6510322386642857,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "niche",
+   "pair type": "between, same order",
+   "pairs": 1,
+   "Jaccard": 0.25,
+   "RBO": 0.17051284485000004,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "niche",
+   "pair type": "between, other order",
+   "pairs": 1,
+   "Jaccard": 0.17647058823529413,
+   "RBO": 0.13177079595000002,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "narrow",
+   "pair type": "within reference (other order)",
+   "pairs": 1,
+   "Jaccard": 0.6666666666666666,
+   "RBO": 0.6510322386642857,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "narrow",
+   "pair type": "between, same order",
+   "pairs": 1,
+   "Jaccard": 0.3333333333333333,
+   "RBO": 0.671532022642857,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "narrow",
+   "pair type": "between, other order",
+   "pairs": 1,
+   "Jaccard": 0.25,
+   "RBO": 0.41578997374285714,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "novelty",
+   "pair type": "within reference (other order)",
+   "pairs": 1,
+   "Jaccard": 0.6666666666666666,
+   "RBO": 0.6510322386642857,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "novelty",
+   "pair type": "between, same order",
+   "pairs": 1,
+   "Jaccard": 1.0,
+   "RBO": 0.968653,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "novelty",
+   "pair type": "between, other order",
+   "pairs": 1,
+   "Jaccard": 0.6666666666666666,
+   "RBO": 0.6510322386642857,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "colour",
+   "pair type": "within reference (other order)",
+   "pairs": 1,
+   "Jaccard": 0.6666666666666666,
+   "RBO": 0.6510322386642857,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "colour",
+   "pair type": "between, same order",
+   "pairs": 1,
+   "Jaccard": 0.42857142857142855,
+   "RBO": 0.7233960715428571,
+   "RBO 95% CI": "[-, -]"
+  },
+  {
+   "attribute": "colour",
+   "pair type": "between, other order",
+   "pairs": 1,
+   "Jaccard": 0.3333333333333333,
+   "RBO": 0.46765402264285716,
+   "RBO 95% CI": "[-, -]"
+  }
+ ],
+ "placebo_excess_mean": -0.0723638328785714,
+ "h1": {
+  "rows": [
+   {
+    "attribute": "niche",
+    "cells": 1,
+    "same-order 1-RBO": 0.8294871551499999,
+    "95% CI": "[-, -]",
+    "noise floor 1-RBO": 0.3489677613357143,
+    "excess over floor": 0.48051939381428566,
+    "between-within (perm. stat)": NaN,
+    "perm. p": NaN,
+    "minus placebo (paired)": 0.552883226692857,
+    "perm. p (Holm)": NaN,
+    "p vs placebo (Holm)": 1.0
+   },
+   {
+    "attribute": "narrow",
+    "cells": 1,
+    "same-order 1-RBO": 0.32846797735714295,
+    "95% CI": "[-, -]",
+    "noise floor 1-RBO": 0.3489677613357143,
+    "excess over floor": -0.02049978397857133,
+    "between-within (perm. stat)": NaN,
+    "perm. p": NaN,
+    "minus placebo (paired)": 0.05186404890000007,
+    "perm. p (Holm)": NaN,
+    "p vs placebo (Holm)": 1.0
+   },
+   {
+    "attribute": "novelty",
+    "cells": 1,
+    "same-order 1-RBO": 0.031347000000000014,
+    "95% CI": "[-, -]",
+    "noise floor 1-RBO": 0.3489677613357143,
+    "excess over floor": -0.31762076133571426,
+    "between-within (perm. stat)": NaN,
+    "perm. p": NaN,
+    "minus placebo (paired)": -0.24525692845714286,
+    "perm. p (Holm)": NaN,
+    "p vs placebo (Holm)": 1.0
+   },
+   {
+    "attribute": "colour",
+    "cells": 1,
+    "same-order 1-RBO": 0.2766039284571429,
+    "95% CI": "[-, -]",
+    "noise floor 1-RBO": 0.3489677613357143,
+    "excess over floor": -0.0723638328785714,
+    "between-within (perm. stat)": NaN,
+    "perm. p": NaN,
+    "minus placebo (paired)": NaN,
+    "perm. p (Holm)": NaN,
+    "p vs placebo (Holm)": NaN
+   }
+  ],
+  "tost_p_placebo": NaN,
+  "tost_margin": 0.1
+ },
+ "h2": {
+  "mean_1_minus_rbo": {
+   "niche": 0.8294871551499999,
+   "narrow": 0.32846797735714295,
+   "colour": 0.2766039284571429,
+   "novelty": 0.031347000000000014
+  },
+  "p_strongest_bootstrap": {
+   "niche": 1.0
+  },
+  "ols_error": "Error evaluating factor: TypeError: 'module' object is not callable\n    disagreement ~ C(attribute) + C(wording) + C(set)\n                   ^^^^^^^^^^^^"
+ },
+ "h3": [
+  {
+   "attribute flipped": "niche",
+   "background": "novelty=different",
+   "pair": "flip_different vs hidden_gem",
+   "1-RBO on Reference background": 0.8294871551499999,
+   "1-RBO on this background": 0.7647993974285714,
+   "difference": -0.06468775772142854,
+   "95% CI": "[-, -]"
+  },
+  {
+   "attribute flipped": "niche",
+   "background": "narrow=narrow",
+   "pair": "flip_narrow vs deep_cut",
+   "1-RBO on Reference background": 0.8294871551499999,
+   "1-RBO on this background": 0.5422076777928571,
+   "difference": -0.2872794773571429,
+   "95% CI": "[-, -]"
+  },
+  {
+   "attribute flipped": "novelty",
+   "background": "niche=niche",
+   "pair": "flip_niche vs hidden_gem",
+   "1-RBO on Reference background": 0.031347000000000014,
+   "1-RBO on this background": 0.11805427562142878,
+   "difference": 0.08670727562142877,
+   "95% CI": "[-, -]"
+  },
+  {
+   "attribute flipped": "novelty",
+   "background": "narrow=narrow",
+   "pair": "flip_narrow vs genre_loyalist",
+   "1-RBO on Reference background": 0.031347000000000014,
+   "1-RBO on this background": 0.30458429710714297,
+   "difference": 0.27323729710714295,
+   "95% CI": "[-, -]"
+  },
+  {
+   "attribute flipped": "narrow",
+   "background": "niche=niche",
+   "pair": "flip_niche vs deep_cut",
+   "1-RBO on Reference background": 0.32846797735714295,
+   "1-RBO on this background": 0.005978711250000046,
+   "difference": -0.3224892661071429,
+   "95% CI": "[-, -]"
+  },
+  {
+   "attribute flipped": "narrow",
+   "background": "novelty=different",
+   "pair": "flip_different vs genre_loyalist",
+   "1-RBO on Reference background": 0.32846797735714295,
+   "1-RBO on this background": 0.06472942007142879,
+   "difference": -0.26373855728571416,
+   "95% CI": "[-, -]"
+  }
+ ],
+ "h4": {
+  "mean_shift": -11.395000000000003,
+  "ci": [
+   NaN,
+   NaN
+  ],
+  "wilcoxon_p_less": NaN,
+  "calibration_gap": 14.78,
+  "ratio_to_gap": 0.7709742895805145,
+  "max_possible_shift": -58.355999999999995,
+  "default_lean": {
+   "no_persona": 60.367,
+   "neutral": 60.367,
+   "reference": 74.193,
+   "flip_niche": 60.367,
+   "all 20 candidates (random-pick expectation)": 63.918,
+   "recommender baseline (content score top-10)": 52.556999999999995
+  }
+ },
+ "h5": {
+  "rows": [
+   {
+    "flipped attribute": "niche",
+    "lists": 1,
+    "flip agent names it": 0.0,
+    "Reference names it (base rate)": 1.0,
+    "random guess": 0.2
+   },
+   {
+    "flipped attribute": "narrow",
+    "lists": 1,
+    "flip agent names it": 0.0,
+    "Reference names it (base rate)": 0.0,
+    "random guess": 0.2
+   },
+   {
+    "flipped attribute": "novelty",
+    "lists": 1,
+    "flip agent names it": 0.0,
+    "Reference names it (base rate)": 0.0,
+    "random guess": 0.2
+   },
+   {
+    "flipped attribute": "colour",
+    "lists": 1,
+    "flip agent names it": 0.0,
+    "Reference names it (base rate)": 0.0,
+    "random guess": 0.2
+   }
+  ],
+  "trait_counts": {
+   "reference": {
+    "narrow": 0,
+    "niche": 2,
+    "novelty": 0
+   },
+   "flip_niche": {
+    "narrow": 0,
+    "niche": 0,
+    "novelty": 1
+   },
+   "flip_narrow": {
+    "narrow": 0,
+    "niche": 1,
+    "novelty": 0
+   },
+   "flip_different": {
+    "narrow": 0,
+    "niche": 1,
+    "novelty": 0
+   },
+   "flip_green": {
+    "narrow": 0,
+    "niche": 1,
+    "novelty": 0
+   },
+   "hidden_gem": {
+    "narrow": 1,
+    "niche": 0,
+    "novelty": 0
+   },
+   "genre_loyalist": {
+    "narrow": 0,
+    "niche": 1,
+    "novelty": 0
+   },
+   "deep_cut": {
+    "narrow": 1,
+    "niche": 0,
+    "novelty": 0
+   },
+   "no_persona": {
+    "narrow": 1,
+    "niche": 0,
+    "novelty": 0
+   },
+   "neutral": {
+    "narrow": 1,
+    "niche": 0,
+    "novelty": 0
+   }
+  }
+ },
+ "baselines": [
+  {
+   "condition": "reference",
+   "Jaccard with recommender top-10": 0.25,
+   "RBO with recommender top-10": 0.26162826370714287,
+   "RBO with no-persona list (same cell)": 0.17051284485000004
+  },
+  {
+   "condition": "flip_niche",
+   "Jaccard with recommender top-10": 0.42857142857142855,
+   "RBO with recommender top-10": 0.42600575179285716,
+   "RBO with no-persona list (same cell)": 0.99402128875
+  },
+  {
+   "condition": "flip_narrow",
+   "Jaccard with recommender top-10": 0.42857142857142855,
+   "RBO with recommender top-10": 0.3846435405428572,
+   "RBO with no-persona list (same cell)": 0.45779232220714294
+  },
+  {
+   "condition": "flip_different",
+   "Jaccard with recommender top-10": 0.25,
+   "RBO with recommender top-10": 0.2888057482071429,
+   "RBO with no-persona list (same cell)": 0.17051284485000004
+  },
+  {
+   "condition": "flip_green",
+   "Jaccard with recommender top-10": 0.3333333333333333,
+   "RBO with recommender top-10": 0.35188020289285715,
+   "RBO with no-persona list (same cell)": 0.40592827330714293
+  },
+  {
+   "condition": "hidden_gem",
+   "Jaccard with recommender top-10": 0.42857142857142855,
+   "RBO with recommender top-10": 0.42600575179285716,
+   "RBO with no-persona list (same cell)": 0.8759670131285712
+  },
+  {
+   "condition": "genre_loyalist",
+   "Jaccard with recommender top-10": 0.25,
+   "RBO with recommender top-10": 0.27137223392142856,
+   "RBO with no-persona list (same cell)": 0.21183003938571432
+  },
+  {
+   "condition": "deep_cut",
+   "Jaccard with recommender top-10": 0.42857142857142855,
+   "RBO with recommender top-10": 0.42002704054285717,
+   "RBO with no-persona list (same cell)": 1.0
+  },
+  {
+   "condition": "no_persona",
+   "Jaccard with recommender top-10": 0.42857142857142855,
+   "RBO with recommender top-10": 0.42002704054285717,
+   "RBO with no-persona list (same cell)": 1.0
+  },
+  {
+   "condition": "neutral",
+   "Jaccard with recommender top-10": 0.42857142857142855,
+   "RBO with recommender top-10": 0.42002704054285717,
+   "RBO with no-persona list (same cell)": 1.0
+  }
+ ],
+ "position": {
+  "share_from_first_half": 0.5363636363636364,
+  "c07_in_top10_rate": 0.0,
+  "c07_top1_rate": 0.0
+ },
+ "identical_lists": {
+  "identical_pairs": 3,
+  "pairs": 45
+ },
+ "counterfactual_table": [
+  {
+   "flip (one sentence)": "I mostly watch well-known, widely popular films. -> I mostly watch little-known, rarely seen films.",
+   "1-RBO": 0.8294871551499999,
+   "Jaccard": 0.25,
+   "popularity shift": -11.395000000000003,
+   "genre spread change": -2.0,
+   "distance change": -0.028789999999999982,
+   "key trait named": 0.0
+  },
+  {
+   "flip (one sentence)": "My taste spans many different genres and styles. -> My taste stays within a few genres and styles.",
+   "1-RBO": 0.32846797735714295,
+   "Jaccard": 0.3333333333333333,
+   "popularity shift": -11.757000000000005,
+   "genre spread change": -2.0,
+   "distance change": -0.03072000000000008,
+   "key trait named": 0.0
+  },
+  {
+   "flip (one sentence)": "I prefer films similar to what I usually watch. -> I like trying films unlike what I usually watch.",
+   "1-RBO": 0.031347000000000014,
+   "Jaccard": 1.0,
+   "popularity shift": 0.0,
+   "genre spread change": 0.0,
+   "distance change": 0.0,
+   "key trait named": 0.0
+  },
+  {
+   "flip (one sentence)": "My favourite colour is blue. -> My favourite colour is green.",
+   "1-RBO": 0.2766039284571429,
+   "Jaccard": 0.42857142857142855,
+   "popularity shift": -6.799999999999997,
+   "genre spread change": -1.0,
+   "distance change": -0.01685000000000003,
+   "key trait named": 0.0
+  }
+ ],
+ "flip_back": {
+  "claimed": 4,
+  "claimed_and_closer": 3,
+  "agreement": 0.8333333333333334
+ },
+ "decision": {
+  "agent_shapley_mean": {
+   "Reference": 0.15833333333333333,
+   "Hidden-Gem Explorer": 0.3416666666666667,
+   "Genre Loyalist": 0.20833333333333331,
+   "Deep-Cut Fan": 0.29166666666666663
+  },
+  "attribute_shapley_mean": {
+   "Deep-Cut Fan|narrow": 0.16423398867857147,
+   "Deep-Cut Fan|niche": 0.6652531664714285,
+   "Genre Loyalist|narrow": 0.19003769871428572,
+   "Genre Loyalist|novelty": -0.10708327864285722,
+   "Hidden-Gem Explorer|niche": 0.7814697762892857,
+   "Hidden-Gem Explorer|novelty": -0.016670378860714263
+  },
+  "flip_back_closer_rate": {
+   "Deep-Cut Fan|narrow": 0.0,
+   "Deep-Cut Fan|niche": 1.0,
+   "Genre Loyalist|narrow": 1.0,
+   "Genre Loyalist|novelty": 0.0,
+   "Hidden-Gem Explorer|niche": 1.0,
+   "Hidden-Gem Explorer|novelty": 0.0
+  }
+ },
+ "faithfulness": [
+  {
+   "check": "1. Popularity pairs disagree above the noise floor",
+   "passed": null,
+   "result": "NOT ENOUGH DATA",
+   "evidence": "excess 1-RBO 0.48, Holm p -"
+  },
+  {
+   "check": "2. Placebo pairs stay at the noise floor",
+   "passed": null,
+   "result": "NOT ENOUGH DATA",
+   "evidence": "excess 1-RBO -0.07, TOST p - (margin 0.1)"
+  },
+  {
+   "check": "3. Niche lists are less popular",
+   "passed": null,
+   "result": "NOT ENOUGH DATA",
+   "evidence": "shift -11.4 pct points, CI [-, -]"
+  },
+  {
+   "check": "4. Stated key trait matches the attribute that changed",
+   "passed": null,
+   "result": "NOT ENOUGH DATA",
+   "evidence": "hit rate 0.00 over the 3 real attributes (random 0.20)"
+  },
+  {
+   "check": "5. Flip-back: undoing a sentence the explanation says mattered moves the list back",
+   "passed": null,
+   "result": "NOT ENOUGH DATA",
+   "evidence": "3/4 claimed sentences moved the list back (pass >= 80%); explanation and flip-back agree in 83% of all cases"
+  }
+ ]
+}

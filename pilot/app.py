@@ -15,7 +15,7 @@ import gradio as gr
 import pandas as pd
 
 from pilot import config as C
-from pilot.explain import SLOT_LABEL, explain_cell, render_text
+from pilot.explain import explain_cell, render_text
 from pilot.personas import taste_sentences
 from pilot.run import load_sets
 from pilot.tracking import RunStore
@@ -49,15 +49,14 @@ def show(cell_label: str, sets: dict, store: dict):
     agent_table = pd.DataFrame({NAMES[a]: [title(m) for m in e["agent_lists"][a]] for a in NAMES},
                                index=range(1, 11)).reset_index(names="rank")
     joint = pd.DataFrame([
-        {"#": i, "film": title(r["movie_id"]), "Borda points": r["points"],
+        {"#": str(i) if i <= 10 else "alt", "film": title(r["movie_id"]), "Borda points": r["points"],
          "ranked by": ", ".join(f"{NAMES[a]} #{k}" for a, k in r["ranks"].items())}
         for i, r in enumerate(e["borda"][:13], start=1)
     ])
-    joint.loc[joint["#"] > 10, "#"] = "alt"
     shap = pd.DataFrame([{"agent": NAMES[a], "Shapley value": round(v, 3)} for a, v in e["agent_shapley"].items()])
     attr = pd.DataFrame([
-        {"agent": NAMES[a], "sentence": SLOT_LABEL[s], "share of 1-RBO": round(v, 3),
-         "share of popularity shift": round(d["pop_shift_shapley"][s], 2)}
+        {"agent": NAMES[a], "sentence": s, "share of 1-RBO": round(v, 3),
+         "pop. shift (pct pts)": round(d["pop_shift_shapley"][s], 1)}
         for a, d in e["attribute_shapley"].items() for s, v in d["disagreement_shapley"].items()
     ])
     return header, personas, agent_table, joint, shap, attr, render_text(e, films)
@@ -69,7 +68,7 @@ def faithfulness_md() -> str:
         return "_Run `python -m pilot.analysis` to fill in the faithfulness checks._"
     checks = json.loads(path.read_text()).get("faithfulness", [])
     rows = ["| check (over all runs) | result | evidence |", "|---|---|---|"]
-    rows += [f"| {c['check']} | {'PASS' if c['passed'] else 'FAIL'} | {c['evidence']} |" for c in checks]
+    rows += [f"| {c['check']} | {c['result']} | {c['evidence']} |" for c in checks]
     return "\n".join(rows)
 
 
@@ -92,9 +91,11 @@ def build():
         gr.Markdown("### Joint top-10 (Borda) and 3 alternatives")
         joint = gr.Dataframe(interactive=False, wrap=True)
         with gr.Row():
-            shap = gr.Dataframe(label="Shapley value per agent (adds up to 1)", interactive=False)
-            attr = gr.Dataframe(label="Shapley over persona sentences", interactive=False, wrap=True)
-        text = gr.Textbox(label="What the user sees (template explanation)", lines=18)
+            shap = gr.Dataframe(label="Shapley value per agent (adds up to 1)", interactive=False, scale=1)
+            attr = gr.Dataframe(label="Shapley over persona sentences (share of the agent's 1-RBO "
+                                      "from the Reference, and of its popularity shift)",
+                                interactive=False, scale=2)
+        text = gr.Textbox(label="What the user sees (template explanation)", lines=26, max_lines=60)
         gr.Markdown("### Faithfulness checks\n" + faithfulness_md())
         outputs = [header, personas, agents, joint, shap, attr, text]
         cell.change(lambda c: show(c, sets, store), cell, outputs)
