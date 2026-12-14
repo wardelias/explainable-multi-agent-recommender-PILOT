@@ -106,6 +106,12 @@ Overlap rows per flipped attribute (Reference vs one-sentence flip). "Same order
 | colour | 0.346 | 0.00 |
 | narrow | 0.290 | 0.00 |
 
+OLS on same-order pairs, 1-RBO ~ attribute + wording + candidate set (partial eta squared, ANOVA p):
+
+* attribute: eta2 = 0.34, p = 0.001
+* wording: eta2 = 0.09, p = 0.064
+* cand_set: eta2 = 0.01, p = 0.566
+
 ## 5. H3: is a flip bigger on a distinctive background?
 
 Same sentence flipped, once on the Reference background (mainstream, broad, similar) and once on a background that already has another distinctive trait. Positive difference = the flip matters more on the distinctive background.

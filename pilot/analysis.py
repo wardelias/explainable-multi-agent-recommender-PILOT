@@ -435,7 +435,9 @@ def analyse() -> tuple[str, dict]:
             import statsmodels.formula.api as smf
             from statsmodels.stats.anova import anova_lm
 
-            fit = smf.ols("disagreement ~ C(attribute) + C(wording) + C(set)", data=so_all).fit()
+            # string columns instead of C(...): in this module the name C is the config module
+            df = so_all.assign(cand_set=so_all["set"].astype(str), wording=so_all["wording"].astype(str))
+            fit = smf.ols("disagreement ~ attribute + wording + cand_set", data=df).fit()
             aov = anova_lm(fit, typ=2)
             ss_res = aov.loc["Residual", "sum_sq"]
             eta = {f: float(aov.loc[f, "sum_sq"] / (aov.loc[f, "sum_sq"] + ss_res)) for f in aov.index if f != "Residual"}

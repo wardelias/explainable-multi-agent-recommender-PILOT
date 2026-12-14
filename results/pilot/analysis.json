@@ -502,7 +502,16 @@
    "niche": 0.9805,
    "novelty": 0.0195
   },
-  "ols_error": "Error evaluating factor: TypeError: 'module' object is not callable\n    disagreement ~ C(attribute) + C(wording) + C(set)\n                                  ^^^^^^^^^^"
+  "partial_eta2": {
+   "attribute": 0.34411637663863653,
+   "wording": 0.08742025359659557,
+   "cand_set": 0.008736536926721007
+  },
+  "anova_p": {
+   "attribute": 0.001017967820377724,
+   "wording": 0.06397769337057249,
+   "cand_set": 0.566194180252101
+  }
  },
  "h3": [
   {

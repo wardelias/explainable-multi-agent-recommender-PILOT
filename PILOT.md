@@ -234,17 +234,27 @@ In the board's order: manipulation checks first, then the hypotheses.
 * **Manipulation checks.** Does each sentence move its own metric? Niche should lower popularity,
   narrow should lower genre spread, different should raise the distance from history, and colour
   should move nothing. Paired over the 16 cells: mean change, bootstrap CI, Wilcoxon test.
-* **H1, permutation test.** In each (set, wording) block there are 8 lists of the two personas
-  (4 orders each). Statistic: mean 1-RBO between personas minus mean 1-RBO within a persona.
+* **Two kinds of comparison, never mixed.** A *same-order* pair (Reference vs flip, same
+  candidate order) has no order noise in it: decoding is greedy, so an identical prompt gives an
+  identical list, and its null value is 0. *Other-order* pairs carry order noise, and the noise
+  floor (same persona, two orders) is also an other-order comparison. So the noise floor is only
+  ever compared with other-order pairs, and same-order pairs are compared with the placebo's
+  same-order pairs. (Comparing same-order pairs with the noise floor would be apples with
+  oranges; the first draft of the analysis did this for the placebo check, see section 5.)
+* **H1, permutation test (beyond order noise).** In each (set, wording) block there are 8 lists of
+  the two personas (4 orders each). Statistic: mean 1-RBO between personas minus mean 1-RBO within a persona.
   Under "the sentence does not matter" the persona labels are exchangeable, so we reshuffle them
   inside each block (70 ways per block), sum over the 4 blocks, and compare with 200,000 random
   relabellings. Holm correction over the 4 attributes.
-* **H1, against the placebo.** Same-order 1-RBO of the attribute pair minus that of the colour pair
+* **H1, against the placebo (beyond any change of wording).** Same-order 1-RBO of the attribute pair minus that of the colour pair
   in the same cell; exact sign-flip test over the 16 cells (2^16 sign patterns). This asks the
   reviewer's question directly: does the *meaning* of the sentence matter more than changing *any*
   sentence?
-* **Placebo, TOST.** Two one-sided tests that the colour pair's same-order 1-RBO is within +-0.10
-  of the noise floor. Without this, "no significant difference" would not mean "no effect".
+* **Placebo, TOST.** For every pair of orders (i, j) in a block: between-persona 1-RBO
+  (Reference@i vs green@j and Reference@j vs green@i) minus within-persona 1-RBO (Reference@i vs
+  Reference@j and green@i vs green@j). Both sides have the same order noise. Two one-sided tests that
+  the mean of these 24 values is within +-0.10. Without this, "no significant difference" would not
+  mean "no effect". (The 24 values share runs, so the p-value is approximate.)
 * **H2.** Ranking of the attributes by same-order 1-RBO; bootstrap over cells for how often each
   attribute comes out strongest; OLS `1-RBO ~ attribute + wording + candidate set` with partial
   eta squared.
@@ -255,7 +265,10 @@ In the board's order: manipulation checks first, then the hypotheses.
   calibration gap (14.8) and with the largest shift the candidates allow; default lean of
   `no_persona` and `neutral`.
 * **H5.** How often an agent whose sentence was flipped names that attribute as `key_trait`,
-  against the Reference's base rate and a random guess (1 in 5).
+  paired with the Reference in the same cell: does the flipped agent name the changed attribute
+  more often than the Reference names that same attribute? Exact McNemar test on the cells where
+  only one of the two names it. (A random guess, 1 in 5, is shown too, but it is not the
+  yardstick: the model says "niche" for most personas whatever changed.)
 
 ### 4.10 Decision, Shapley values and the explanation (`pilot/decision.py`, `pilot/explain.py`)
 
@@ -278,10 +291,12 @@ In the board's order: manipulation checks first, then the hypotheses.
 
 ### 4.11 Faithfulness checks (board frame 3)
 
-1. Popularity pairs disagree above the noise floor (H1 permutation test).
-2. Placebo pairs stay at the noise floor (TOST).
+1. Popularity pairs disagree above the noise floor (H1 permutation test, other-order pairs on both
+   sides).
+2. Placebo pairs stay at the noise floor (TOST on between-minus-within, like for like).
 3. Niche lists are less popular (H4).
-4. The stated key trait matches the attribute that changed the list (H5).
+4. The stated key trait matches the attribute that changed the list, more often than the
+   Reference names that attribute anyway (H5, McNemar).
 5. Flip-back test: undo one of a demo agent's flipped sentences (that run exists) and check that
    its list moves back toward the Reference. If an explanation says "this sentence mattered",
    changing that sentence must change the result (the brief's definition of faithful).
