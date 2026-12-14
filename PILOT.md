@@ -1,6 +1,6 @@
 # Pilot: persona agents that differ in one sentence, combined by Borda, explained by counterfactuals
 
-*Board-aligned pilot, run 14-15 Dec 2026 on a 4-core CPU. Code: `pilot/`. Raw outputs:
+*Board-aligned pilot, run on 14 Dec 2026 on a 4-core CPU. Code: `pilot/`. Raw outputs:
 `results/pilot/runs.jsonl`. All tables: `results/pilot/summary.md`. The first, most basic
 pilot (week 1) is kept in the appendix and in `pilot/v1/`.*
 
@@ -9,7 +9,54 @@ This pilot is a small, working copy of the system and the experiment drawn on ou
 model. Every box on the board exists in code, in a pilot-sized version; section 6 lists each one
 and says where it is and what is still missing.
 
-<!-- RESULTS-SUMMARY -->
+## 1. Results in half a page
+
+**Setup.** 10 persona conditions x 2 seed users (candidate sets) x 4 candidate orders x 2 prompt
+wordings = 160 calls to `Qwen/Qwen3.5-4B` (greedy, thinking off, JSON schema enforced). Each
+agent re-ranked 20 MovieLens 1M films (10 popular + 10 long-tail) for the same user history and
+returned a top-10. All 160 answers were valid on the first try. A call took 68 s on average on the
+CPU, and the 10 re-run calls gave exactly the same lists.
+
+**Overlap table.** Reference persona (mainstream, broad, similar, blue) vs the same persona with
+one sentence flipped. *Within* = the same persona at two different candidate orders (the noise
+floor). *Between, same order* = only the one sentence differs. *Between, other order* = the
+sentence and the order differ. Mean Jaccard@10 / RBO (p = 0.9), 2 users x 2 wordings:
+
+| Flipped sentence | Within Reference (24 pairs) | Within flipped (24) | **Between, same order (16)** | Between, other order (48) |
+| --- | --- | --- | --- | --- |
+| popular -> little-known (**niche**) | 0.43 / 0.46 | 0.79 / 0.70 | **0.31 / 0.27** | 0.30 / 0.24 |
+| many genres -> few genres (**narrow**) | 0.43 / 0.46 | 0.51 / 0.48 | **0.61 / 0.76** | 0.43 / 0.45 |
+| similar -> unlike my usual (**novelty**) | 0.43 / 0.46 | 0.59 / 0.57 | **0.56 / 0.60** | 0.47 / 0.45 |
+| blue -> green (**placebo**) | 0.43 / 0.46 | 0.50 / 0.49 | **0.64 / 0.72** | 0.44 / 0.46 |
+
+**What it shows.**
+
+1. **Only the niche sentence clearly changes the list.** With the order fixed, flipping it leaves
+   about 5 of 10 films in common (Jaccard 0.31), and the top of the list changes most (RBO
+   0.27). Its effect is larger than the placebo's in the same cell (1-RBO +0.45, p < 0.001) and larger than the order noise (p < 0.001, Holm). Niche lists
+   are 13.7 popularity-percentile points less popular (16 of 16 cells). That is about the gap
+   between the least and most mainstream quarter of real MovieLens users (14.8).
+2. **Narrow and novelty do move their own metric, but not the list more than the placebo does.**
+   The narrow sentence cuts genre spread by 1.0 genre and the novelty sentence raises the distance
+   from the history a little. Their overall list changes (1-RBO 0.24 and 0.40) are not
+   significantly larger than the colour placebo's (0.28).
+3. **Any change of wording moves the list.** Changing only the favourite colour, with the order
+   held fixed, still changes the list by 1-RBO 0.28. Across orders, though, the colour pair is
+   no more different than the noise floor (difference 0.01, equivalence test passed). So the placebo, not zero, is
+   the yardstick for "this sentence mattered".
+4. **Order noise is big.** The Reference persona shown the same 20 films in another order keeps
+   only about 6 of its 10 films (Jaccard 0.43). Niche personas are much more stable (about 9 of
+   10, Jaccard 0.79).
+5. **The niche sentence takes over.** Once niche is on, flipping novelty or narrow barely changes
+   anything (1-RBO 0.06 and 0.04). The niche agents also end up close to the model's own default
+   list with no persona at all (RBO 0.67-0.71).
+6. **The model's own reasons cannot be trusted.** Its `key_trait` says "niche" for most personas
+   whatever was changed. A flipped agent names the changed sentence no more often than the
+   Reference names that sentence (16/48 vs 16/48).
+7. **The decision and explanation work end to end.** Borda over the 4 demo agents, exact Shapley
+   values (agents and sentences) with no extra model calls, and template text. 4 of the 5
+   faithfulness checks pass. The stated-reason check fails, and the flip-back check passes exactly
+   on its 80% bar.
 
 ---
 
@@ -240,7 +287,7 @@ In the board's order: manipulation checks first, then the hypotheses.
   floor (same persona, two orders) is also an other-order comparison. So the noise floor is only
   ever compared with other-order pairs, and same-order pairs are compared with the placebo's
   same-order pairs. (Comparing same-order pairs with the noise floor would be apples with
-  oranges; the first draft of the analysis did this for the placebo check, see section 5.)
+  oranges; the first draft of the analysis did this for the placebo check, see section 5.11.)
 * **H1, permutation test (beyond order noise).** In each (set, wording) block there are 8 lists of
   the two personas (4 orders each). Statistic: mean 1-RBO between personas minus mean 1-RBO within a persona.
   Under "the sentence does not matter" the persona labels are exchangeable, so we reshuffle them
@@ -287,7 +334,7 @@ In the board's order: manipulation checks first, then the hypotheses.
   no extra calls. The same holds for Genre Loyalist (narrow, different) and Deep-Cut Fan
   (niche, narrow).
 * **Template text, no LLM.** Every sentence of the explanation is filled with numbers from real
-  runs (an example is in section 5).
+  runs (an example is in section 5.9).
 
 ### 4.11 Faithfulness checks (board frame 3)
 
@@ -313,7 +360,236 @@ The **Gradio** app shows, for any run cell: the history, the four personas, each
 the joint top-10 with Borda points and 3 alternatives, the Shapley values, the template
 explanation and the faithfulness checks. It reads stored runs, so it needs no model.
 
-<!-- RESULTS-DETAIL -->
+## 5. Results
+
+All numbers come from `results/pilot/summary.md`, which `python -m pilot.analysis` regenerates
+from `runs.jsonl`. "1-RBO" is the disagreement between two top-10 lists (0 = identical, 1 = no
+overlap at all, the top counts most).
+
+### 5.1 Run health and speed (brief Q4)
+
+| | |
+| --- | --- |
+| Calls | 160 grid + 10 determinism re-run + 4 live demo |
+| Valid JSON with 10 unique, allowed IDs | 160 / 160 on the first attempt (0 retries) |
+| Determinism (same prompt again) | 10 / 10 identical top-10 lists |
+| Prompt / output length | about 710 / 115 tokens |
+| Time per call (4-core CPU, bf16) | mean 68 s, median 66 s; the grid took about 3 h |
+| Rationale | always hit the 200-character cap; 151 / 160 end mid-sentence (not used by the explanation, see section 7) |
+
+The schema-constrained decoding is why there were no parse failures: the model cannot produce an
+unknown ID, a duplicate or a list that is not 10 long. The CPU is slow mainly because Qwen3.5's
+linear-attention layers fall back to plain PyTorch without a GPU kernel. On a GPU with vLLM (the
+board's plan) the same grid should take minutes.
+
+### 5.2 Walk-through: one sentence apart (board frame 3)
+
+Seed user 336 recently liked *Puppet Master*, *Hellraiser: Bloodline*, *Howard the Duck*,
+*Puppet Master III* and *Twelve Monkeys*. Cell A-s0-o0, same 20 films in the same order. The two
+personas differ only in "I mostly watch well-known, widely popular films." vs "I mostly watch
+little-known, rarely seen films." (popularity percentile in brackets, 100 = most rated):
+
+| # | Reference: "...well-known, widely popular films." | Niche flip: "...little-known, rarely seen films." |
+| --: | --- | --- |
+| 1 | **U-571 (2000) (93)** | Class of Nuke 'Em High (1986) (35) |
+| 2 | **Outbreak (1995) (90)** | Children of the Corn III (1994) (30) |
+| 3 | **The Lost World: Jurassic Park (1997) (97)** | Creepshow 2 (1987) (47) |
+| 4 | Lethal Weapon 3 (1992) (92) | Phantoms (1998) (40) |
+| 5 | Extreme Measures (1996) (50) | **Nightwatch (1997) (40)** |
+| 6 | The Quest (1996) (29) | Sleepy Hollow (1999) (95) |
+| 7 | The Killing Fields (1984) (90) | King Kong Lives (1986) (35) |
+| 8 | Unforgiven (1992) (94) | **Outbreak (1995) (90)** |
+| 9 | Death Wish II (1982) (42) | **U-571 (2000) (93)** |
+| 10 | **Nightwatch (1997) (40)** | **The Lost World: Jurassic Park (1997) (97)** |
+
+Films in **bold** are in both lists.
+
+Jaccard 0.25 (4 shared films), RBO 0.17 (1-RBO 0.83), popularity shift -11.4 points. The
+Reference shown the same 20 films in its other three orders differs from this list by 1-RBO 0.35,
+0.87 and 0.37, so order alone can move it a lot. But these two lists were shown the *same* order
+and greedy decoding is deterministic, so all of the 0.83 is caused by the one sentence. The niche list's
+top five are all long-tail horror films close to the user's history.
+
+### 5.3 Manipulation checks: does each sentence move its own metric?
+
+Flipped minus Reference, same cell, 16 cells:
+
+| Sentence flipped | Its own metric | Change | 95% CI | Cells in the expected direction | Side effects |
+| --- | --- | --: | --- | --- | --- |
+| niche | popularity percentile | **-13.7** | [-17.6, -9.7] | 16 / 16 | 2.1 fewer genres |
+| narrow | genre spread | **-1.0** | [-1.4, -0.6] | 11 / 16 | 6.0 points less popular |
+| novelty | distance from history | **+0.01** | [0.00, 0.02] | 10 / 16 | 5.0 points more popular |
+| colour (placebo) | none expected | - | - | - | 3.9 points less popular (p = 0.09) |
+
+All three real sentences move their own metric in the intended direction (Wilcoxon p < 0.001,
+0.001 and 0.03). Novelty's effect is tiny because all 20 candidates were picked for being similar
+to the history, so the list cannot get much further from it (section 7). The side effects show
+that the sentences are not independent "knobs": for this user the long-tail films are mostly
+horror, so "niche" also narrows the genres.
+
+### 5.4 H1 and H2: which sentences matter?
+
+| Sentence | Same-order 1-RBO [95% CI] | Minus placebo, same cell | p vs placebo (Holm) | Between minus within, other orders | Permutation p (Holm) |
+| --- | --- | --: | --: | --: | --: |
+| **niche** | **0.73** [0.61, 0.81] | **+0.45** | **< 0.001** | **+0.33** | **< 0.001** |
+| novelty | 0.40 [0.28, 0.52] | +0.12 | 0.22 | +0.02 | 0.65 |
+| colour (placebo) | 0.28 [0.18, 0.39] | - | - | -0.05 | 1.00 |
+| narrow | 0.24 [0.15, 0.35] | -0.04 | 0.88 | -0.06 | 1.00 |
+
+* **H1 (each attribute changes the list beyond noise, the placebo does not):** true for niche
+  only. The placebo is equivalent to the noise floor: between minus within 1-RBO = 0.013, 90% CI
+  [0.003, 0.025], inside the +-0.10 margin (TOST p < 0.001).
+* **H2 (which matters most):** niche, in 100% of 2,000 bootstrap resamples of the cells. In the
+  regression `1-RBO ~ attribute + wording + candidate set` the attribute explains a large part of
+  the variance (partial eta squared 0.44, p < 0.001). Prompt wording A vs B (0.00, p = 0.72) and the
+  candidate set (0.01, p = 0.38) explain almost none: the two board prompts give the same result.
+* With 16 runs per persona the permutation test reached p < 0.001. v1's 3 runs could not go
+  below 0.1.
+
+### 5.5 H3: is a flip bigger on a background that is already distinctive?
+
+| Sentence flipped | On the Reference | On a background with | 1-RBO there | Difference [95% CI] |
+| --- | --: | --- | --: | --- |
+| novelty | 0.40 | niche | 0.06 | **-0.34** [-0.47, -0.21] |
+| narrow | 0.24 | niche | 0.04 | **-0.20** [-0.33, -0.09] |
+| niche | 0.73 | narrow | 0.59 | **-0.14** [-0.24, -0.04] |
+| niche | 0.73 | different | 0.75 | +0.03 [-0.07, 0.15] |
+| novelty | 0.40 | narrow | 0.37 | -0.03 [-0.20, 0.12] |
+| narrow | 0.24 | different | 0.31 | +0.07 [-0.06, 0.20] |
+
+The opposite of the hypothesis: no flip is bigger on a distinctive background, and three are
+clearly smaller. The pattern is that **niche dominates**. When niche is on, the model picks the
+long-tail films and the other sentences hardly change which ones (in 5 of 16 cells the Deep-Cut
+Fan, niche + narrow, gave exactly the same list as niche alone). So the effects are not additive,
+and an explanation that splits a difference between sentences has to be checked (5.9).
+
+### 5.6 H4: niche personas get less popular films, and the model's default lean
+
+* Niche minus Reference: **-13.7** percentile points, 95% CI [-17.6, -9.7], Wilcoxon p < 0.001.
+* That is 0.93 times the real gap between the least and most mainstream quarter of MovieLens
+  users (14.8 points), but only a quarter of what the candidates allow (-58.4 if all 10 picks
+  went from the 10 most to the 10 least popular).
+* **Default lean** (mean popularity percentile of the top-10):
+
+| No persona | Neutral persona | Niche | Reference (mainstream) | All 20 candidates | Recommender top-10 (content score) |
+| --: | --: | --: | --: | --: | --: |
+| 59.6 | 60.4 | 56.8 | 70.5 | 63.9 | 52.6 |
+
+With no persona the model leans slightly *away* from popular films for these two users (59.6 vs
+63.9 for a random pick), not toward them as in v1 (where there was no user history). It follows
+the history, which is full of little-known horror for user 336. The **mainstream** sentence is
+what moves the list (+11.0 points over no persona), and the niche agents stay close to the default
+list (RBO with the no-persona list in the same cell: 0.71 for niche, 0.67 Hidden-Gem, 0.71
+Deep-Cut; the Reference has 0.42). The neutral persona (4 neutral sentences) behaves like no
+persona (RBO 0.80), so persona *length* alone does not change much.
+
+### 5.7 H5: does the agent's stated key trait match what changed?
+
+No. The Reference says its ranking was shaped mostly by "niche" in 14 of 16 lists, even though
+it is the mainstream persona. Paired cell by cell, a flipped agent names the changed attribute in
+16 of 48 lists, and the Reference names that same attribute in 16 of 48 (McNemar p = 0.61). The
+colour sentence was never named (0 / 16), so the model does not claim the placebo mattered. With
+no persona it says "narrow" (13 / 16). The stated reason reflects the model's habits, not the
+cause. This is the same lesson as v1, where a rationale contradicted its own list, and it is why
+the explanation is built from counterfactual runs and not from the model's text.
+
+### 5.8 Baselines and position
+
+* Overlap with the recommender's own top-10 (content-score ranking, our ALS stand-in): RBO 0.23
+  to 0.43. The agents re-rank a lot. The niche agents are the closest because the recommender
+  also favours the long-tail films that are close to the history.
+* Position: 51% of all picks came from the first half of the shown list, so there is no overall
+  primacy. The first pick came from C01-C03 in 51% of lists (15% if position did not matter).
+  The format line's example ID "C07" was ranked first in 24% of lists (5% expected), but 17 of
+  those 38 come from one order. With only 8 distinct orders a slot and the film that sits in it
+  cannot be separated. This is a design point for the full run (section 7).
+* Persona collapse: 24 of 720 same-cell pairs of conditions gave exactly the same list. Most often
+  Deep-Cut Fan = niche alone (5 cells) and neutral = no persona (3 cells).
+
+### 5.9 Decision and explanation
+
+Shapley value of each demo agent for the Borda top-10 (mean over the 16 cells; adds up to 1):
+
+| Deep-Cut Fan | Hidden-Gem Explorer | Genre Loyalist | Reference |
+| --: | --: | --: | --: |
+| 0.28 | 0.27 | 0.25 | 0.20 |
+
+The Reference counts least because it is the only mainstream agent, while two others share the
+niche sentence: Borda rewards agreement. Splitting each agent's distance from the Reference over
+its sentences (Shapley over the single-flip runs, no extra calls):
+
+| Agent | 1-RBO from the Reference, split by sentence | Popularity shift, split by sentence |
+| --- | --- | --- |
+| Hidden-Gem Explorer | niche 0.54, novelty 0.21 | niche -16.1, novelty +2.5 |
+| Deep-Cut Fan | niche 0.60, narrow 0.12 | niche -10.9, narrow -3.2 |
+| Genre Loyalist | novelty 0.26, narrow 0.11 | novelty +5.0, narrow -6.1 |
+
+Flip-back test (undo one sentence, does the list move back toward the Reference?): undoing niche
+moves it back in 100% (Deep-Cut) and 94% (Hidden-Gem) of the cells, undoing narrow in only 25-50%,
+and undoing novelty in 56-62%. The explanation is reliable where it names a large share, and close
+to a coin flip for small shares, which is what the interaction in 5.5 predicts.
+
+What the user sees for the live LangGraph demo run (cell A-s0-o0; the text is filled from runs
+only, no LLM):
+
+```text
+Your top 10, combined from 4 taste agents by Borda count:
+ 1. Outbreak (1995) - 24 points (Reference #2, Hidden-Gem Explorer #7, Genre Loyalist #2, Deep-Cut Fan #9)
+ 2. U-571 (2000) - 23 points (Reference #1, Genre Loyalist #1, Deep-Cut Fan #8)
+ 3. Class of Nuke 'Em High (1986) - 20 points (Hidden-Gem Explorer #1, Deep-Cut Fan #1)
+ 4. Nightwatch (1997) - 19 points (Reference #10, Hidden-Gem Explorer #5, Genre Loyalist #5, Deep-Cut Fan #5)
+ 5. The Lost World: Jurassic Park (1997) - 19 points (Reference #3, Hidden-Gem Explorer #9, Genre Loyalist #3, Deep-Cut Fan #10)
+ 6. Children of the Corn III (1994) - 18 points (Hidden-Gem Explorer #2, Deep-Cut Fan #2)
+ 7. Creepshow 2 (1987) - 16 points (Hidden-Gem Explorer #3, Deep-Cut Fan #3)
+ 8. Phantoms (1998) - 14 points (Hidden-Gem Explorer #4, Deep-Cut Fan #4)
+ 9. Extreme Measures (1996) - 14 points (Reference #5, Hidden-Gem Explorer #10, Genre Loyalist #4)
+10. The Killing Fields (1984) - 14 points (Reference #7, Hidden-Gem Explorer #6, Genre Loyalist #6)
+Close alternatives: Lethal Weapon 3 (1992); King Kong Lives (1986); The Quest (1996)
+
+Why this list:
+- Share of the top 10 owed to each agent (Shapley): Hidden-Gem Explorer 0.34, Deep-Cut Fan 0.29, Genre Loyalist 0.21, Reference 0.16
+- Without the Reference: the top 10 would not change.
+- Without the Hidden-Gem Explorer: Phantoms (1998) would leave the list, Lethal Weapon 3 (1992) would come in.
+- Without the Genre Loyalist: Extreme Measures (1996) would leave the list, King Kong Lives (1986) would come in.
+- Without the Deep-Cut Fan: Phantoms (1998) would leave the list, Lethal Weapon 3 (1992) would come in.
+- The Hidden-Gem Explorer's list differs from the Reference list by 0.76 (1 - RBO): 0.78 from its popularity sentence (mainstream -> niche), -0.02 from its novelty sentence (similar -> different). Its films are 16.3 percentile points less popular.
+- The Genre Loyalist's list differs from the Reference list by 0.08 (1 - RBO): 0.19 from its breadth sentence (broad -> narrow), -0.11 from its novelty sentence (similar -> different). Its films are 0.0 percentile points more popular.
+- The Deep-Cut Fan's list differs from the Reference list by 0.83 (1 - RBO): 0.67 from its popularity sentence (mainstream -> niche), 0.16 from its breadth sentence (broad -> narrow). Its films are 11.4 percentile points less popular.
+```
+
+The live run gave exactly the same four lists as the grid run of that cell (4 / 4), so the demo
+and the experiment are the same system. Two things to read from it. Without the Reference agent
+the top-10 would not change: three agents out-vote one in Borda. And the Genre Loyalist's split
+has a negative part (-0.11 from novelty): on top of the narrow sentence, the novelty sentence
+moved its list *back toward* the Reference. That is the interaction from 5.5, shown to the user
+as it is rather than hidden.
+
+### 5.10 Faithfulness checks (board frame 3)
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| 1. Popularity pairs disagree above the noise floor | **PASS** | between minus within 1-RBO +0.33, permutation p < 0.001 (Holm) |
+| 2. Placebo pairs stay at the noise floor | **PASS** | +0.013, 90% CI [0.003, 0.025], TOST p < 0.001 (margin 0.10) |
+| 3. Niche lists are less popular | **PASS** | -13.7 points, CI [-17.6, -9.7] |
+| 4. Stated key trait matches the attribute that changed | **FAIL** | 16 / 48 vs the Reference's 16 / 48, McNemar p = 0.61 |
+| 5. Flip-back: a sentence the explanation says mattered (part of 1-RBO >= 0.10), when undone, moves the list back | **PASS (on the bar)** | 56 / 70 = 80% (bar 80%) |
+
+### 5.11 Two corrections made to the analysis during the pilot
+
+Both were found in an interim look at 107 of the 160 calls, fixed in code, and are visible in the
+git history.
+
+1. **Placebo check.** The first version compared the colour pair *at the same order* with the
+   noise floor, which is made of pairs *at different orders*. The order noise is in one side only,
+   so the placebo looked "more similar than noise" and the equivalence test failed for the wrong
+   reason. Now both sides are other-order pairs (5.4).
+2. **Key-trait check.** The first version passed if the stated trait matched more often than a
+   random guess (1 in 5). But the model says "niche" for almost every persona, so a "niche" flip
+   matches by habit. The fair yardstick is the Reference in the same cell, and against it the check
+   fails (5.7).
+
+A third bug made the H2 regression fail silently (the name `C` in the formula clashed with our
+config module). It is fixed and the result is in 5.4.
 
 ## 6. Did we use everything? Board and brief checklist
 
@@ -346,7 +622,7 @@ explanation and the faithfulness checks. It reads stored runs, so it needs no mo
 | Full factorial: 16 personas + 2 controls = 18 conditions | 🟡 10 conditions: the Reference, the 4 single flips, the 3 other demo agents (7 of the 8 corners of the 3 real attributes) and both controls. Enough for every comparison and Shapley value in the pilot | `pilot/config.py` |
 | Controls: no persona; neutral persona (same length, no taste) | ✅ both | `pilot/config.py` |
 | 10 candidate sets x 3 orders x 2 wordings = 1,080 calls (dry run 108 on the 4B) | 🟡 2 sets x 4 orders x 2 wordings = 160 calls, the size of the board's dry run | `pilot/run.py` |
-| Determinism re-run | ✅ one full cell (10 calls) | `python -m pilot.run --determinism` |
+| Determinism re-run | ✅ one full cell (10 calls): 10 / 10 identical | `python -m pilot.run --determinism` |
 | Metrics per list: mean popularity, genre spread, distance from history | ✅ | `pilot/metrics.py` |
 | Metrics per pair: 1 - RBO, Jaccard@10, popularity shift | ✅ | `pilot/metrics.py` |
 | Attribute pairs (480 per attribute) and noise-floor pairs (960) | 🟡 16 same-order + 48 other-order pairs per attribute; 240 noise-floor pairs | `pilot/analysis.py` |
@@ -359,7 +635,7 @@ explanation and the faithfulness checks. It reads stored runs, so it needs no mo
 
 | Board element | Pilot |
 | --- | --- |
-| Persona A vs persona B (one sentence apart), what each recommends, their overlap | ✅ Reference vs flip_niche, real lists (section 5) |
+| Persona A vs persona B (one sentence apart), what each recommends, their overlap | ✅ Reference vs flip_niche, real lists (section 5.2) |
 | Noise floor next to the overlap | ✅ |
 | Popularity shift | ✅ |
 | Borda joint top-10 + 3 alternatives | ✅ |
@@ -383,7 +659,7 @@ explanation and the faithfulness checks. It reads stored runs, so it needs no mo
 | Q1 dataset checked in the actual files, licence | ✅ files read, MD5 checked, licence respected (data never committed) |
 | Q2 attributes written so only one thing changes (fixed template, matched length); levels calibrated from real user groups | ✅ template + tests; calibration gap from Q1 vs Q4 users |
 | Q3 measure mainstreaminess and diversity for the persona and the list; manipulation check | ✅ popularity percentile, genre spread, distance from history; manipulation checks run first. 🟡 no generalist-specialist score yet |
-| Q4 model and hardware: structured JSON, speed, parse failures | ✅ measured (section 5) |
+| Q4 model and hardware: structured JSON, speed, parse failures | ✅ measured (section 5.1) |
 | Q5 candidates from a recommender (embedding similarity or ALS), mixing popular and long-tail | ✅ embedding similarity, 10 + 10 |
 | Q6 joint recommendation: who it is for, how outputs are combined | ✅ a panel of perspective agents advising one user; Borda |
 | Q7 design: controls, candidate order, prompt wording, repetitions, total calls | ✅ |
@@ -395,7 +671,54 @@ explanation and the faithfulness checks. It reads stored runs, so it needs no mo
 | Tools: vLLM, Gradio on a Space, Docker, plots | ❌ (full project; the pilot reports tables) |
 | Tips: thinking off; fp16 on a T4 | ✅ `enable_thinking=False`; `pick_dtype()` chooses fp16 on a GPU without bf16 |
 | Tip: LangGraph's `ChatHuggingFace` does not enforce structured output | ✅ avoided: the graph nodes call our own model wrapper, which enforces the JSON schema |
-| **The pilot deliverable:** 20 candidates, two personas differing in one attribute, top-10 as JSON, 3 shuffled repeats, Jaccard and RBO, half a page with the overlap table | ✅ 20 candidates; 4 one-attribute pairs instead of 1; 16 runs per persona instead of 3; the overlap table is in section 5 |
+| **The pilot deliverable:** 20 candidates, two personas differing in one attribute, top-10 as JSON, 3 shuffled repeats, Jaccard and RBO, half a page with the overlap table | ✅ 20 candidates; 4 one-attribute pairs instead of 1; 16 runs per persona instead of 3; the overlap table is in section 1 |
+
+## 7. Limitations and what to change for the full project
+
+**What the pilot cannot tell us.**
+
+* **Two users, one model.** All 160 calls are about two seed users (both from the middle of the
+  mainstreaminess range) and one 4B model. The p-values are about these two candidate sets. They
+  are not evidence about users in general. The board's 10 candidate sets and the 9B model are
+  needed for that.
+* **No ALS.** Candidates were chosen by embedding similarity to the history (agreed for the pilot).
+  The *distance from history* metric uses the same embeddings, and all 20 candidates are close to
+  the history by construction. So the novelty sentence has almost no room to act (+0.01). With ALS
+  candidates, or with a few deliberately distant candidates, novelty gets a fair test.
+* **The long tail is one genre here.** For user 336 the long-tail candidates are mostly horror, so
+  "niche" also narrows genres. The full design should balance genres within the popular and
+  long-tail halves, or the niche and narrow effects stay entangled.
+* **Order and slot are confounded.** 8 distinct orders cannot separate a position effect from the
+  film that sits in that position.
+* **Rationale cap.** `maxLength` 200 cut every rationale (151 / 160 mid-sentence). It does not
+  affect the lists or the explanation, which uses only runs, but the stated reasons in H5 are then
+  only the `key_trait` field.
+* **Flip-back on the bar.** Check 5 passed at exactly 80%. One or two cells the other way and it
+  fails, so treat it as "borderline", not as proof that the sentence-level explanation is
+  faithful.
+
+**What the pilot changes in the full design (proposals for the team).**
+
+1. **Use the placebo as the yardstick, and never mix same-order and other-order pairs.** A
+   meaningless sentence moves the list by 1-RBO about 0.28. An attribute "matters" only if it
+   beats that in the same cell. The noise floor is compared only with other-order pairs. This
+   should be written into the board's statistics box.
+2. **Average over orders.** Order noise (Reference vs itself: 1-RBO 0.54) is bigger than most
+   sentence effects. Use at least 4 orders per cell (the pilot used 4, the board says 3), rotate
+   them as a Latin square so every film visits every slot, and consider Borda over orders (one
+   list per agent, pooled over its orders) for the joint recommendation.
+3. **Remove the real example ID from the format line.** Write `["Cxx", ...]` instead of `["C07",
+   ...]`, so the example cannot anchor the first pick.
+4. **Do not use the model's stated reasons as evidence.** Keep H5 as a finding ("stated reasons do
+   not track causes"), and keep explanations built only from counterfactual runs.
+5. **Report interactions.** Niche dominates: on a niche background, narrow and novelty do almost
+   nothing. The full factorial (16 personas) can estimate these interactions directly. The
+   explanation should say so when a split between sentences is unreliable, e.g. with a Shapley
+   interaction term or by showing the flip-back result next to each share.
+6. **Raise the rationale cap** to about 400 characters, or drop the rationale from the schema to
+   save about a third of the output tokens.
+7. **Move to the GPU stack** (vLLM, Qwen3.5-9B, MovieLens 32M, ALS) and run the board's 1,080
+   calls. Then the Gradio app goes on a Hugging Face Space for the 10-15 person user study.
 
 ## 8. How to reproduce
 

@@ -124,7 +124,7 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 
 ## Project Status
 
-Pilot implemented (see [PILOT.md](PILOT.md)). The full experiment (MovieLens 32M, ALS, the 16-persona factorial on a 9B model) is next.
+Pilot done (14 Dec 2026, 160 calls, all valid; see [PILOT.md](PILOT.md)). Headline: only the niche sentence changes the list more than a placebo sentence does (popularity -13.7 percentile points); candidate order is a large source of noise; the model's stated reasons do not track what changed, so explanations are built from counterfactual runs. PILOT.md section 7 lists the design changes this suggests. The full experiment (MovieLens 32M, ALS, the 16-persona factorial on a 9B model) is next.
 
 ## Team
 

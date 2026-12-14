@@ -29,7 +29,7 @@ RNG_SEED = 2024
 N_PERM = 200_000
 N_BOOT = 5_000
 TOST_MARGIN = 0.10
-CLAIM_THRESHOLD = 0.10  # an explanation "claims" a sentence mattered if its Shapley share of 1-RBO >= 0.10
+CLAIM_THRESHOLD = 0.10  # an explanation "claims" a sentence mattered if its Shapley part of 1-RBO >= 0.10
 # TOST_MARGIN: the placebo counts as "at the noise floor" if between-minus-within 1-RBO is within +-0.10
 SLOT_METRIC = {  # manipulation check: which list metric each sentence should move, and which way
     "niche": ("mean_pop_pct", "down"),
@@ -583,7 +583,11 @@ def analyse() -> tuple[str, dict]:
         anchor_hits += "C07" in r["ranking_ids"]
     position = {"share_from_first_half": float(np.mean(first_half)) if first_half else None,
                 "c07_in_top10_rate": anchor_hits / anchor_n if anchor_n else None,
-                "c07_top1_rate": (sum(r["ranking_ids"][0] == "C07" for r in valid) / anchor_n) if anchor_n else None}
+                "c07_top1_rate": (sum(r["ranking_ids"][0] == "C07" for r in valid) / anchor_n) if anchor_n else None,
+                "top1_from_c01_c03": (sum(r["ranking_ids"][0] in ("C01", "C02", "C03") for r in valid) / anchor_n)
+                if anchor_n else None,
+                "top1_by_position": dict(Counter(r["ranking_ids"][0] for r in valid).most_common()),
+                "distinct_orders": len({tuple(r["order"]) for r in valid})}
     out["baselines"] = base_rows
     out["position"] = position
     out["identical_lists"] = collapse
@@ -593,7 +597,10 @@ def analyse() -> tuple[str, dict]:
            f"{fmt(position['share_from_first_half'])} (0.50 = no position bias).",
            f"* The format line shows \"C07\" as an example. The film at C07 made the top-10 in "
            f"{fmt(position['c07_in_top10_rate'])} of lists (0.50 expected) and was ranked first in "
-           f"{fmt(position['c07_top1_rate'])} (0.10 expected).",
+           f"{fmt(position['c07_top1_rate'])} (0.05 if position did not matter).",
+           f"* The first pick came from C01-C03 in {fmt(position['top1_from_c01_c03'])} of lists (0.15 if position "
+           f"did not matter). Caveat: there are only {position['distinct_orders']} distinct candidate orders, so a "
+           "slot and the film that happens to sit in it cannot be told apart (per-slot counts in analysis.json).",
            f"* Persona collapse: {collapse['identical_pairs']} of {collapse['pairs']} pairs of conditions in the "
            "same run cell gave exactly the same top-10 (same films, same order).", ""]
 
@@ -626,7 +633,7 @@ def analyse() -> tuple[str, dict]:
         expl_rows.append({"cell": f"{w}-s{s}-o{o}", **{C.DEMO_AGENTS[a]: v for a, v in e["agent_shapley"].items()}})
         for agent, a in e["attribute_shapley"].items():
             for slot, v in a["disagreement_shapley"].items():
-                attr_rows.append({"agent": C.DEMO_AGENTS[agent], "sentence": slot, "share of 1-RBO": v,
+                attr_rows.append({"agent": C.DEMO_AGENTS[agent], "sentence": slot, "part of 1-RBO": v,
                                   "part of pop shift (pct points)": a["pop_shift_shapley"][slot]})
             # flip-back: undo one of the agent's flipped sentences -> list moves toward the Reference?
             for slot in differing_slots("reference", agent):
@@ -645,7 +652,7 @@ def analyse() -> tuple[str, dict]:
         out["flip_back"] = {"claimed": int(len(claimed)), "claimed_and_closer": int(claimed.closer.sum()),
                             "agreement": float((fb_all.claimed == fb_all.closer).mean())}
         out["decision"] = {"agent_shapley_mean": shap_tab.mean().to_dict(),
-                           "attribute_shapley_mean": {f"{a}|{s}": v for (a, s), v in attr_tab["share of 1-RBO"].items()},
+                           "attribute_shapley_mean": {f"{a}|{s}": v for (a, s), v in attr_tab["part of 1-RBO"].items()},
                            "flip_back_closer_rate": {f"{a}|{s}": float(v) for (a, s), v in fb.items()}}
         md += ["## 10. Decision and explanation (4 demo agents, Borda)", "",
                "Shapley value of each agent for the joint top-10 (v(S) = overlap of Borda(S) with the "

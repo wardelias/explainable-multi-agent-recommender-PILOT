@@ -55,7 +55,7 @@ def show(cell_label: str, sets: dict, store: dict):
     ])
     shap = pd.DataFrame([{"agent": NAMES[a], "Shapley value": round(v, 3)} for a, v in e["agent_shapley"].items()])
     attr = pd.DataFrame([
-        {"agent": NAMES[a], "sentence": s, "share of 1-RBO": round(v, 3),
+        {"agent": NAMES[a], "sentence": s, "part of 1-RBO": round(v, 3),
          "pop. shift (pct pts)": round(d["pop_shift_shapley"][s], 1)}
         for a, d in e["attribute_shapley"].items() for s, v in d["disagreement_shapley"].items()
     ])
@@ -87,13 +87,14 @@ def build():
         with gr.Accordion("Personas (the only part of the prompt that differs)", open=False):
             personas = gr.Markdown()
         gr.Markdown("### Each agent's top-10")
-        agents = gr.Dataframe(interactive=False, wrap=True)
+        agents = gr.Dataframe(interactive=False, wrap=True,
+                              column_widths=["7%", "23.25%", "23.25%", "23.25%", "23.25%"])
         gr.Markdown("### Joint top-10 (Borda) and 3 alternatives")
         joint = gr.Dataframe(interactive=False, wrap=True)
         with gr.Row():
             shap = gr.Dataframe(label="Shapley value per agent (adds up to 1)", interactive=False, scale=1)
-            attr = gr.Dataframe(label="Shapley over persona sentences (share of the agent's 1-RBO "
-                                      "from the Reference, and of its popularity shift)",
+            attr = gr.Dataframe(label="Shapley over persona sentences: how the agent's 1-RBO from the "
+                                      "Reference, and its popularity shift, split over its flipped sentences",
                                 interactive=False, scale=2)
         text = gr.Textbox(label="What the user sees (template explanation)", lines=26, max_lines=60)
         gr.Markdown("### Faithfulness checks\n" + faithfulness_md())

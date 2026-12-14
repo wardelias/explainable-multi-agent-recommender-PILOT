@@ -342,7 +342,7 @@
    ],
    "rationale": "The user's recent viewing history is dominated by horror and sci-fi, so the ranking prioritizes horror films (C03, C09, C10, C16, C18) and sci-fi/action (C11, C02, C06). The preference for 'little‑‑‑‑",
    "key_trait": "narrow",
-   "live_call": false,
+   "live_call": true,
    "same_as_grid": true
   },
   "genre_loyalist": {
@@ -379,7 +379,7 @@
    ],
    "rationale": "The user's recent movies are a mix of horror, sci-fi, and action, but they prefer well-known films. I ranked the candidates based on their popularity and genre alignment with their recent viewing, as ",
    "key_trait": "niche",
-   "live_call": false,
+   "live_call": true,
    "same_as_grid": true
   },
   "hidden_gem": {
@@ -416,7 +416,7 @@
    ],
    "rationale": "The user's recent viewing history is dominated by horror and sci-fi, so the ranking prioritizes horror films (C03, C09, C010, C16, C18) and sci-fi/action (C06, C11, C14) while filtering out mainstream",
    "key_trait": "narrow",
-   "live_call": false,
+   "live_call": true,
    "same_as_grid": true
   },
   "reference": {
@@ -453,7 +453,7 @@
    ],
    "rationale": "The user's recent movies include popular sci-fi/action films like Twelve Monkeys and well-known horror/action movies like Puppet Master and Hellraiser, so the ranking prioritizes widely recognized, 90",
    "key_trait": "niche",
-   "live_call": false,
+   "live_call": true,
    "same_as_grid": true
   }
  },
