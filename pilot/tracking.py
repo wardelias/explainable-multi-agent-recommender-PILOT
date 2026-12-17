@@ -11,11 +11,13 @@ Two stores, same content:
 Browse:  mlflow ui --backend-store-uri sqlite:///results/pilot/mlflow/mlflow.db
 """
 
+import argparse
 import json
 import warnings
 from pathlib import Path
 
 from pilot import config as C
+from pilot.experiment import fingerprint, load_sets
 
 MLFLOW_DIR = C.OUT_DIR / "mlflow"
 EXPERIMENT = "persona-pilot"
@@ -24,78 +26,71 @@ EXPERIMENT = "persona-pilot"
 class RunStore:
     """Append-only JSONL store; lets an interrupted run resume where it stopped."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, sets: dict | None = None, protocol: str = "original"):
         self.path = path
+        self.sets = sets
+        self.protocol = protocol
+        self.tags = {} if sets is None else {
+            **C.protocol_tags(protocol),
+            "recommender": sets.get("recommender", "content"),
+            "candidate_sha256": fingerprint(sets),
+        }
         path.parent.mkdir(parents=True, exist_ok=True)
+
+    def _validate(self, record: dict) -> None:
+        if self.sets is None:
+            return
+        if record.get("recommender", "content") != self.tags["recommender"]:
+            raise ValueError(f"{self.path} contains records from a different recommender")
+        digest = record.get("candidate_sha256")
+        versioned = any(k in record for k in C.protocol_tags(self.protocol))
+        if digest is not None or self.tags["recommender"] == "als" or versioned:
+            if digest != self.tags["candidate_sha256"]:
+                raise ValueError(f"{self.path} was generated with different candidates")
+        # Legacy records can belong only to the original protocol. Never infer
+        # the protocol from order zero, which is identical across protocols.
+        if versioned:
+            if any(record.get(k) != v for k, v in C.protocol_tags(self.protocol).items()):
+                raise ValueError(f"{self.path} contains a different protocol or order configuration")
+        elif self.protocol != "original":
+            raise ValueError(f"{self.path} contains legacy records from a different protocol")
+        if set(record) == {"run_id", *self.tags}:
+            return  # metadata-only record, never used for an actual grid run
+        from pilot.agent import make_request
+
+        s, o, w, c = (record[k] for k in ("set_idx", "order_idx", "wording", "condition"))
+        if not 0 <= s < len(self.sets["sets"]) or record["run_id"] != f"{w}-s{s}-o{o}-{c}":
+            raise ValueError(f"{self.path} contains a mismatched run ID or set")
+        group = self.sets["sets"][s]
+        expected = make_request(c, group, s, o, w, self.protocol)
+        if record["user_id"] != group["user_id"] or record["order"] != expected["order"]:
+            raise ValueError(f"{self.path} contains a mismatched user or candidate order")
+        if record["prompt"] != expected["messages"][1]["content"]:
+            raise ValueError(f"{self.path} contains a mismatched prompt")
 
     def records(self) -> list[dict]:
         if not self.path.exists():
             return []
-        with open(self.path) as f:
-            return [json.loads(line) for line in f if line.strip()]
+        with self.path.open(encoding="utf-8") as f:
+            rows = [json.loads(line) for line in f if line.strip()]
+        for row in rows:
+            self._validate(row)
+        if len({r["run_id"] for r in rows}) != len(rows):
+            raise ValueError(f"Duplicate run IDs in {self.path}")
+        return rows
 
     def done_ids(self) -> set[str]:
         return {r["run_id"] for r in self.records()}
 
-    def append(self, record: dict) -> None:
-        with open(self.path, "a") as f:
+    def append(self, record: dict) -> dict:
+        record = {**self.tags, **record}
+        self._validate(record)
+        with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        return record
 
 
 class MLflowLogger:
     """Logs one MLflow run per agent call. Never lets a logging error stop the experiment."""
 
     def __init__(self, directory: Path = MLFLOW_DIR, experiment: str = EXPERIMENT):
-        self.ok = False
-        try:
-            import mlflow
-
-            directory.mkdir(parents=True, exist_ok=True)
-            mlflow.set_tracking_uri(f"sqlite:///{directory / 'mlflow.db'}")
-            if mlflow.get_experiment_by_name(experiment) is None:
-                mlflow.create_experiment(experiment, artifact_location=(directory / "artifacts").as_uri())
-            mlflow.set_experiment(experiment)
-            self.mlflow = mlflow
-            self.ok = True
-        except Exception as e:  # pragma: no cover - optional dependency / environment
-            warnings.warn(f"MLflow disabled: {e}")
-
-    def log(self, r: dict) -> None:
-        if not self.ok:
-            return
-        try:
-            m = self.mlflow
-            with m.start_run(run_name=r["run_id"]):
-                m.log_params({
-                    "condition": r["condition"], "wording": r["wording"],
-                    "set_idx": r["set_idx"], "user_id": r["user_id"], "order_idx": r["order_idx"],
-                    "model_id": r["model_id"], "constrained": r["constrained"],
-                    **{f"attr_{k}": v for k, v in (r["levels"] or {}).items()},
-                })
-                m.set_tags({"parse_status": "valid" if r["valid"] else "invalid",
-                            "key_trait": r["key_trait"] or ""})
-                m.log_metrics({
-                    "latency_s": r["seconds_total"], "n_attempts": r["n_attempts"],
-                    "valid": float(r["valid"]),
-                    "prompt_tokens": r["attempts"][0]["prompt_tokens"],
-                    "output_tokens": sum(a["output_tokens"] for a in r["attempts"]),
-                })
-                m.log_text(r["prompt"], "prompt.txt")
-                m.log_text("\n\n---- retry ----\n\n".join(a["text"] for a in r["attempts"]), "raw_output.txt")
-                m.log_dict({"candidate_order": r["order"], "ranking": r["ranking"],
-                            "ranking_ids": r["ranking_ids"], "rationale": r["rationale"]}, "output.json")
-        except Exception as e:  # pragma: no cover
-            warnings.warn(f"MLflow logging failed for {r['run_id']}: {e}")
-
-
-def rebuild(jsonl: Path = C.OUT_DIR / "runs.jsonl") -> None:
-    """Re-create the MLflow store from the committed JSONL file."""
-    logger = MLflowLogger()
-    records = RunStore(jsonl).records()
-    for r in records:
-        logger.log(r)
-    print(f"logged {len(records)} runs to {MLFLOW_DIR}")
-
-
-if __name__ == "__main__":
-    rebuild()
