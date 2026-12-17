@@ -1,5 +1,5 @@
 """Decision rule (board frame 1): Borda count in code, ties broken by the
-recommender score (ALS on the board; the content score in the pilot).
+recommender score (ALS or history cosine), then ascending MovieLens ID.
 
 Every agent gives its top-10 independently. A film at rank r gets 11 - r points
 (rank 1 -> 10 points, rank 10 -> 1 point, not listed -> 0). The joint top-10 is
