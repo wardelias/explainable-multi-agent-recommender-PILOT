@@ -1,0 +1,677 @@
+{
+ "recommender": "als",
+ "dataset": "ml-1m",
+ "als": {
+  "solver": "implicit.cpu.als.AlternatingLeastSquares",
+  "version": "0.7.3",
+  "factors": 64,
+  "iterations": 15,
+  "regularization": 0.1,
+  "random_state": 42,
+  "alpha": 1.0,
+  "num_threads": 1,
+  "use_cg": true,
+  "positive_rating_min": 4,
+  "confidence": 10.0,
+  "positive_pairs": 575281,
+  "users_with_likes": 6038,
+  "movies_with_likes": 3533
+ },
+ "sampling": {
+  "seed": 7,
+  "top_k_per_pool": 150,
+  "popular_pct_min": 90.0,
+  "tail_pct_max": 50.0,
+  "min_ratings": 20,
+  "popular": 10,
+  "tail": 10
+ },
+ "content_model": "sentence-transformers/all-MiniLM-L6-v2",
+ "n_films": 3706,
+ "n_users": 6040,
+ "n_ratings": 1000209,
+ "popular_min_ratings": 730,
+ "long_tail_max_ratings": 123,
+ "calibration": {
+  "mean_pop_pct_by_quartile": {
+   "Q1": 76.26,
+   "Q2": 83.23,
+   "Q3": 86.93,
+   "Q4": 91.04
+  },
+  "gap_Q4_minus_Q1": 14.78
+ },
+ "sets": [
+  {
+   "user_id": 336,
+   "history": [
+    {
+     "movie_id": 3660,
+     "title": "Puppet Master (1989)",
+     "genres": [
+      "Horror",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 157,
+     "pop_pct": 55.45
+    },
+    {
+     "movie_id": 611,
+     "title": "Hellraiser: Bloodline (1996)",
+     "genres": [
+      "Action",
+      "Horror",
+      "Sci-Fi"
+     ],
+     "n_ratings": 216,
+     "pop_pct": 63.59
+    },
+    {
+     "movie_id": 2450,
+     "title": "Howard the Duck (1986)",
+     "genres": [
+      "Adventure",
+      "Children's",
+      "Sci-Fi"
+     ],
+     "n_ratings": 434,
+     "pop_pct": 80.22
+    },
+    {
+     "movie_id": 3662,
+     "title": "Puppet Master III: Toulon's Revenge (1991)",
+     "genres": [
+      "Horror",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 92,
+     "pop_pct": 43.87
+    },
+    {
+     "movie_id": 32,
+     "title": "Twelve Monkeys (1995)",
+     "genres": [
+      "Drama",
+      "Sci-Fi"
+     ],
+     "n_ratings": 1511,
+     "pop_pct": 98.23
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 3555,
+     "title": "U-571 (2000)",
+     "genres": [
+      "Action",
+      "Thriller"
+     ],
+     "n_ratings": 908,
+     "pop_pct": 93.21,
+     "group": "popular",
+     "content_score": 0.496,
+     "als_score": 0.6990175843238831
+    },
+    {
+     "movie_id": 3753,
+     "title": "The Patriot (2000)",
+     "genres": [
+      "Action",
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 1240,
+     "pop_pct": 96.8,
+     "group": "popular",
+     "content_score": 0.3974,
+     "als_score": 0.545441746711731
+    },
+    {
+     "movie_id": 3758,
+     "title": "Communion (1989)",
+     "genres": [
+      "Drama",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 120,
+     "pop_pct": 49.37,
+     "group": "long_tail",
+     "content_score": 0.5464,
+     "als_score": 0.327187180519104
+    },
+    {
+     "movie_id": 1028,
+     "title": "Mary Poppins (1964)",
+     "genres": [
+      "Children's",
+      "Comedy",
+      "Musical"
+     ],
+     "n_ratings": 1011,
+     "pop_pct": 94.64,
+     "group": "popular",
+     "content_score": 0.1759,
+     "als_score": 0.2817704379558563
+    },
+    {
+     "movie_id": 1961,
+     "title": "Rain Man (1988)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 1330,
+     "pop_pct": 97.25,
+     "group": "popular",
+     "content_score": 0.4161,
+     "als_score": 0.23252569139003754
+    },
+    {
+     "movie_id": 1246,
+     "title": "Dead Poets Society (1989)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 855,
+     "pop_pct": 92.42,
+     "group": "popular",
+     "content_score": 0.4571,
+     "als_score": 0.1877291351556778
+    },
+    {
+     "movie_id": 1570,
+     "title": "Tetsuo II: Body Hammer (1992)",
+     "genres": [
+      "Sci-Fi"
+     ],
+     "n_ratings": 23,
+     "pop_pct": 19.97,
+     "group": "long_tail",
+     "content_score": 0.4549,
+     "als_score": 0.16945067048072815
+    },
+    {
+     "movie_id": 352,
+     "title": "Crooklyn (1994)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 119,
+     "pop_pct": 49.2,
+     "group": "long_tail",
+     "content_score": 0.4191,
+     "als_score": 0.1365782618522644
+    },
+    {
+     "movie_id": 2780,
+     "title": "The Raven (1963)",
+     "genres": [
+      "Comedy",
+      "Horror"
+     ],
+     "n_ratings": 82,
+     "pop_pct": 41.62,
+     "group": "long_tail",
+     "content_score": 0.3359,
+     "als_score": 0.13554997742176056
+    },
+    {
+     "movie_id": 1704,
+     "title": "Good Will Hunting (1997)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 1548,
+     "pop_pct": 98.38,
+     "group": "popular",
+     "content_score": 0.5193,
+     "als_score": 0.1324857771396637
+    },
+    {
+     "movie_id": 2898,
+     "title": "The Dark Half (1993)",
+     "genres": [
+      "Horror",
+      "Mystery"
+     ],
+     "n_ratings": 102,
+     "pop_pct": 46.22,
+     "group": "long_tail",
+     "content_score": 0.5208,
+     "als_score": 0.11826054006814957
+    },
+    {
+     "movie_id": 3839,
+     "title": "Phantasm IV: Oblivion (1998)",
+     "genres": [
+      "Horror"
+     ],
+     "n_ratings": 47,
+     "pop_pct": 31.08,
+     "group": "long_tail",
+     "content_score": 0.5174,
+     "als_score": 0.10613004863262177
+    },
+    {
+     "movie_id": 2535,
+     "title": "Earthquake (1974)",
+     "genres": [
+      "Action"
+     ],
+     "n_ratings": 119,
+     "pop_pct": 49.2,
+     "group": "long_tail",
+     "content_score": 0.2042,
+     "als_score": 0.10418229550123215
+    },
+    {
+     "movie_id": 858,
+     "title": "The Godfather (1972)",
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 2223,
+     "pop_pct": 99.35,
+     "group": "popular",
+     "content_score": 0.3595,
+     "als_score": 0.1026175245642662
+    },
+    {
+     "movie_id": 733,
+     "title": "The Rock (1996)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Thriller"
+     ],
+     "n_ratings": 1340,
+     "pop_pct": 97.33,
+     "group": "popular",
+     "content_score": 0.5272,
+     "als_score": 0.09496596455574036
+    },
+    {
+     "movie_id": 1750,
+     "title": "Star Kid (1997)",
+     "genres": [
+      "Adventure",
+      "Children's",
+      "Fantasy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 63,
+     "pop_pct": 36.68,
+     "group": "long_tail",
+     "content_score": 0.5632,
+     "als_score": 0.09113764762878418
+    },
+    {
+     "movie_id": 13,
+     "title": "Balto (1995)",
+     "genres": [
+      "Animation",
+      "Children's"
+     ],
+     "n_ratings": 99,
+     "pop_pct": 45.44,
+     "group": "long_tail",
+     "content_score": 0.4254,
+     "als_score": 0.08856774121522903
+    },
+    {
+     "movie_id": 2785,
+     "title": "Tales of Terror (1962)",
+     "genres": [
+      "Horror"
+     ],
+     "n_ratings": 25,
+     "pop_pct": 21.1,
+     "group": "long_tail",
+     "content_score": 0.4506,
+     "als_score": 0.07767755538225174
+    },
+    {
+     "movie_id": 3072,
+     "title": "Moonstruck (1987)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 982,
+     "pop_pct": 94.12,
+     "group": "popular",
+     "content_score": 0.4726,
+     "als_score": 0.07651698589324951
+    },
+    {
+     "movie_id": 2918,
+     "title": "Ferris Bueller's Day Off (1986)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 1473,
+     "pop_pct": 98.12,
+     "group": "popular",
+     "content_score": 0.3437,
+     "als_score": 0.05126075819134712
+    }
+   ],
+   "quartile": "Q3",
+   "mainstreaminess": 85.64
+  },
+  {
+   "user_id": 2140,
+   "history": [
+    {
+     "movie_id": 1295,
+     "title": "The Unbearable Lightness of Being (1988)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 266,
+     "pop_pct": 68.59
+    },
+    {
+     "movie_id": 1293,
+     "title": "Gandhi (1982)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 671,
+     "pop_pct": 88.48
+    },
+    {
+     "movie_id": 1307,
+     "title": "When Harry Met Sally... (1989)",
+     "genres": [
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 1568,
+     "pop_pct": 98.41
+    },
+    {
+     "movie_id": 3868,
+     "title": "The Naked Gun: From the Files of Police Squad! (1988)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 692,
+     "pop_pct": 89.1
+    },
+    {
+     "movie_id": 3384,
+     "title": "The Taking of Pelham One Two Three (1974)",
+     "genres": [
+      "Action"
+     ],
+     "n_ratings": 276,
+     "pop_pct": 69.71
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 1080,
+     "title": "Monty Python's Life of Brian (1979)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 926,
+     "pop_pct": 93.44,
+     "group": "popular",
+     "content_score": 0.4145,
+     "als_score": 0.7885392308235168
+    },
+    {
+     "movie_id": 1222,
+     "title": "Full Metal Jacket (1987)",
+     "genres": [
+      "Action",
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 1254,
+     "pop_pct": 96.87,
+     "group": "popular",
+     "content_score": 0.5704,
+     "als_score": 0.7453667521476746
+    },
+    {
+     "movie_id": 3526,
+     "title": "Parenthood (1989)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 811,
+     "pop_pct": 91.78,
+     "group": "popular",
+     "content_score": 0.634,
+     "als_score": 0.6733574271202087
+    },
+    {
+     "movie_id": 594,
+     "title": "Snow White and the Seven Dwarfs (1937)",
+     "genres": [
+      "Animation",
+      "Children's",
+      "Musical"
+     ],
+     "n_ratings": 763,
+     "pop_pct": 90.72,
+     "group": "popular",
+     "content_score": 0.2272,
+     "als_score": 0.5086923241615295
+    },
+    {
+     "movie_id": 2529,
+     "title": "Planet of the Apes (1968)",
+     "genres": [
+      "Action",
+      "Sci-Fi"
+     ],
+     "n_ratings": 1162,
+     "pop_pct": 96.25,
+     "group": "popular",
+     "content_score": 0.2929,
+     "als_score": 0.49555426836013794
+    },
+    {
+     "movie_id": 357,
+     "title": "Four Weddings and a Funeral (1994)",
+     "genres": [
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 1233,
+     "pop_pct": 96.72,
+     "group": "popular",
+     "content_score": 0.3384,
+     "als_score": 0.40527090430259705
+    },
+    {
+     "movie_id": 927,
+     "title": "The Women (1939)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 84,
+     "pop_pct": 42.09,
+     "group": "long_tail",
+     "content_score": 0.4692,
+     "als_score": 0.39644941687583923
+    },
+    {
+     "movie_id": 1704,
+     "title": "Good Will Hunting (1997)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 1548,
+     "pop_pct": 98.38,
+     "group": "popular",
+     "content_score": 0.4337,
+     "als_score": 0.34359773993492126
+    },
+    {
+     "movie_id": 3160,
+     "title": "Magnolia (1999)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 1113,
+     "pop_pct": 95.66,
+     "group": "popular",
+     "content_score": 0.3699,
+     "als_score": 0.2648889124393463
+    },
+    {
+     "movie_id": 3310,
+     "title": "The Kid (1921)",
+     "genres": [
+      "Action"
+     ],
+     "n_ratings": 62,
+     "pop_pct": 36.32,
+     "group": "long_tail",
+     "content_score": 0.4136,
+     "als_score": 0.25764551758766174
+    },
+    {
+     "movie_id": 3386,
+     "title": "JFK (1991)",
+     "genres": [
+      "Drama",
+      "Mystery"
+     ],
+     "n_ratings": 756,
+     "pop_pct": 90.62,
+     "group": "popular",
+     "content_score": 0.4022,
+     "als_score": 0.2164747714996338
+    },
+    {
+     "movie_id": 2347,
+     "title": "The Pope of Greenwich Village (1984)",
+     "genres": [
+      "Action"
+     ],
+     "n_ratings": 95,
+     "pop_pct": 44.63,
+     "group": "long_tail",
+     "content_score": 0.2822,
+     "als_score": 0.20579533278942108
+    },
+    {
+     "movie_id": 2939,
+     "title": "Niagara (1953)",
+     "genres": [
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 52,
+     "pop_pct": 33.2,
+     "group": "long_tail",
+     "content_score": 0.4147,
+     "als_score": 0.18499307334423065
+    },
+    {
+     "movie_id": 3872,
+     "title": "Suddenly, Last Summer (1959)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 102,
+     "pop_pct": 46.22,
+     "group": "long_tail",
+     "content_score": 0.4724,
+     "als_score": 0.16579404473304749
+    },
+    {
+     "movie_id": 10,
+     "title": "GoldenEye (1995)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Thriller"
+     ],
+     "n_ratings": 888,
+     "pop_pct": 93.01,
+     "group": "popular",
+     "content_score": 0.3246,
+     "als_score": 0.14943942427635193
+    },
+    {
+     "movie_id": 2738,
+     "title": "Crimes of the Heart (1986)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 79,
+     "pop_pct": 40.92,
+     "group": "long_tail",
+     "content_score": 0.5913,
+     "als_score": 0.14675819873809814
+    },
+    {
+     "movie_id": 190,
+     "title": "Safe (1995)",
+     "genres": [
+      "Thriller"
+     ],
+     "n_ratings": 100,
+     "pop_pct": 45.71,
+     "group": "long_tail",
+     "content_score": 0.3947,
+     "als_score": 0.13284841179847717
+    },
+    {
+     "movie_id": 3632,
+     "title": "Monsieur Verdoux (1947)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 40,
+     "pop_pct": 28.16,
+     "group": "long_tail",
+     "content_score": 0.3108,
+     "als_score": 0.12330393493175507
+    },
+    {
+     "movie_id": 1812,
+     "title": "Wide Awake (1998)",
+     "genres": [
+      "Children's",
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 44,
+     "pop_pct": 30.09,
+     "group": "long_tail",
+     "content_score": 0.4602,
+     "als_score": 0.10826973617076874
+    },
+    {
+     "movie_id": 2037,
+     "title": "Candleshoe (1977)",
+     "genres": [
+      "Adventure",
+      "Children's",
+      "Comedy"
+     ],
+     "n_ratings": 54,
+     "pop_pct": 33.93,
+     "group": "long_tail",
+     "content_score": 0.3709,
+     "als_score": 0.1011134460568428
+    }
+   ],
+   "quartile": "Q3",
+   "mainstreaminess": 87.36
+  }
+ ]
+}
