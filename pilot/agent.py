@@ -14,19 +14,33 @@ from pilot.prompts import build_messages, candidate_id
 from pilot.schema import json_schema, validate
 
 
-def shuffled_order(n: int, set_idx: int, order_idx: int) -> list[int]:
-    """Candidate order for one run. Fixed seed per (set, order): every persona and
-    both wordings see exactly the same order."""
-    rng = np.random.default_rng(C.ORDER_SEED + 100 * set_idx + order_idx)
-    return rng.permutation(n).tolist()
+def shuffled_order(n: int, set_idx: int, order_idx: int, strategy: str = "random_v1",
+                   *, n_orders: int | None = None) -> list[int]:
+    """All personas and both wordings see the same order for a given cell."""
+    count = C.N_ORDERS if n_orders is None else n_orders
+    if not 0 <= order_idx < count or set_idx < 0 or n < 1:
+        raise ValueError("Invalid set or order index or candidate count")
+    seed = C.ORDER_SEED + 100 * set_idx
+    if strategy == "random_v1":
+        return np.random.default_rng(seed + order_idx).permutation(n).tolist()
+    if strategy != "cyclic_v2":
+        raise ValueError(f"Unknown order strategy {strategy!r}")
+    if n % count:
+        raise ValueError("cyclic_v2 needs equal size position groups")
+    base = np.random.default_rng(seed).permutation(n).tolist()
+    shift = order_idx * (n // count)
+    return base[shift:] + base[:shift]
 
 
-def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str) -> dict:
-    order = shuffled_order(len(cset["candidates"]), set_idx, order_idx)
+def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str,
+                 protocol: str = "original") -> dict:
+    tags = C.protocol_tags(protocol)
+    order = shuffled_order(len(cset["candidates"]), set_idx, order_idx, tags["order_strategy"])
     shown = [cset["candidates"][i] for i in order]
     ids = [candidate_id(i) for i in range(1, len(shown) + 1)]
     return {
-        "messages": build_messages(cset["history"], taste_sentences(condition), shown, wording),
+        "messages": build_messages(cset["history"], taste_sentences(condition), shown, wording,
+                                   tags["prompt_version"]),
         "ids": ids,
         "id_to_movie": {cid: c["movie_id"] for cid, c in zip(ids, shown)},
         "order": [c["movie_id"] for c in shown],
