@@ -12,5 +12,7 @@ data/
 
 # MLflow store holds absolute paths; rebuild it from runs.jsonl with `python -m pilot.tracking`
 results/pilot/mlflow/
+results/pilot_als/mlflow/
+results/pilot_*/mlflow/
 mlruns/
 .gradio/
