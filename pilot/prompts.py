@@ -22,9 +22,16 @@ SYSTEM_PROMPT = (
     "Use only candidate IDs from the list. Respond only with valid JSON."
 )
 
-FORMAT_LINE = (
+LEGACY_FORMAT_LINE = (
     'Return JSON: {"ranking": ["C07", ...10 IDs], "rationale": "...", "key_trait": "..."}'
 )
+FORMAT_LINE = (
+    'Return valid JSON with exactly three fields in this order. '
+    '"ranking" must be an array of 10 unique candidate IDs in preference order. '
+    '"rationale" must be one or two short sentences. '
+    '"key_trait" must be one of the permitted labels.'
+)
+FORMATS = {"v1_example": LEGACY_FORMAT_LINE, "v2_no_example": FORMAT_LINE}
 KEY_TRAIT_LINE = (
     'For "key_trait", name the one part of my taste that shaped your ranking most: '
     '"niche" (how popular the movies are), "narrow" (how many genres), '
@@ -44,7 +51,8 @@ def candidate_lines(candidates: list[dict]) -> list[str]:
     ]
 
 
-def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[dict], wording: str) -> str:
+def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[dict], wording: str,
+                prompt_version: str = "v1_example") -> str:
     n = len(candidates)
     if wording == "A":  # board "Prompt 2"
         parts = ["I've recently watched these movies:"]
@@ -74,12 +82,12 @@ def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[d
         ]
     else:
         raise ValueError(f"unknown wording {wording!r}")
-    parts += ["", KEY_TRAIT_LINE, FORMAT_LINE]
+    parts += ["", KEY_TRAIT_LINE, FORMATS[prompt_version]]
     return "\n".join(parts)
 
 
-def build_messages(history, taste, candidates, wording) -> list[dict]:
+def build_messages(history, taste, candidates, wording, prompt_version="v1_example") -> list[dict]:
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user_prompt(history, taste, candidates, wording)},
+        {"role": "user", "content": user_prompt(history, taste, candidates, wording, prompt_version)},
     ]
