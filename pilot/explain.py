@@ -52,7 +52,8 @@ def disagreement(a, b):
 
 def explain_cell(lists: dict[str, list], films: dict, k: int = 10) -> dict:
     """Decision + explanation for one run cell (one candidate set, order, wording)."""
-    tie = {m: f["content_score"] for m, f in films.items()}
+    score_key = "als_score" if any("als_score" in f for f in films.values()) else "content_score"
+    tie = {m: f[score_key] for m, f in films.items()}
     agents = {a: lists[a] for a in C.DEMO_AGENTS}
     table = borda(agents, tie, k)
     pop = lambda a, b: mean_pop_pct(b, films) - mean_pop_pct(a, films)  # noqa: E731
@@ -67,6 +68,7 @@ def explain_cell(lists: dict[str, list], films: dict, k: int = 10) -> dict:
             "pop_shift_shapley": attribute_shapley(lists, agent, pop),
         }
     return {
+        "tie_break": score_key,
         "agent_lists": agents,
         "borda": table,
         "joint_top10": [r["movie_id"] for r in table[:k]],
@@ -86,6 +88,8 @@ def render_text(expl: dict, films: dict) -> str:
         ranks = ", ".join(f"{name[a]} #{r}" for a, r in row["ranks"].items())
         lines.append(f"{i:>2}. {title(row['movie_id'])} - {row['points']} points ({ranks})")
     lines.append("Close alternatives: " + "; ".join(title(m) for m in expl["alternatives"]))
+    if expl.get("tie_break") == "als_score":
+        lines.append("Equal Borda totals go to the higher ALS score, then the lower movie ID.")
     lines.append("")
     lines.append("Why this list:")
     shap = expl["agent_shapley"]
