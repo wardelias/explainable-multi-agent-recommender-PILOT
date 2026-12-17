@@ -15,7 +15,7 @@ Usage:
     python -m pilot.demo_graph                 # live: 4 model calls for cell A-s0-o0
     python -m pilot.demo_graph --replay        # no model: reuse the grid's stored answers
     python -m pilot.demo_graph --set 1 --order 2 --wording B
-Writes results/pilot/demo_run.json (read by the Gradio app).
+Append --recommender als to use the ALS grid in results/pilot_als.
 """
 
 import argparse
@@ -27,9 +27,10 @@ from langgraph.graph import END, START, StateGraph
 
 from pilot import config as C
 from pilot.agent import make_request, rank
+from pilot.experiment import fingerprint, load_sets
 from pilot.explain import explain_cell, render_text
 from pilot.personas import taste_sentences
-from pilot.run import load_sets, run_id
+from pilot.run import run_id
 from pilot.tracking import RunStore
 
 
@@ -43,7 +44,9 @@ class DemoState(TypedDict):
     explanation: str
 
 
-def build_graph(llm, sets: dict, stored: dict | None):
+def build_graph(llm, sets: dict, stored: dict | None, protocol="original"):
+    directory = C.results_dir(sets.get("recommender", "content"), protocol)
+
     def agent_node(condition: str):
         def node(state: DemoState) -> dict:
             s, o, w = state["set_idx"], state["order_idx"], state["wording"]
@@ -52,7 +55,7 @@ def build_graph(llm, sets: dict, stored: dict | None):
                 rec = stored[run_id(condition, s, o, w)]
                 ranking, ids, out, live = rec["ranking"], rec["ranking_ids"], rec, False
             else:
-                req = make_request(condition, cset, s, o, w)
+                req = make_request(condition, cset, s, o, w, protocol)
                 res = rank(llm, req["messages"], req["ids"])
                 out = res["output"]
                 ids = out["ranking"]
@@ -70,7 +73,7 @@ def build_graph(llm, sets: dict, stored: dict | None):
         films = {c["movie_id"]: c for c in sets["sets"][s]["candidates"]}
         lists = {a: v["ranking"] for a, v in state["agent_outputs"].items()}
         # counterfactual lookup: the single-flip runs of the same cell
-        grid = {r["run_id"]: r for r in RunStore(C.OUT_DIR / "runs.jsonl").records() if r["valid"]}
+        grid = {r["run_id"]: r for r in RunStore(directory / "runs.jsonl", sets, protocol).records() if r["valid"]}
         for cond in ("flip_niche", "flip_narrow", "flip_different"):
             rec = grid.get(run_id(cond, s, o, w))
             if rec is None:
@@ -91,50 +94,3 @@ def build_graph(llm, sets: dict, stored: dict | None):
     g.add_node("explain", explain)
     g.add_edge("decide", "explain")
     g.add_edge("explain", END)
-    return g.compile()
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--replay", action="store_true")
-    ap.add_argument("--set", type=int, default=0)
-    ap.add_argument("--order", type=int, default=0)
-    ap.add_argument("--wording", default="A")
-    args = ap.parse_args()
-
-    sets = load_sets()
-    stored, llm = None, None
-    if args.replay:
-        stored = {r["run_id"]: r for r in RunStore(C.OUT_DIR / "runs.jsonl").records() if r["valid"]}
-    else:
-        from pilot.llm import LocalLLM
-
-        llm = LocalLLM(C.MODEL_ID)
-    graph = build_graph(llm, sets, stored)
-    state = graph.invoke({"set_idx": args.set, "order_idx": args.order, "wording": args.wording,
-                          "agent_outputs": {}})
-
-    # same answers as in the grid? (greedy decoding -> they should be)
-    grid = {r["run_id"]: r for r in RunStore(C.OUT_DIR / "runs.jsonl").records()}
-    for cond, out in state["agent_outputs"].items():
-        rec = grid.get(run_id(cond, args.set, args.order, args.wording))
-        out["same_as_grid"] = bool(rec and rec["ranking"] == out["ranking"])
-
-    cset = sets["sets"][args.set]
-    result = {
-        "cell": {"set_idx": args.set, "order_idx": args.order, "wording": args.wording,
-                 "user_id": cset["user_id"]},
-        "history": cset["history"], "candidates": cset["candidates"],
-        "agents": state["agent_outputs"], "decision": state["decision"],
-        "explanation": state["explanation"],
-        "graph_mermaid": graph.get_graph().draw_mermaid(),
-    }
-    path = C.OUT_DIR / "demo_run.json"
-    path.write_text(json.dumps(result, indent=1, ensure_ascii=False, default=list))
-    print(state["explanation"])
-    print("\nsame top-10 as in the grid:", {c: o["same_as_grid"] for c, o in state["agent_outputs"].items()})
-    print(f"wrote {path}")
-
-
-if __name__ == "__main__":
-    main()
