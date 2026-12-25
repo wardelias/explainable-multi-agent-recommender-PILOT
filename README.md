@@ -1,10 +1,20 @@
-# explainable-multi-agent-recommender
-final project for High Tech
 # Explainable Multi-Agent Recommender
+
+**[Read the corrected pilot analysis and V1–V4 run guide](PILOT_REVIEW.md)**
+
+The original run logs and historical summaries are preserved. The guide reports the
+matched permutation tests and the position check. Only the original content grid has
+real model responses. The default protocol reproduces that grid.
 
 A research project on explainable multi-agent recommendation: several LLM agents that differ
 only in a short persona re-rank the same movie candidates, a transparent rule in code combines
 their lists, and every explanation is backed by counterfactual runs.
+
+**MovieLens 1M pilot** · [Compare the two candidate lists](results/pilot_als/ALS_comparison.md) ·
+[Run ALS](#run-als) · [Original content experiment](PILOT.md)
+
+The original 160 calls used content-based selection. The ALS extension includes two
+trained candidate sets. Its agent experiment starts with an empty run log.
 
 ## Project Goal
 
@@ -15,8 +25,8 @@ checked (counterfactual and faithful).
 ## Recommendation Pipeline
 
 1. Prepare MovieLens ratings and movie metadata (popularity percentiles, user quartiles, film embeddings).
-2. A recommender proposes 20 candidates for a seed user: 10 popular + 10 long-tail
-   (final project: ALS on MovieLens 32M; pilot: a content score on MovieLens 1M).
+2. A recommender proposes 10 popular and 10 long-tail films per user. Choose the
+   original content score or implicit-feedback ALS on the same MovieLens 1M data.
 3. Each agent re-ranks the same candidates **independently** and returns its top-10 as JSON
    (ranking, rationale, key trait). Agents never see each other's answers.
 4. A Borda count in code combines the agents' lists into the joint top-10 (ties broken by the
@@ -88,7 +98,102 @@ MovieLens data should be obtained from its official source and used according to
 
 Do not commit API keys, credentials, or private user data. Keep secrets in environment variables and exclude local data files and generated experiment outputs from version control where appropriate.
 
-## Pilot
+## Run ALS
+
+Open a terminal in the project root. To see both lists immediately, run the following
+with Python 3.11 or 3.12. It uses only the standard library and the saved candidate files.
+
+```bash
+python -m pilot.compare_candidates
+```
+
+### First agent run
+
+Use your existing pilot environment if available. On a new Windows installation,
+create a virtual environment and activate it in PowerShell.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+On Linux, WSL or macOS use `python3 -m venv .venv` and `source .venv/bin/activate`.
+For a CPU-only machine see the first lines of [requirements.txt](requirements.txt)
+before installing. Qwen downloads on first use if absent from the local cache.
+
+```bash
+python -m pip install -r requirements.txt
+python -m pilot.run --recommender als --limit 10
+python -m pilot.demo_graph --recommender als --replay
+```
+
+The first command after installation requests the ten conditions for user 336,
+order 0, wording A. Replay uses the four demo votes and three matching changes
+from that cell. It makes zero additional model calls. If a required response
+failed validation, inspect the attempts in `results/pilot_als/runs.jsonl`.
+
+### Complete the grid
+
+```bash
+python -m pilot.run --recommender als
+python -m pilot.run --recommender als --determinism
+python -m pilot.analysis --recommender als
+python -m pilot.app --recommender als
+```
+
+The main grid resumes up to 160 records. The optional determinism check repeats
+ten conditions separately. The analysis writes `summary.md` and `analysis.json`
+under `results/pilot_als/`. Section 8 compares individual lists to ALS. Section 10
+reports joint Borda agreement with ALS, including shared films, Jaccard and RBO.
+The UI shows the tie-breaking scores. Add `--no-mlflow` to the runner for JSONL only.
+Use `python -m pilot.tracking --recommender als` to rebuild tracking from JSONL.
+
+Without `--recommender als`, commands use the original `results/pilot/` directory.
+Each new record includes the recommender and a SHA-256 digest of the candidate file's
+JSON content. Changing candidates after collecting answers requires a fresh run.
+Before replacing a candidate file, archive all grids that depend on it.
+
+### Refit the candidate generator
+
+This step is optional because [the ALS candidates](results/pilot_als/candidate_sets.json)
+are included. Run it before collecting answers to reproduce the training process.
+The data command fetches MiniLM for the novelty metric if the embedding cache is empty.
+
+```bash
+python -m pilot.download_data
+python -m pilot.data --recommender als
+python -m pilot.compare_candidates
+python -m pytest -q
+```
+
+### What ALS changes
+
+1. [The solver](pilot/als.py) builds a sparse user-by-movie matrix. Ratings of 4 or 5
+   count as positive, matching the pilot's definition of liked films. Each liked pair has
+   confidence 10. Other pairs have preference zero and confidence 1. Every previously
+   rated film is excluded from recommendations, including low ratings.
+2. Alternating Least Squares (ALS) learns user vectors with movie vectors held fixed,
+   then updates movie vectors using those users. A user's score for a movie is the dot
+   product of their vectors. The model fits once for both seed users. The pilot uses
+   64 factors, 15 iterations, regularization 0.1, seed 42 and one CPU thread.
+   These are starting values. The [configuration](pilot/config.py) keeps the sampling seed at 7.
+3. [Sampling](pilot/data.py) keeps films with at least 20 ratings and a learned vector.
+   The popular pool starts at percentile 90 and the long-tail pool ends at percentile 50.
+   Each pool's top 150 by ALS score is divided into ten bands. A seeded draw picks one
+   per band. The ten highest ALS scores among these 20 form the recommender baseline.
+4. The prompt shows the same five recent likes to all agents. Scores, popularity and
+   group labels stay hidden. Tied Borda totals go to the higher ALS score, then the
+   lower movie ID. Shapley and leave-one-out use that rule for every subset.
+5. MiniLM cosine similarity still measures distance from history. ALS uses the full
+   positive rating history, while the original scorer uses the five prompt films.
+   This comparison measures how two recommendation pipelines change the choices
+   available to the agents. Predictive accuracy would require held-out ratings.
+
+Method references include [Hu, Koren and Volinsky (2008)](https://doi.org/10.1109/ICDM.2008.22),
+the [implicit CPU solver](https://benfred.github.io/implicit/api/models/cpu/als.html)
+and [GroupLens MovieLens 1M](https://grouplens.org/datasets/movielens/1m/).
+
+## Original pilot
 
 A small version of the full design above, on MovieLens 1M with the 4B development model on CPU:
 10 conditions (Reference, one flip per attribute including the placebo, the 3 other demo agents,
@@ -112,6 +217,9 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 | --- | --- |
 | `pilot/config.py` | Every fixed choice: model, attribute sentences, conditions, grid, seeds |
 | `pilot/data.py` | Data prep: popularity percentiles, user quartiles, embeddings, seed users, 20 candidates |
+| `pilot/als.py` | Learns collaborative preferences from positive MovieLens ratings |
+| `pilot/experiment.py` | Freezes candidate files and checks the recommender and ranking |
+| `pilot/compare_candidates.py` | Compares both sets and distances before agent calls |
 | `pilot/personas.py`, `pilot/prompts.py` | Persona builder and the two board prompt wordings |
 | `pilot/schema.py` | The `AgentOutput` contract: JSON schema + Pydantic validator |
 | `pilot/llm.py`, `pilot/agent.py` | The shared model (Outlines-constrained JSON, greedy) and an agent with up to 2 retries |
@@ -124,7 +232,10 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 
 ## Project Status
 
-Pilot done (14 Dec 2026, 160 calls, all valid; see [PILOT.md](PILOT.md)). Headline: only the niche sentence changes the list more than a placebo sentence does (popularity -13.7 percentile points); candidate order is a large source of noise; the model's stated reasons do not track what changed, so explanations are built from counterfactual runs. PILOT.md section 7 lists the design changes this suggests. The full experiment (MovieLens 32M, ALS, the 16-persona factorial on a 9B model) is next.
+The [original pilot](PILOT.md) recorded 160 valid content-based calls on 14 December 2026.
+Its niche sentence reduced popularity by 13.7 percentile points. The ALS candidate
+sets were generated separately on 16 December. The agent effects for those sets
+remain to be measured. The proposed MovieLens 32M study is a separate experiment.
 
 ## Team
 

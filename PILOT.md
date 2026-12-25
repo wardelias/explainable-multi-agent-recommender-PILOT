@@ -1,5 +1,11 @@
 # Pilot: persona agents that differ in one sentence, combined by Borda, explained by counterfactuals
 
+> **Historical analysis.** The [revised H1 table and protocol guide](PILOT_REVIEW.md)
+> supersede the permutation results below. The original rankings are unchanged.
+>
+> This report describes the original content-based experiment. For the later MovieLens 1M
+> ALS extension see the [run guide](README.md#run-als) and [candidate comparison](results/pilot_als/ALS_comparison.md).
+
 *Board-aligned pilot, run on 14 Dec 2026 on a 4-core CPU. Code: `pilot/`. Raw outputs:
 `results/pilot/runs.jsonl`. All tables: `results/pilot/summary.md`. The first, most basic
 pilot (week 1) is kept in the appendix and in `pilot/v1/`.*

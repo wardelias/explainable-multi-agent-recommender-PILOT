@@ -94,3 +94,55 @@ def main() -> None:
     mode.add_argument("--determinism", action="store_true", help="re-run cell A-s0-o0 and compare")
     mode.add_argument("--reference-only", action="store_true", help="only the Reference condition across all cells")
     ap.add_argument("--no-mlflow", action="store_true")
+    args = ap.parse_args()
+
+    directory = C.results_dir(args.recommender, args.protocol)
+    sets = load_sets(args.recommender, create=args.protocol == "original")
+    runs = RunStore(directory / "runs.jsonl", sets, args.protocol)
+    prior = runs.records()
+    if args.determinism:
+        store = RunStore(directory / "determinism.jsonl", sets, args.protocol)
+        completed = store.records()
+        prior += completed
+        todo = list(grid(n_sets=1, n_orders=1, wordings=("A",)))
+    else:
+        store = runs
+        completed = prior
+        conditions = ("reference",) if args.reference_only else tuple(C.CONDITIONS)
+        todo = list(grid(n_sets=len(sets["sets"]), conditions=conditions))
+    if any(r["model_id"] != args.model or r["constrained"] != (not args.free) for r in prior):
+        raise SystemExit(f"Model or decoding differs from existing runs in {directory}")
+    done = {r["run_id"] for r in completed}
+    todo = [t for t in todo if run_id(*t) not in done][: args.limit]
+    print(f"{args.recommender}/{args.protocol}: {len(done)} calls already done, {len(todo)} to run", flush=True)
+    if not todo:
+        return
+
+    from pilot.llm import LocalLLM  # heavy import only when actually running
+
+    write_design(sets, not args.free, args.model, args.protocol)
+    llm = LocalLLM(args.model, constrained=not args.free)
+    logger = None if args.no_mlflow or args.determinism else MLflowLogger(directory / "mlflow")
+    started = time.perf_counter()
+    for i, (condition, set_idx, order_idx, wording) in enumerate(todo, start=1):
+        record = run_one(llm, condition, sets["sets"][set_idx], set_idx, order_idx, wording, args.protocol)
+        record = store.append(record)
+        if logger:
+            logger.log(record)
+        per_call = (time.perf_counter() - started) / i
+        print(
+            f"[{i}/{len(todo)}] {record['run_id']:<26} valid={record['valid']} "
+            f"attempts={record['n_attempts']} {record['seconds_total']:.0f}s "
+            f"key_trait={record['key_trait']} | ETA {per_call * (len(todo) - i) / 60:.0f} min",
+            flush=True,
+        )
+
+    if args.determinism:
+        grid_runs = {r["run_id"]: r for r in runs.records()}
+        same = [r["ranking"] == grid_runs[r["run_id"]]["ranking"] for r in store.records()
+                if r["run_id"] in grid_runs]
+        print(f"determinism: {sum(same)}/{len(same)} re-runs gave the identical top-10")
+
+
+if __name__ == "__main__":
+    main()
