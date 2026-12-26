@@ -52,11 +52,13 @@ def candidate_lines(candidates: list[dict]) -> list[str]:
 
 
 def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[dict], wording: str,
-                prompt_version: str = "v1_example") -> str:
+                prompt_version: str = "v1_example", liked_genres: list[str] | None = None) -> str:
     n = len(candidates)
     if wording == "A":  # board "Prompt 2"
         parts = ["I've recently watched these movies:"]
         parts += [f"{i}. {h['title']}" for i, h in enumerate(history, start=1)]
+        if liked_genres:  # main experiment only; part of the shared history, not the persona
+            parts += ["", f"My favourite genres: {', '.join(liked_genres)}."]
         if taste is not None:
             parts += ["", "My taste:"] + [f"- {s}" for s in taste]
         parts += ["", f"Here are {n} candidate movies I could watch next:"]
@@ -70,6 +72,8 @@ def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[d
     elif wording == "B":  # board "Prompt 1"
         parts = ["I've watched the following movies in the past in order:"]
         parts += [f"H{i}. {h['title']}" for i, h in enumerate(history, start=1)]
+        if liked_genres:
+            parts += ["", f"My favourite genres are {', '.join(liked_genres)}."]
         if taste is not None:
             parts += ["", "My taste: " + " ".join(taste)]
         parts += ["", f"Now there are {n} candidate movies that I can watch next:"]
@@ -86,8 +90,10 @@ def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[d
     return "\n".join(parts)
 
 
-def build_messages(history, taste, candidates, wording, prompt_version="v1_example") -> list[dict]:
+def build_messages(history, taste, candidates, wording, prompt_version="v1_example",
+                   liked_genres=None) -> list[dict]:
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user_prompt(history, taste, candidates, wording, prompt_version)},
+        {"role": "user",
+         "content": user_prompt(history, taste, candidates, wording, prompt_version, liked_genres)},
     ]

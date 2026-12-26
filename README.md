@@ -1,14 +1,34 @@
 # Explainable Multi-Agent Recommender
 
-**[Read the corrected pilot analysis and V1–V4 run guide](PILOT_REVIEW.md)**
-
-The original run logs and historical summaries are preserved. The guide reports the
-matched permutation tests and the position check. Only the original content grid has
-real model responses. The default protocol reproduces that grid.
-
 A research project on explainable multi-agent recommendation: several LLM agents that differ
 only in a short persona re-rank the same movie candidates, a transparent rule in code combines
 their lists, and every explanation is backed by counterfactual runs.
+
+![The pilot's web page: four agents and their joint top 10](docs/screenshot.png)
+
+## See the pilot
+
+Download the project and double-click [docs/index.html](docs/index.html). The page needs no
+installation, no server and no model. Pick a user, switch agents off, change one sentence of
+a taste, and see which films move, why, and how that compares with simply asking again.
+
+`python -m pilot.app` opens the same page in Gradio, with a second tab for the raw tables.
+To give it a public link, the repository owner can turn on GitHub Pages: Settings, Pages,
+deploy from branch `main`, folder `/docs`.
+
+After new model answers arrive, `python -m pilot.frontend` rebuilds the page. It shows only
+saved answers: switching an agent off counts the votes again, and changing a sentence loads the
+answer the model gave to that persona. `tests/test_frontend.py` checks its results against
+the Python modules for every saved repeat.
+
+## Pilot results
+
+**[Read the corrected pilot analysis and V1–V4 run guide](PILOT_REVIEW.md)**
+
+The original run logs and historical summaries are preserved. The guide reports the
+matched permutation tests and the position check. The content and ALS grids each have 160
+real model responses. The two balanced grids have not been run. The default protocol
+reproduces the content grid.
 
 **MovieLens 1M pilot** · [Compare the two candidate lists](results/pilot_als/ALS_comparison.md) ·
 [Run ALS](#run-als) · [Original content experiment](PILOT.md)
@@ -197,7 +217,41 @@ and [GroupLens MovieLens 1M](https://grouplens.org/datasets/movielens/1m/).
 ## MovieLens 32M data preparation
 
 `python -m pilot.data32m` downloads ml-32m, trains ALS and writes 10 experiment lists and one
-dry-run list to `results/data_ml32m/`. The lists are not connected to the agent runner yet.
+dry-run list to `results/data_ml32m/`, with each user's genre counts. The saved lists are
+committed, so the step below does not need the download.
+
+### Run the agents on the 32M lists
+
+The easiest way is the notebook: [open it in Colab](https://colab.research.google.com/github/wardelias/explainable-multi-agent-recommender-PILOT/blob/main/notebooks/run_32m.ipynb)
+and choose **Runtime > Run all**. It runs the trial, or the full experiment with the answers
+kept in Google Drive. The same steps by hand, on a machine with a GPU:
+
+```bash
+pip install -r requirements.txt
+python -m pilot.run32m --dry-run                  # separate trial user: 108 calls
+python -m pilot.run32m --dry-run --determinism    # repeat 18 of them and compare
+python -m pilot.analysis32m --dry-run             # describe the trial user
+python -m pilot.run32m                            # ten users: 1,080 calls
+python -m pilot.analysis32m                       # test the hypotheses over the ten users
+```
+
+The grid follows the work plan: 16 personas (4 attributes x 2 levels) and 2 controls, 10 users,
+3 candidate orders, 2 wordings. Answers are written to `results/main_ml32m/` as they arrive, and
+the same command resumes after a stop. A Colab disconnect deletes local files, so mount Google
+Drive and add `--out /content/drive/MyDrive/main32m` for long runs.
+
+Compared with the 1M pilot, the shared part of the prompt adds the user's top 3 genres among
+films rated 4 or higher (IMAX left out), the format line has no example IDs, and titles such as
+`Hunt, The (Jagten)` read `The Hunt (Jagten)`. These runs are saved as JSON lines only (no MLflow).
+
+[The analysis](pilot/analysis32m.py) was written before any 32M answer existed, so its tests
+were not chosen after seeing results. The user is the unit: each effect is averaged inside a
+user first, then tested over the ten users with an exact sign-flip test and Holm correction.
+
+**Data licence.** The candidate lists are derived from MovieLens 32M and shared under that
+dataset's conditions: research use, no commercial use without permission, and no suggestion
+that GroupLens endorses this project. Publications cite F. M. Harper and J. A. Konstan (2015),
+[doi:10.1145/2827872](https://doi.org/10.1145/2827872). The dataset's README has the full terms.
 
 ## Original pilot
 
@@ -234,13 +288,19 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 | `pilot/decision.py`, `pilot/explain.py` | Borda, Shapley over agents and over persona sentences, template explanation |
 | `pilot/analysis.py` | Manipulation checks, noise floor, H1-H5, counterfactual table, faithfulness checks |
 | `pilot/demo_graph.py`, `pilot/app.py` | LangGraph demo pipeline and Gradio UI |
+| `pilot/frontend.py`, `pilot/frontend.html` | Builds the web page `docs/index.html` from the saved answers |
+| `pilot/data32m.py`, `pilot/run32m.py`, `pilot/analysis32m.py` | MovieLens 32M: candidate lists, agent runs, analysis |
+| `notebooks/run_32m.ipynb` | The 32M runs in Colab with one click |
 | `pilot/v1/` | The first, most basic pilot (mainstream vs niche, 3 orders), kept for reference |
 
 ## Project Status
 
 The [original pilot](PILOT.md) recorded 160 valid content-based calls on 14 December 2026.
 Its niche sentence reduced popularity by 13.7 percentile points. The ALS candidate
-sets were generated separately on 16 December, and their 160 agent calls ran on 26 December. The proposed MovieLens 32M study is a separate experiment.
+sets were generated separately on 16 December, and their 160 agent calls ran on 26 December.
+
+The MovieLens 32M experiment is ready to run: the candidate lists, the runner and the analysis
+are in place. No model has answered on those lists yet. The next step is the trial run.
 
 ## Team
 

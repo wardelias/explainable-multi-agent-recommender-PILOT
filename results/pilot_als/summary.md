@@ -5,7 +5,7 @@ The original protocol is selected. Candidates and Borda tie-breaking use ALS. Th
 ## 0. Run health
 
 * 160 model calls, 160 valid answers (0 needed a retry), constrained decoding: [True].
-* Latency per call on CPU: mean 18 s, median 16 s.
+* Latency per call: mean 18 s, median 16 s (hardware not recorded in this log).
 * Run cells (candidate set x order x wording): 16, of which 16 have all 10 conditions.
 
 ## 1. Manipulation checks (does each sentence move its own metric?)

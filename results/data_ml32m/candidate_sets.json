@@ -1,0 +1,3923 @@
+{
+ "recommender": "als",
+ "dataset": "ml-32m",
+ "als": {
+  "solver": "implicit.cpu.als.AlternatingLeastSquares",
+  "version": "0.7.3",
+  "factors": 64,
+  "iterations": 15,
+  "regularization": 0.1,
+  "random_state": 42,
+  "alpha": 1.0,
+  "num_threads": 1,
+  "use_cg": true,
+  "positive_rating_min": 4,
+  "confidence": 10.0,
+  "positive_pairs": 15799204,
+  "users_with_likes": 200724,
+  "movies_with_likes": 16032
+ },
+ "sampling": {
+  "seed": 7,
+  "min_ratings": 50,
+  "top_k_per_pool": 150,
+  "popular_pct_min": 90.0,
+  "tail_pct_max": 50.0
+ },
+ "n_films": 16034,
+ "n_users": 200947,
+ "n_ratings": 31498689,
+ "calibration": {
+  "mean_pop_pct_by_quartile": {
+   "Q1": 87.27,
+   "Q2": 93.36,
+   "Q3": 95.82,
+   "Q4": 98.17
+  },
+  "gap_Q4_minus_Q1": 10.9
+ },
+ "sets": [
+  {
+   "user_id": 57653,
+   "history": [
+    {
+     "movie_id": 54272,
+     "title": "The Simpsons Movie (2007)",
+     "genres": [
+      "Animation",
+      "Comedy"
+     ],
+     "n_ratings": 12517,
+     "pop_pct": 96.32
+    },
+    {
+     "movie_id": 5574,
+     "title": "The Transporter (2002)",
+     "genres": [
+      "Action",
+      "Crime"
+     ],
+     "n_ratings": 7768,
+     "pop_pct": 93.74
+    },
+    {
+     "movie_id": 32460,
+     "title": "Knockin' on Heaven's Door (1997)",
+     "genres": [
+      "Action",
+      "Comedy",
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 1002,
+     "pop_pct": 72.62
+    },
+    {
+     "movie_id": 92192,
+     "title": "Apollo 18 (2011)",
+     "genres": [
+      "Horror",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 522,
+     "pop_pct": 61.91
+    },
+    {
+     "movie_id": 177593,
+     "title": "Three Billboards Outside Ebbing, Missouri (2017)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 7586,
+     "pop_pct": 93.6
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 74458,
+     "title": "Shutter Island (2010)",
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 29096,
+     "pop_pct": 99.06,
+     "group": "popular",
+     "content_score": 0.4476,
+     "als_score": 0.789145290851593
+    },
+    {
+     "movie_id": 924,
+     "title": "2001: A Space Odyssey (1968)",
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "n_ratings": 35934,
+     "pop_pct": 99.38,
+     "group": "popular",
+     "content_score": 0.4733,
+     "als_score": 0.7357926964759827
+    },
+    {
+     "movie_id": 858,
+     "title": "The Godfather (1972)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 66440,
+     "pop_pct": 99.88,
+     "group": "popular",
+     "content_score": 0.4632,
+     "als_score": 0.6890656352043152
+    },
+    {
+     "movie_id": 97752,
+     "title": "Cloud Atlas (2012)",
+     "genres": [
+      "Drama",
+      "Sci-Fi",
+      "IMAX"
+     ],
+     "n_ratings": 8065,
+     "pop_pct": 93.93,
+     "group": "popular",
+     "content_score": 0.4286,
+     "als_score": 0.6187605261802673
+    },
+    {
+     "movie_id": 73017,
+     "title": "Sherlock Holmes (2009)",
+     "genres": [
+      "Action",
+      "Crime",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 20352,
+     "pop_pct": 98.24,
+     "group": "popular",
+     "content_score": 0.555,
+     "als_score": 0.588494598865509
+    },
+    {
+     "movie_id": 904,
+     "title": "Rear Window (1954)",
+     "genres": [
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 24883,
+     "pop_pct": 98.72,
+     "group": "popular",
+     "content_score": 0.387,
+     "als_score": 0.5371434092521667
+    },
+    {
+     "movie_id": 84152,
+     "title": "Limitless (2011)",
+     "genres": [
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 15946,
+     "pop_pct": 97.46,
+     "group": "popular",
+     "content_score": 0.5337,
+     "als_score": 0.502903938293457
+    },
+    {
+     "movie_id": 56587,
+     "title": "The Bucket List (2007)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 5668,
+     "pop_pct": 91.67,
+     "group": "popular",
+     "content_score": 0.5739,
+     "als_score": 0.49422964453697205
+    },
+    {
+     "movie_id": 96829,
+     "title": "Hunt, The (Jagten) (2012)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 5009,
+     "pop_pct": 90.73,
+     "group": "popular",
+     "content_score": 0.4304,
+     "als_score": 0.4759821891784668
+    },
+    {
+     "movie_id": 1080,
+     "title": "Monty Python's Life of Brian (1979)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 27292,
+     "pop_pct": 98.95,
+     "group": "popular",
+     "content_score": 0.2543,
+     "als_score": 0.44451504945755005
+    },
+    {
+     "movie_id": 138835,
+     "title": "Return to Treasure Island (1988)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Comedy"
+     ],
+     "n_ratings": 181,
+     "pop_pct": 39.54,
+     "group": "long_tail",
+     "content_score": 0.4194,
+     "als_score": 0.21371608972549438
+    },
+    {
+     "movie_id": 79333,
+     "title": "Watch Out for the Automobile (Beregis avtomobilya) (1966)",
+     "genres": [
+      "Comedy",
+      "Crime",
+      "Romance"
+     ],
+     "n_ratings": 126,
+     "pop_pct": 30.52,
+     "group": "long_tail",
+     "content_score": 0.4871,
+     "als_score": 0.15142707526683807
+    },
+    {
+     "movie_id": 58554,
+     "title": "Class, The (Klass) (2007)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 224,
+     "pop_pct": 44.71,
+     "group": "long_tail",
+     "content_score": 0.4782,
+     "als_score": 0.12053819745779037
+    },
+    {
+     "movie_id": 141830,
+     "title": "Unbelievable Adventures of Italians in Russia (1974)",
+     "genres": [
+      "Adventure",
+      "Comedy"
+     ],
+     "n_ratings": 114,
+     "pop_pct": 27.69,
+     "group": "long_tail",
+     "content_score": 0.4074,
+     "als_score": 0.11689196527004242
+    },
+    {
+     "movie_id": 141810,
+     "title": "Autumn Marathon (1979)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 76,
+     "pop_pct": 15.67,
+     "group": "long_tail",
+     "content_score": 0.4303,
+     "als_score": 0.09435538947582245
+    },
+    {
+     "movie_id": 141836,
+     "title": "It Can't Be! (1975)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 62,
+     "pop_pct": 8.63,
+     "group": "long_tail",
+     "content_score": 0.4745,
+     "als_score": 0.08352471143007278
+    },
+    {
+     "movie_id": 94939,
+     "title": "Sound of Noise (2010)",
+     "genres": [
+      "Comedy",
+      "Crime",
+      "Musical"
+     ],
+     "n_ratings": 164,
+     "pop_pct": 37.3,
+     "group": "long_tail",
+     "content_score": 0.5743,
+     "als_score": 0.08050719648599625
+    },
+    {
+     "movie_id": 123589,
+     "title": "The Major (2013)",
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 70,
+     "pop_pct": 12.96,
+     "group": "long_tail",
+     "content_score": 0.6138,
+     "als_score": 0.07048429548740387
+    },
+    {
+     "movie_id": 173817,
+     "title": "\u041e\u043d \u0432\u0430\u043c \u043d\u0435 \u0414\u0438\u043c\u043e\u043d (2017)",
+     "genres": [
+      "Documentary",
+      "Mystery"
+     ],
+     "n_ratings": 58,
+     "pop_pct": 6.13,
+     "group": "long_tail",
+     "content_score": 0.2811,
+     "als_score": 0.06875229626893997
+    },
+    {
+     "movie_id": 113250,
+     "title": "In Order of Disappearance (Kraftidioten) (2014)",
+     "genres": [
+      "Action",
+      "Comedy",
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 253,
+     "pop_pct": 47.7,
+     "group": "long_tail",
+     "content_score": 0.5217,
+     "als_score": 0.06389770656824112
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 93.0,
+   "liked_genres": {
+    "Drama": 52,
+    "Comedy": 39,
+    "Thriller": 35,
+    "Action": 30,
+    "Crime": 29,
+    "Sci-Fi": 27,
+    "Adventure": 26,
+    "Animation": 17,
+    "Fantasy": 17,
+    "Children": 12,
+    "Romance": 10,
+    "IMAX": 9,
+    "Mystery": 9,
+    "Horror": 6,
+    "War": 5,
+    "Western": 4,
+    "Film-Noir": 1
+   }
+  },
+  {
+   "user_id": 57554,
+   "history": [
+    {
+     "movie_id": 103341,
+     "title": "The World's End (2013)",
+     "genres": [
+      "Action",
+      "Comedy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 5491,
+     "pop_pct": 91.42
+    },
+    {
+     "movie_id": 84152,
+     "title": "Limitless (2011)",
+     "genres": [
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 15946,
+     "pop_pct": 97.46
+    },
+    {
+     "movie_id": 1270,
+     "title": "Back to the Future (1985)",
+     "genres": [
+      "Adventure",
+      "Comedy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 61879,
+     "pop_pct": 99.86
+    },
+    {
+     "movie_id": 3687,
+     "title": "Light Years (Gandahar) (1988)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Fantasy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 116,
+     "pop_pct": 28.19
+    },
+    {
+     "movie_id": 99917,
+     "title": "Upstream Color (2013)",
+     "genres": [
+      "Romance",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 1151,
+     "pop_pct": 74.58
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 8950,
+     "title": "The Machinist (2004)",
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 12200,
+     "pop_pct": 96.2,
+     "group": "popular",
+     "content_score": 0.4922,
+     "als_score": 0.8948354721069336
+    },
+    {
+     "movie_id": 64614,
+     "title": "Gran Torino (2008)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 18810,
+     "pop_pct": 98.0,
+     "group": "popular",
+     "content_score": 0.4663,
+     "als_score": 0.8547069430351257
+    },
+    {
+     "movie_id": 122886,
+     "title": "Star Wars: Episode VII - The Force Awakens (2015)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy",
+      "Sci-Fi",
+      "IMAX"
+     ],
+     "n_ratings": 18727,
+     "pop_pct": 97.98,
+     "group": "popular",
+     "content_score": 0.6016,
+     "als_score": 0.7727219462394714
+    },
+    {
+     "movie_id": 27660,
+     "title": "The Animatrix (2003)",
+     "genres": [
+      "Action",
+      "Animation",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "n_ratings": 5265,
+     "pop_pct": 91.1,
+     "group": "popular",
+     "content_score": 0.554,
+     "als_score": 0.678338885307312
+    },
+    {
+     "movie_id": 93840,
+     "title": "The Cabin in the Woods (2012)",
+     "genres": [
+      "Comedy",
+      "Horror",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 10172,
+     "pop_pct": 95.29,
+     "group": "popular",
+     "content_score": 0.6384,
+     "als_score": 0.6680728197097778
+    },
+    {
+     "movie_id": 88744,
+     "title": "Rise of the Planet of the Apes (2011)",
+     "genres": [
+      "Action",
+      "Drama",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 11128,
+     "pop_pct": 95.72,
+     "group": "popular",
+     "content_score": 0.5749,
+     "als_score": 0.6088728308677673
+    },
+    {
+     "movie_id": 92259,
+     "title": "Intouchables (2011)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 18416,
+     "pop_pct": 97.93,
+     "group": "popular",
+     "content_score": 0.5825,
+     "als_score": 0.5692611336708069
+    },
+    {
+     "movie_id": 27831,
+     "title": "Layer Cake (2004)",
+     "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 5254,
+     "pop_pct": 91.09,
+     "group": "popular",
+     "content_score": 0.4476,
+     "als_score": 0.5417196154594421
+    },
+    {
+     "movie_id": 112290,
+     "title": "Boyhood (2014)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 5513,
+     "pop_pct": 91.45,
+     "group": "popular",
+     "content_score": 0.5275,
+     "als_score": 0.5126731395721436
+    },
+    {
+     "movie_id": 2291,
+     "title": "Edward Scissorhands (1990)",
+     "genres": [
+      "Drama",
+      "Fantasy",
+      "Romance"
+     ],
+     "n_ratings": 28689,
+     "pop_pct": 99.05,
+     "group": "popular",
+     "content_score": 0.5521,
+     "als_score": 0.48275017738342285
+    },
+    {
+     "movie_id": 77854,
+     "title": "The Work of Director Michel Gondry (2003)",
+     "genres": [
+      "Comedy",
+      "Documentary"
+     ],
+     "n_ratings": 244,
+     "pop_pct": 46.86,
+     "group": "long_tail",
+     "content_score": 0.3943,
+     "als_score": 0.153555765748024
+    },
+    {
+     "movie_id": 7915,
+     "title": "Samurai Fiction (SF: Episode One) (1998)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Comedy"
+     ],
+     "n_ratings": 226,
+     "pop_pct": 44.91,
+     "group": "long_tail",
+     "content_score": 0.506,
+     "als_score": 0.0873008444905281
+    },
+    {
+     "movie_id": 140265,
+     "title": "George Carlin: Jammin' in New York (1992)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 247,
+     "pop_pct": 47.2,
+     "group": "long_tail",
+     "content_score": 0.4226,
+     "als_score": 0.07787661254405975
+    },
+    {
+     "movie_id": 109968,
+     "title": "Why Don't You Play In Hell? (Jigoku de naze warui) (2013)",
+     "genres": [
+      "Action",
+      "Drama"
+     ],
+     "n_ratings": 167,
+     "pop_pct": 37.73,
+     "group": "long_tail",
+     "content_score": 0.3453,
+     "als_score": 0.07026665657758713
+    },
+    {
+     "movie_id": 27369,
+     "title": "Daria: Is It Fall Yet? (2000)",
+     "genres": [
+      "Animation",
+      "Comedy"
+     ],
+     "n_ratings": 242,
+     "pop_pct": 46.62,
+     "group": "long_tail",
+     "content_score": 0.5035,
+     "als_score": 0.06478596478700638
+    },
+    {
+     "movie_id": 136445,
+     "title": "George Carlin: Back in Town (1996)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 191,
+     "pop_pct": 40.77,
+     "group": "long_tail",
+     "content_score": 0.4151,
+     "als_score": 0.05715904012322426
+    },
+    {
+     "movie_id": 57772,
+     "title": "World on a Wire (Welt am Draht) (1973)",
+     "genres": [
+      "Crime",
+      "Sci-Fi"
+     ],
+     "n_ratings": 197,
+     "pop_pct": 41.59,
+     "group": "long_tail",
+     "content_score": 0.4693,
+     "als_score": 0.055030569434165955
+    },
+    {
+     "movie_id": 94024,
+     "title": "Louis Theroux: The Most Hated Family in America in Crisis (2011)",
+     "genres": [
+      "Documentary"
+     ],
+     "n_ratings": 123,
+     "pop_pct": 29.86,
+     "group": "long_tail",
+     "content_score": 0.3264,
+     "als_score": 0.05131617188453674
+    },
+    {
+     "movie_id": 120853,
+     "title": "Fresh Guacamole (2012)",
+     "genres": [
+      "Animation"
+     ],
+     "n_ratings": 114,
+     "pop_pct": 27.69,
+     "group": "long_tail",
+     "content_score": 0.2965,
+     "als_score": 0.047766778618097305
+    },
+    {
+     "movie_id": 83293,
+     "title": "Waste Land (2010)",
+     "genres": [
+      "Documentary"
+     ],
+     "n_ratings": 161,
+     "pop_pct": 36.84,
+     "group": "long_tail",
+     "content_score": 0.3791,
+     "als_score": 0.04559903219342232
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 94.24,
+   "liked_genres": {
+    "Drama": 82,
+    "Action": 60,
+    "Comedy": 53,
+    "Thriller": 50,
+    "Sci-Fi": 48,
+    "Adventure": 44,
+    "Crime": 35,
+    "Animation": 32,
+    "Fantasy": 28,
+    "Romance": 23,
+    "Mystery": 21,
+    "IMAX": 13,
+    "Children": 10,
+    "Musical": 6,
+    "War": 6,
+    "Documentary": 5,
+    "Western": 4,
+    "Horror": 3,
+    "Film-Noir": 1
+   }
+  },
+  {
+   "user_id": 91200,
+   "history": [
+    {
+     "movie_id": 49312,
+     "title": "Snow Cake (2006)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 256,
+     "pop_pct": 48.0
+    },
+    {
+     "movie_id": 5508,
+     "title": "24 Hour Party People (2002)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Musical"
+     ],
+     "n_ratings": 1754,
+     "pop_pct": 80.34
+    },
+    {
+     "movie_id": 27727,
+     "title": "Head-On (Gegen die Wand) (2004)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 1010,
+     "pop_pct": 72.74
+    },
+    {
+     "movie_id": 8873,
+     "title": "Motorcycle Diaries, The (Diarios de motocicleta) (2004)",
+     "genres": [
+      "Adventure",
+      "Drama"
+     ],
+     "n_ratings": 5413,
+     "pop_pct": 91.3
+    },
+    {
+     "movie_id": 1298,
+     "title": "Pink Floyd: The Wall (1982)",
+     "genres": [
+      "Drama",
+      "Musical"
+     ],
+     "n_ratings": 7199,
+     "pop_pct": 93.24
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 8950,
+     "title": "The Machinist (2004)",
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 12200,
+     "pop_pct": 96.2,
+     "group": "popular",
+     "content_score": 0.482,
+     "als_score": 0.8129560351371765
+    },
+    {
+     "movie_id": 3147,
+     "title": "The Green Mile (1999)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 38965,
+     "pop_pct": 99.51,
+     "group": "popular",
+     "content_score": 0.413,
+     "als_score": 0.5887426733970642
+    },
+    {
+     "movie_id": 57669,
+     "title": "In Bruges (2008)",
+     "genres": [
+      "Comedy",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 15472,
+     "pop_pct": 97.33,
+     "group": "popular",
+     "content_score": 0.5078,
+     "als_score": 0.5302352905273438
+    },
+    {
+     "movie_id": 55765,
+     "title": "American Gangster (2007)",
+     "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 9697,
+     "pop_pct": 95.02,
+     "group": "popular",
+     "content_score": 0.4854,
+     "als_score": 0.5148411393165588
+    },
+    {
+     "movie_id": 6711,
+     "title": "Lost in Translation (2003)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 26273,
+     "pop_pct": 98.85,
+     "group": "popular",
+     "content_score": 0.5758,
+     "als_score": 0.47468048334121704
+    },
+    {
+     "movie_id": 6708,
+     "title": "Matchstick Men (2003)",
+     "genres": [
+      "Comedy",
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 6976,
+     "pop_pct": 93.03,
+     "group": "popular",
+     "content_score": 0.5128,
+     "als_score": 0.4129701554775238
+    },
+    {
+     "movie_id": 3083,
+     "title": "All About My Mother (Todo sobre mi madre) (1999)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 5249,
+     "pop_pct": 91.08,
+     "group": "popular",
+     "content_score": 0.5319,
+     "als_score": 0.3930511772632599
+    },
+    {
+     "movie_id": 7147,
+     "title": "Big Fish (2003)",
+     "genres": [
+      "Drama",
+      "Fantasy",
+      "Romance"
+     ],
+     "n_ratings": 22072,
+     "pop_pct": 98.46,
+     "group": "popular",
+     "content_score": 0.6242,
+     "als_score": 0.36442673206329346
+    },
+    {
+     "movie_id": 55276,
+     "title": "Michael Clayton (2007)",
+     "genres": [
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 5081,
+     "pop_pct": 90.87,
+     "group": "popular",
+     "content_score": 0.3551,
+     "als_score": 0.34562310576438904
+    },
+    {
+     "movie_id": 7160,
+     "title": "Monster (2003)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 5238,
+     "pop_pct": 91.06,
+     "group": "popular",
+     "content_score": 0.5599,
+     "als_score": 0.33354517817497253
+    },
+    {
+     "movie_id": 33451,
+     "title": "Ugly, Dirty and Bad (Brutti sporchi e cattivi) (1976)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 189,
+     "pop_pct": 40.52,
+     "group": "long_tail",
+     "content_score": 0.4451,
+     "als_score": 0.06067904457449913
+    },
+    {
+     "movie_id": 26599,
+     "title": "Law of Desire (Ley del deseo, La) (1987)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 260,
+     "pop_pct": 48.42,
+     "group": "long_tail",
+     "content_score": 0.5471,
+     "als_score": 0.05152376741170883
+    },
+    {
+     "movie_id": 57792,
+     "title": "Caramel (Sukkar banat) (2007)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 186,
+     "pop_pct": 40.19,
+     "group": "long_tail",
+     "content_score": 0.5099,
+     "als_score": 0.04533892124891281
+    },
+    {
+     "movie_id": 5224,
+     "title": "Promises (2001)",
+     "genres": [
+      "Documentary"
+     ],
+     "n_ratings": 145,
+     "pop_pct": 34.14,
+     "group": "long_tail",
+     "content_score": 0.4651,
+     "als_score": 0.04112214595079422
+    },
+    {
+     "movie_id": 69394,
+     "title": "The Stoning of Soraya M. (2008)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 227,
+     "pop_pct": 45.04,
+     "group": "long_tail",
+     "content_score": 0.3491,
+     "als_score": 0.039241038262844086
+    },
+    {
+     "movie_id": 48660,
+     "title": "Elementary Particles, The (Elementarteilchen) (2006)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 111,
+     "pop_pct": 26.99,
+     "group": "long_tail",
+     "content_score": 0.4978,
+     "als_score": 0.0359426811337471
+    },
+    {
+     "movie_id": 31148,
+     "title": "Day of the Wacko (Dzien swira) (2002)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 150,
+     "pop_pct": 35.05,
+     "group": "long_tail",
+     "content_score": 0.5285,
+     "als_score": 0.03572925552725792
+    },
+    {
+     "movie_id": 26663,
+     "title": "Monsieur Hire (1989)",
+     "genres": [
+      "Crime",
+      "Romance",
+      "Thriller"
+     ],
+     "n_ratings": 195,
+     "pop_pct": 41.33,
+     "group": "long_tail",
+     "content_score": 0.4,
+     "als_score": 0.03386576473712921
+    },
+    {
+     "movie_id": 74327,
+     "title": "First Day of the Rest of Your Life, The (Le premier jour du reste de ta vie) (2008)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 108,
+     "pop_pct": 26.27,
+     "group": "long_tail",
+     "content_score": 0.4216,
+     "als_score": 0.03136828914284706
+    },
+    {
+     "movie_id": 55205,
+     "title": "Interview (2007)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 229,
+     "pop_pct": 45.26,
+     "group": "long_tail",
+     "content_score": 0.5797,
+     "als_score": 0.02997663989663124
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 92.28,
+   "liked_genres": {
+    "Drama": 41,
+    "Thriller": 26,
+    "Crime": 21,
+    "Comedy": 18,
+    "Romance": 13,
+    "Action": 10,
+    "Sci-Fi": 8,
+    "Mystery": 6,
+    "Adventure": 3,
+    "War": 3,
+    "Fantasy": 2,
+    "Horror": 2,
+    "IMAX": 2,
+    "Musical": 2,
+    "Documentary": 1
+   }
+  },
+  {
+   "user_id": 63259,
+   "history": [
+    {
+     "movie_id": 187723,
+     "title": "Set It Up (2018)",
+     "genres": [
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 572,
+     "pop_pct": 63.37
+    },
+    {
+     "movie_id": 191351,
+     "title": "To All the Boys I've Loved Before (2018)",
+     "genres": [
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 1007,
+     "pop_pct": 72.69
+    },
+    {
+     "movie_id": 181671,
+     "title": "The Breadwinner (2017)",
+     "genres": [
+      "Animation",
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 322,
+     "pop_pct": 52.72
+    },
+    {
+     "movie_id": 197881,
+     "title": "Brittany Runs a Marathon (2019)",
+     "genres": [
+      "(no genres listed)"
+     ],
+     "n_ratings": 207,
+     "pop_pct": 42.77
+    },
+    {
+     "movie_id": 97913,
+     "title": "Wreck-It Ralph (2012)",
+     "genres": [
+      "Animation",
+      "Comedy"
+     ],
+     "n_ratings": 10694,
+     "pop_pct": 95.5
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 46976,
+     "title": "Stranger than Fiction (2006)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Fantasy",
+      "Romance"
+     ],
+     "n_ratings": 11865,
+     "pop_pct": 96.09,
+     "group": "popular",
+     "content_score": 0.5975,
+     "als_score": 0.8615554571151733
+    },
+    {
+     "movie_id": 2959,
+     "title": "Fight Club (1999)",
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 77332,
+     "pop_pct": 99.96,
+     "group": "popular",
+     "content_score": 0.3582,
+     "als_score": 0.7789884805679321
+    },
+    {
+     "movie_id": 1246,
+     "title": "Dead Poets Society (1989)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 31035,
+     "pop_pct": 99.16,
+     "group": "popular",
+     "content_score": 0.3602,
+     "als_score": 0.7607419490814209
+    },
+    {
+     "movie_id": 55820,
+     "title": "No Country for Old Men (2007)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 27384,
+     "pop_pct": 98.96,
+     "group": "popular",
+     "content_score": 0.4582,
+     "als_score": 0.6927356123924255
+    },
+    {
+     "movie_id": 2502,
+     "title": "Office Space (1999)",
+     "genres": [
+      "Comedy",
+      "Crime"
+     ],
+     "n_ratings": 28330,
+     "pop_pct": 99.04,
+     "group": "popular",
+     "content_score": 0.473,
+     "als_score": 0.6262600421905518
+    },
+    {
+     "movie_id": 2716,
+     "title": "Ghostbusters (a.k.a. Ghost Busters) (1984)",
+     "genres": [
+      "Action",
+      "Comedy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 38267,
+     "pop_pct": 99.46,
+     "group": "popular",
+     "content_score": 0.3538,
+     "als_score": 0.6051915287971497
+    },
+    {
+     "movie_id": 164909,
+     "title": "La La Land (2016)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 7231,
+     "pop_pct": 93.29,
+     "group": "popular",
+     "content_score": 0.5663,
+     "als_score": 0.5774637460708618
+    },
+    {
+     "movie_id": 66934,
+     "title": "Dr. Horrible's Sing-Along Blog (2008)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Musical",
+      "Sci-Fi"
+     ],
+     "n_ratings": 5158,
+     "pop_pct": 90.94,
+     "group": "popular",
+     "content_score": 0.4262,
+     "als_score": 0.5630529522895813
+    },
+    {
+     "movie_id": 2997,
+     "title": "Being John Malkovich (1999)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Fantasy"
+     ],
+     "n_ratings": 36151,
+     "pop_pct": 99.39,
+     "group": "popular",
+     "content_score": 0.4374,
+     "als_score": 0.5112493634223938
+    },
+    {
+     "movie_id": 102125,
+     "title": "Iron Man 3 (2013)",
+     "genres": [
+      "Action",
+      "Sci-Fi",
+      "Thriller",
+      "IMAX"
+     ],
+     "n_ratings": 12709,
+     "pop_pct": 96.4,
+     "group": "popular",
+     "content_score": 0.4194,
+     "als_score": 0.48755908012390137
+    },
+    {
+     "movie_id": 276151,
+     "title": "Marcel the Shell with Shoes On (2022)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Children",
+      "Comedy"
+     ],
+     "n_ratings": 260,
+     "pop_pct": 48.42,
+     "group": "long_tail",
+     "content_score": 0.5568,
+     "als_score": 0.09582109749317169
+    },
+    {
+     "movie_id": 208429,
+     "title": "The Banker (2019)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 197,
+     "pop_pct": 41.59,
+     "group": "long_tail",
+     "content_score": 0.4236,
+     "als_score": 0.07402664422988892
+    },
+    {
+     "movie_id": 261273,
+     "title": "Ron's Gone Wrong (2021)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Comedy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 146,
+     "pop_pct": 34.33,
+     "group": "long_tail",
+     "content_score": 0.5555,
+     "als_score": 0.06281278282403946
+    },
+    {
+     "movie_id": 275079,
+     "title": "Chip 'n Dale: Rescue Rangers (2022)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Children",
+      "Comedy",
+      "Fantasy",
+      "Mystery"
+     ],
+     "n_ratings": 233,
+     "pop_pct": 45.61,
+     "group": "long_tail",
+     "content_score": 0.4746,
+     "als_score": 0.059620652347803116
+    },
+    {
+     "movie_id": 261271,
+     "title": "The Harder They Fall (2021)",
+     "genres": [
+      "Western"
+     ],
+     "n_ratings": 171,
+     "pop_pct": 38.23,
+     "group": "long_tail",
+     "content_score": 0.2423,
+     "als_score": 0.058397818356752396
+    },
+    {
+     "movie_id": 196931,
+     "title": "The Biggest Little Farm (2018)",
+     "genres": [
+      "Documentary"
+     ],
+     "n_ratings": 118,
+     "pop_pct": 28.69,
+     "group": "long_tail",
+     "content_score": 0.2305,
+     "als_score": 0.05463903769850731
+    },
+    {
+     "movie_id": 202711,
+     "title": "Deadwood: The Movie (2019)",
+     "genres": [
+      "Western"
+     ],
+     "n_ratings": 221,
+     "pop_pct": 44.41,
+     "group": "long_tail",
+     "content_score": 0.4726,
+     "als_score": 0.05443020537495613
+    },
+    {
+     "movie_id": 278964,
+     "title": "Do Revenge (2022)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 149,
+     "pop_pct": 34.87,
+     "group": "long_tail",
+     "content_score": 0.567,
+     "als_score": 0.05159996077418327
+    },
+    {
+     "movie_id": 208807,
+     "title": "Queen & Slim (2019)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 201,
+     "pop_pct": 42.03,
+     "group": "long_tail",
+     "content_score": 0.4879,
+     "als_score": 0.048747774213552475
+    },
+    {
+     "movie_id": 210973,
+     "title": "Ip Man 4: The Finale (2019)",
+     "genres": [
+      "Action",
+      "Drama"
+     ],
+     "n_ratings": 190,
+     "pop_pct": 40.62,
+     "group": "long_tail",
+     "content_score": 0.4532,
+     "als_score": 0.04640192911028862
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 94.06,
+   "liked_genres": {
+    "Adventure": 74,
+    "Action": 63,
+    "Comedy": 60,
+    "Drama": 51,
+    "Sci-Fi": 41,
+    "Animation": 30,
+    "Fantasy": 30,
+    "Children": 27,
+    "Romance": 26,
+    "Thriller": 26,
+    "Crime": 25,
+    "IMAX": 18,
+    "Mystery": 10,
+    "Horror": 9,
+    "Musical": 9,
+    "War": 6,
+    "Film-Noir": 1,
+    "Western": 1
+   }
+  },
+  {
+   "user_id": 197338,
+   "history": [
+    {
+     "movie_id": 685,
+     "title": "It's My Party (1996)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 539,
+     "pop_pct": 62.37
+    },
+    {
+     "movie_id": 521,
+     "title": "Romeo Is Bleeding (1993)",
+     "genres": [
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 2212,
+     "pop_pct": 83.15
+    },
+    {
+     "movie_id": 183,
+     "title": "Mute Witness (1994)",
+     "genres": [
+      "Comedy",
+      "Horror",
+      "Thriller"
+     ],
+     "n_ratings": 627,
+     "pop_pct": 65.03
+    },
+    {
+     "movie_id": 496,
+     "title": "What Happened Was... (1994)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Romance",
+      "Thriller"
+     ],
+     "n_ratings": 425,
+     "pop_pct": 58.17
+    },
+    {
+     "movie_id": 260,
+     "title": "Star Wars: Episode IV - A New Hope (1977)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+     ],
+     "n_ratings": 85010,
+     "pop_pct": 99.97
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 593,
+     "title": "The Silence of the Lambs (1991)",
+     "genres": [
+      "Crime",
+      "Horror",
+      "Thriller"
+     ],
+     "n_ratings": 90330,
+     "pop_pct": 99.98,
+     "group": "popular",
+     "content_score": 0.5997,
+     "als_score": 0.9854793548583984
+    },
+    {
+     "movie_id": 551,
+     "title": "The Nightmare Before Christmas (1993)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Fantasy",
+      "Musical"
+     ],
+     "n_ratings": 26081,
+     "pop_pct": 98.81,
+     "group": "popular",
+     "content_score": 0.4338,
+     "als_score": 0.7576198577880859
+    },
+    {
+     "movie_id": 616,
+     "title": "The Aristocats (1970)",
+     "genres": [
+      "Animation",
+      "Children"
+     ],
+     "n_ratings": 9559,
+     "pop_pct": 94.92,
+     "group": "popular",
+     "content_score": 0.2506,
+     "als_score": 0.4868422746658325
+    },
+    {
+     "movie_id": 661,
+     "title": "James and the Giant Peach (1996)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Children",
+      "Fantasy",
+      "Musical"
+     ],
+     "n_ratings": 11317,
+     "pop_pct": 95.79,
+     "group": "popular",
+     "content_score": 0.4027,
+     "als_score": 0.4032306671142578
+    },
+    {
+     "movie_id": 1094,
+     "title": "The Crying Game (1992)",
+     "genres": [
+      "Drama",
+      "Romance",
+      "Thriller"
+     ],
+     "n_ratings": 12703,
+     "pop_pct": 96.39,
+     "group": "popular",
+     "content_score": 0.6251,
+     "als_score": 0.3593233823776245
+    },
+    {
+     "movie_id": 193,
+     "title": "Showgirls (1995)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 8144,
+     "pop_pct": 93.99,
+     "group": "popular",
+     "content_score": 0.572,
+     "als_score": 0.3135930001735687
+    },
+    {
+     "movie_id": 913,
+     "title": "The Maltese Falcon (1941)",
+     "genres": [
+      "Film-Noir",
+      "Mystery"
+     ],
+     "n_ratings": 14190,
+     "pop_pct": 96.95,
+     "group": "popular",
+     "content_score": 0.3168,
+     "als_score": 0.27251136302948
+    },
+    {
+     "movie_id": 1343,
+     "title": "Cape Fear (1991)",
+     "genres": [
+      "Thriller"
+     ],
+     "n_ratings": 10505,
+     "pop_pct": 95.4,
+     "group": "popular",
+     "content_score": 0.527,
+     "als_score": 0.25517329573631287
+    },
+    {
+     "movie_id": 1411,
+     "title": "Hamlet (1996)",
+     "genres": [
+      "Crime",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 6151,
+     "pop_pct": 92.23,
+     "group": "popular",
+     "content_score": 0.6056,
+     "als_score": 0.21948887407779694
+    },
+    {
+     "movie_id": 455,
+     "title": "Free Willy (1993)",
+     "genres": [
+      "Adventure",
+      "Children",
+      "Drama"
+     ],
+     "n_ratings": 9387,
+     "pop_pct": 94.8,
+     "group": "popular",
+     "content_score": 0.4855,
+     "als_score": 0.20299488306045532
+    },
+    {
+     "movie_id": 844,
+     "title": "Story of Xinghua, The (Xinghua san yue tian) (1994)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 167,
+     "pop_pct": 37.73,
+     "group": "long_tail",
+     "content_score": 0.3017,
+     "als_score": 0.08274026960134506
+    },
+    {
+     "movie_id": 1038,
+     "title": "Unhook the Stars (1996)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 240,
+     "pop_pct": 46.36,
+     "group": "long_tail",
+     "content_score": 0.5222,
+     "als_score": 0.05949379503726959
+    },
+    {
+     "movie_id": 690,
+     "title": "Promise, The (Versprechen, Das) (1995)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 84,
+     "pop_pct": 18.96,
+     "group": "long_tail",
+     "content_score": 0.5444,
+     "als_score": 0.05291203781962395
+    },
+    {
+     "movie_id": 84,
+     "title": "Last Summer in the Hamptons (1995)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 158,
+     "pop_pct": 36.4,
+     "group": "long_tail",
+     "content_score": 0.5036,
+     "als_score": 0.049223337322473526
+    },
+    {
+     "movie_id": 1063,
+     "title": "Johns (1996)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 159,
+     "pop_pct": 36.54,
+     "group": "long_tail",
+     "content_score": 0.5697,
+     "als_score": 0.04394560679793358
+    },
+    {
+     "movie_id": 1384,
+     "title": "The Substance of Fire (1996)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 125,
+     "pop_pct": 30.29,
+     "group": "long_tail",
+     "content_score": 0.5596,
+     "als_score": 0.03999440371990204
+    },
+    {
+     "movie_id": 698,
+     "title": "Delta of Venus (1995)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 153,
+     "pop_pct": 35.52,
+     "group": "long_tail",
+     "content_score": 0.5534,
+     "als_score": 0.035539284348487854
+    },
+    {
+     "movie_id": 1369,
+     "title": "I Can't Sleep (J'ai pas sommeil) (1994)",
+     "genres": [
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 106,
+     "pop_pct": 25.75,
+     "group": "long_tail",
+     "content_score": 0.563,
+     "als_score": 0.03287467733025551
+    },
+    {
+     "movie_id": 984,
+     "title": "The Pompatus of Love (1996)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 238,
+     "pop_pct": 46.13,
+     "group": "long_tail",
+     "content_score": 0.5453,
+     "als_score": 0.030902598053216934
+    },
+    {
+     "movie_id": 775,
+     "title": "Spirits of the Dead (1968)",
+     "genres": [
+      "Horror",
+      "Mystery"
+     ],
+     "n_ratings": 174,
+     "pop_pct": 38.61,
+     "group": "long_tail",
+     "content_score": 0.2747,
+     "als_score": 0.028874682262539864
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 91.84,
+   "liked_genres": {
+    "Drama": 65,
+    "Comedy": 37,
+    "Romance": 30,
+    "Thriller": 23,
+    "Crime": 18,
+    "Action": 6,
+    "Mystery": 6,
+    "Adventure": 5,
+    "Children": 4,
+    "Sci-Fi": 3,
+    "Animation": 2,
+    "Fantasy": 2,
+    "IMAX": 2,
+    "War": 2,
+    "Western": 2,
+    "Documentary": 1,
+    "Film-Noir": 1,
+    "Horror": 1,
+    "Musical": 1
+   }
+  },
+  {
+   "user_id": 23684,
+   "history": [
+    {
+     "movie_id": 17,
+     "title": "Sense and Sensibility (1995)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 22251,
+     "pop_pct": 98.48
+    },
+    {
+     "movie_id": 876,
+     "title": "Supercop 2 (Project S) (Chao ji ji hua) (1993)",
+     "genres": [
+      "Action",
+      "Comedy",
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 314,
+     "pop_pct": 52.29
+    },
+    {
+     "movie_id": 152,
+     "title": "The Addiction (1995)",
+     "genres": [
+      "Drama",
+      "Horror"
+     ],
+     "n_ratings": 716,
+     "pop_pct": 67.4
+    },
+    {
+     "movie_id": 233,
+     "title": "Exotica (1994)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 3607,
+     "pop_pct": 88.09
+    },
+    {
+     "movie_id": 154,
+     "title": "Beauty of the Day (Belle de jour) (1967)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 3382,
+     "pop_pct": 87.52
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 272,
+     "title": "The Madness of King George (1994)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 7935,
+     "pop_pct": 93.84,
+     "group": "popular",
+     "content_score": 0.4354,
+     "als_score": 0.6855036020278931
+    },
+    {
+     "movie_id": 342,
+     "title": "Muriel's Wedding (1994)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 11920,
+     "pop_pct": 96.11,
+     "group": "popular",
+     "content_score": 0.4997,
+     "als_score": 0.5543870329856873
+    },
+    {
+     "movie_id": 529,
+     "title": "Searching for Bobby Fischer (1993)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 11176,
+     "pop_pct": 95.74,
+     "group": "popular",
+     "content_score": 0.4114,
+     "als_score": 0.40684884786605835
+    },
+    {
+     "movie_id": 224,
+     "title": "Don Juan DeMarco (1995)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 8731,
+     "pop_pct": 94.41,
+     "group": "popular",
+     "content_score": 0.5584,
+     "als_score": 0.34587472677230835
+    },
+    {
+     "movie_id": 1047,
+     "title": "The Long Kiss Goodnight (1996)",
+     "genres": [
+      "Action",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 9265,
+     "pop_pct": 94.74,
+     "group": "popular",
+     "content_score": 0.4171,
+     "als_score": 0.3454742431640625
+    },
+    {
+     "movie_id": 261,
+     "title": "Little Women (1994)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 10899,
+     "pop_pct": 95.6,
+     "group": "popular",
+     "content_score": 0.5906,
+     "als_score": 0.29528310894966125
+    },
+    {
+     "movie_id": 714,
+     "title": "Dead Man (1995)",
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Western"
+     ],
+     "n_ratings": 4642,
+     "pop_pct": 90.1,
+     "group": "popular",
+     "content_score": 0.6072,
+     "als_score": 0.25621920824050903
+    },
+    {
+     "movie_id": 1233,
+     "title": "Boot, Das (Boat, The) (1981)",
+     "genres": [
+      "Action",
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 15804,
+     "pop_pct": 97.44,
+     "group": "popular",
+     "content_score": 0.3836,
+     "als_score": 0.22536234557628632
+    },
+    {
+     "movie_id": 2318,
+     "title": "Happiness (1998)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 5179,
+     "pop_pct": 90.97,
+     "group": "popular",
+     "content_score": 0.4341,
+     "als_score": 0.20408494770526886
+    },
+    {
+     "movie_id": 56367,
+     "title": "Juno (2007)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 24094,
+     "pop_pct": 98.66,
+     "group": "popular",
+     "content_score": 0.4826,
+     "als_score": 0.1905268281698227
+    },
+    {
+     "movie_id": 850,
+     "title": "Cyclo (Xich lo) (1995)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 273,
+     "pop_pct": 49.35,
+     "group": "long_tail",
+     "content_score": 0.5966,
+     "als_score": 0.05470329150557518
+    },
+    {
+     "movie_id": 997,
+     "title": "Caught (1996)",
+     "genres": [
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 223,
+     "pop_pct": 44.62,
+     "group": "long_tail",
+     "content_score": 0.5718,
+     "als_score": 0.04282861948013306
+    },
+    {
+     "movie_id": 163112,
+     "title": "Winnie the Pooh Goes Visiting (1971)",
+     "genres": [
+      "Animation"
+     ],
+     "n_ratings": 191,
+     "pop_pct": 40.77,
+     "group": "long_tail",
+     "content_score": 0.2182,
+     "als_score": 0.03542669117450714
+    },
+    {
+     "movie_id": 172587,
+     "title": "Vacations in Prostokvashino (1980)",
+     "genres": [
+      "Animation"
+     ],
+     "n_ratings": 166,
+     "pop_pct": 37.56,
+     "group": "long_tail",
+     "content_score": 0.344,
+     "als_score": 0.033461567014455795
+    },
+    {
+     "movie_id": 827,
+     "title": "Convent, The (O Convento) (1995)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 164,
+     "pop_pct": 37.3,
+     "group": "long_tail",
+     "content_score": 0.4949,
+     "als_score": 0.031740952283144
+    },
+    {
+     "movie_id": 389,
+     "title": "Le Colonel Chabert (1994)",
+     "genres": [
+      "Drama",
+      "Romance",
+      "War"
+     ],
+     "n_ratings": 205,
+     "pop_pct": 42.52,
+     "group": "long_tail",
+     "content_score": 0.52,
+     "als_score": 0.03137202188372612
+    },
+    {
+     "movie_id": 118085,
+     "title": "Welcome, or No Trespassing (1964)",
+     "genres": [
+      "Children",
+      "Comedy"
+     ],
+     "n_ratings": 111,
+     "pop_pct": 26.99,
+     "group": "long_tail",
+     "content_score": 0.2503,
+     "als_score": 0.030090227723121643
+    },
+    {
+     "movie_id": 769,
+     "title": "Marlene Dietrich: Shadow and Light (1996)",
+     "genres": [
+      "Documentary"
+     ],
+     "n_ratings": 135,
+     "pop_pct": 32.29,
+     "group": "long_tail",
+     "content_score": 0.4444,
+     "als_score": 0.028373127803206444
+    },
+    {
+     "movie_id": 31950,
+     "title": "Curse of the Demon (Night of the Demon) (1957)",
+     "genres": [
+      "Fantasy",
+      "Horror",
+      "Mystery"
+     ],
+     "n_ratings": 201,
+     "pop_pct": 42.03,
+     "group": "long_tail",
+     "content_score": 0.2826,
+     "als_score": 0.027903754264116287
+    },
+    {
+     "movie_id": 25898,
+     "title": "Day of Wrath (Vredens dag) (1943)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 260,
+     "pop_pct": 48.42,
+     "group": "long_tail",
+     "content_score": 0.4677,
+     "als_score": 0.02701481617987156
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 92.79,
+   "liked_genres": {
+    "Thriller": 24,
+    "Drama": 22,
+    "Comedy": 16,
+    "Crime": 16,
+    "Action": 14,
+    "Adventure": 8,
+    "Horror": 6,
+    "Romance": 6,
+    "Sci-Fi": 6,
+    "Mystery": 5,
+    "Children": 2,
+    "Fantasy": 2,
+    "War": 2,
+    "Animation": 1,
+    "Documentary": 1,
+    "Film-Noir": 1,
+    "IMAX": 1
+   }
+  },
+  {
+   "user_id": 141820,
+   "history": [
+    {
+     "movie_id": 2353,
+     "title": "Enemy of the State (1998)",
+     "genres": [
+      "Action",
+      "Thriller"
+     ],
+     "n_ratings": 18246,
+     "pop_pct": 97.89
+    },
+    {
+     "movie_id": 5152,
+     "title": "We Were Soldiers (2002)",
+     "genres": [
+      "Action",
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 4745,
+     "pop_pct": 90.27
+    },
+    {
+     "movie_id": 6378,
+     "title": "The Italian Job (2003)",
+     "genres": [
+      "Action",
+      "Crime"
+     ],
+     "n_ratings": 17009,
+     "pop_pct": 97.67
+    },
+    {
+     "movie_id": 64650,
+     "title": "Marriage Made in Heaven, A (Rab Ne Bana Di Jodi) (2008)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Musical",
+      "Romance"
+     ],
+     "n_ratings": 152,
+     "pop_pct": 35.37
+    },
+    {
+     "movie_id": 6776,
+     "title": "Lagaan: Once Upon a Time in India (2001)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Musical",
+      "Romance"
+     ],
+     "n_ratings": 949,
+     "pop_pct": 71.85
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 4223,
+     "title": "Enemy at the Gates (2001)",
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 11246,
+     "pop_pct": 95.76,
+     "group": "popular",
+     "content_score": 0.5695,
+     "als_score": 0.70855313539505
+    },
+    {
+     "movie_id": 55765,
+     "title": "American Gangster (2007)",
+     "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 9697,
+     "pop_pct": 95.02,
+     "group": "popular",
+     "content_score": 0.5706,
+     "als_score": 0.6212594509124756
+    },
+    {
+     "movie_id": 33679,
+     "title": "Mr. & Mrs. Smith (2005)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 17358,
+     "pop_pct": 97.74,
+     "group": "popular",
+     "content_score": 0.4495,
+     "als_score": 0.5744742155075073
+    },
+    {
+     "movie_id": 1370,
+     "title": "Die Hard 2 (1990)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Thriller"
+     ],
+     "n_ratings": 19308,
+     "pop_pct": 98.05,
+     "group": "popular",
+     "content_score": 0.4379,
+     "als_score": 0.538508951663971
+    },
+    {
+     "movie_id": 6,
+     "title": "Heat (1995)",
+     "genres": [
+      "Action",
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 29490,
+     "pop_pct": 99.1,
+     "group": "popular",
+     "content_score": 0.4534,
+     "als_score": 0.5300583839416504
+    },
+    {
+     "movie_id": 474,
+     "title": "In the Line of Fire (1993)",
+     "genres": [
+      "Action",
+      "Thriller"
+     ],
+     "n_ratings": 20399,
+     "pop_pct": 98.26,
+     "group": "popular",
+     "content_score": 0.386,
+     "als_score": 0.4836483895778656
+    },
+    {
+     "movie_id": 5400,
+     "title": "The Sum of All Fears (2002)",
+     "genres": [
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 4896,
+     "pop_pct": 90.51,
+     "group": "popular",
+     "content_score": 0.4952,
+     "als_score": 0.44711264967918396
+    },
+    {
+     "movie_id": 1704,
+     "title": "Good Will Hunting (1997)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 50824,
+     "pop_pct": 99.78,
+     "group": "popular",
+     "content_score": 0.5232,
+     "als_score": 0.43859419226646423
+    },
+    {
+     "movie_id": 8957,
+     "title": "Saw (2004)",
+     "genres": [
+      "Horror",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 12829,
+     "pop_pct": 96.43,
+     "group": "popular",
+     "content_score": 0.4459,
+     "als_score": 0.41085103154182434
+    },
+    {
+     "movie_id": 2762,
+     "title": "The Sixth Sense (1999)",
+     "genres": [
+      "Drama",
+      "Horror",
+      "Mystery"
+     ],
+     "n_ratings": 57010,
+     "pop_pct": 99.81,
+     "group": "popular",
+     "content_score": 0.4749,
+     "als_score": 0.3915315270423889
+    },
+    {
+     "movie_id": 6311,
+     "title": "The Other Side of Heaven (2001)",
+     "genres": [
+      "Adventure",
+      "Drama"
+     ],
+     "n_ratings": 142,
+     "pop_pct": 33.57,
+     "group": "long_tail",
+     "content_score": 0.5549,
+     "als_score": 0.033536314964294434
+    },
+    {
+     "movie_id": 179779,
+     "title": "A Taxi Driver (2017)",
+     "genres": [
+      "Action",
+      "Drama"
+     ],
+     "n_ratings": 232,
+     "pop_pct": 45.54,
+     "group": "long_tail",
+     "content_score": 0.4085,
+     "als_score": 0.02943352796137333
+    },
+    {
+     "movie_id": 210235,
+     "title": "Corpus Christi (2019)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 158,
+     "pop_pct": 36.4,
+     "group": "long_tail",
+     "content_score": 0.4902,
+     "als_score": 0.027689805254340172
+    },
+    {
+     "movie_id": 1534,
+     "title": "Le Bonheur (1965)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 188,
+     "pop_pct": 40.42,
+     "group": "long_tail",
+     "content_score": 0.3315,
+     "als_score": 0.026006408035755157
+    },
+    {
+     "movie_id": 96966,
+     "title": "Laurence Anyways (2012)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 273,
+     "pop_pct": 49.35,
+     "group": "long_tail",
+     "content_score": 0.3991,
+     "als_score": 0.024508360773324966
+    },
+    {
+     "movie_id": 60201,
+     "title": "Color of Pomegranates, The (Sayat Nova) (1968)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 235,
+     "pop_pct": 45.76,
+     "group": "long_tail",
+     "content_score": 0.3211,
+     "als_score": 0.02416718192398548
+    },
+    {
+     "movie_id": 1564,
+     "title": "For Roseanna (Roseanna's Grave) (1997)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 277,
+     "pop_pct": 49.63,
+     "group": "long_tail",
+     "content_score": 0.4186,
+     "als_score": 0.022606784477829933
+    },
+    {
+     "movie_id": 34435,
+     "title": "Sholay (1975)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Comedy",
+      "Musical",
+      "Romance",
+      "Thriller"
+     ],
+     "n_ratings": 216,
+     "pop_pct": 43.86,
+     "group": "long_tail",
+     "content_score": 0.4851,
+     "als_score": 0.022033944725990295
+    },
+    {
+     "movie_id": 30747,
+     "title": "Goodbye, Dragon Inn (Bu san) (2003)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 125,
+     "pop_pct": 30.29,
+     "group": "long_tail",
+     "content_score": 0.4896,
+     "als_score": 0.021777503192424774
+    },
+    {
+     "movie_id": 192109,
+     "title": "Minding the Gap (2018)",
+     "genres": [
+      "Documentary"
+     ],
+     "n_ratings": 202,
+     "pop_pct": 42.14,
+     "group": "long_tail",
+     "content_score": 0.3161,
+     "als_score": 0.020805872976779938
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 92.62,
+   "liked_genres": {
+    "Thriller": 37,
+    "Drama": 30,
+    "Action": 28,
+    "Crime": 20,
+    "Mystery": 12,
+    "Adventure": 10,
+    "Romance": 9,
+    "Comedy": 8,
+    "War": 7,
+    "Sci-Fi": 3,
+    "Fantasy": 2,
+    "Musical": 2,
+    "IMAX": 1
+   }
+  },
+  {
+   "user_id": 19362,
+   "history": [
+    {
+     "movie_id": 1032,
+     "title": "Alice in Wonderland (1951)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Children",
+      "Fantasy",
+      "Musical"
+     ],
+     "n_ratings": 9981,
+     "pop_pct": 95.18
+    },
+    {
+     "movie_id": 3996,
+     "title": "Crouching Tiger, Hidden Dragon (Wo hu cang long) (2000)",
+     "genres": [
+      "Action",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 33343,
+     "pop_pct": 99.3
+    },
+    {
+     "movie_id": 26865,
+     "title": "Fist of Legend (Jing wu ying xiong) (1994)",
+     "genres": [
+      "Action",
+      "Drama"
+     ],
+     "n_ratings": 782,
+     "pop_pct": 68.74
+    },
+    {
+     "movie_id": 2398,
+     "title": "Miracle on 34th Street (1947)",
+     "genres": [
+      "Comedy",
+      "Drama"
+     ],
+     "n_ratings": 5321,
+     "pop_pct": 91.18
+    },
+    {
+     "movie_id": 6722,
+     "title": "Once Upon a Time in China II (Wong Fei-hung Ji Yi: Naam yi dong ji keung) (1992)",
+     "genres": [
+      "Action",
+      "Romance"
+     ],
+     "n_ratings": 437,
+     "pop_pct": 58.71
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 1282,
+     "title": "Fantasia (1940)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Fantasy",
+      "Musical"
+     ],
+     "n_ratings": 14154,
+     "pop_pct": 96.94,
+     "group": "popular",
+     "content_score": 0.4595,
+     "als_score": 0.867872953414917
+    },
+    {
+     "movie_id": 480,
+     "title": "Jurassic Park (1993)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 75233,
+     "pop_pct": 99.96,
+     "group": "popular",
+     "content_score": 0.3047,
+     "als_score": 0.6331501603126526
+    },
+    {
+     "movie_id": 2355,
+     "title": "A Bug's Life (1998)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Children",
+      "Comedy"
+     ],
+     "n_ratings": 26736,
+     "pop_pct": 98.88,
+     "group": "popular",
+     "content_score": 0.4592,
+     "als_score": 0.5344195365905762
+    },
+    {
+     "movie_id": 1682,
+     "title": "The Truman Show (1998)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "n_ratings": 44140,
+     "pop_pct": 99.64,
+     "group": "popular",
+     "content_score": 0.3461,
+     "als_score": 0.4633059799671173
+    },
+    {
+     "movie_id": 1013,
+     "title": "The Parent Trap (1961)",
+     "genres": [
+      "Children",
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 4772,
+     "pop_pct": 90.3,
+     "group": "popular",
+     "content_score": 0.4036,
+     "als_score": 0.4251526892185211
+    },
+    {
+     "movie_id": 223,
+     "title": "Clerks (1994)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 27906,
+     "pop_pct": 99.01,
+     "group": "popular",
+     "content_score": 0.3756,
+     "als_score": 0.37201815843582153
+    },
+    {
+     "movie_id": 2640,
+     "title": "Superman (1978)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+     ],
+     "n_ratings": 16890,
+     "pop_pct": 97.66,
+     "group": "popular",
+     "content_score": 0.2632,
+     "als_score": 0.3503406345844269
+    },
+    {
+     "movie_id": 553,
+     "title": "Tombstone (1993)",
+     "genres": [
+      "Action",
+      "Drama",
+      "Western"
+     ],
+     "n_ratings": 16211,
+     "pop_pct": 97.52,
+     "group": "popular",
+     "content_score": 0.4369,
+     "als_score": 0.30150777101516724
+    },
+    {
+     "movie_id": 1674,
+     "title": "Witness (1985)",
+     "genres": [
+      "Drama",
+      "Romance",
+      "Thriller"
+     ],
+     "n_ratings": 12332,
+     "pop_pct": 96.25,
+     "group": "popular",
+     "content_score": 0.3442,
+     "als_score": 0.2916123867034912
+    },
+    {
+     "movie_id": 44191,
+     "title": "V for Vendetta (2006)",
+     "genres": [
+      "Action",
+      "Sci-Fi",
+      "Thriller",
+      "IMAX"
+     ],
+     "n_ratings": 35173,
+     "pop_pct": 99.33,
+     "group": "popular",
+     "content_score": 0.3257,
+     "als_score": 0.2762274146080017
+    },
+    {
+     "movie_id": 8574,
+     "title": "A Claymation Christmas Celebration (1987)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Comedy",
+      "Musical"
+     ],
+     "n_ratings": 210,
+     "pop_pct": 43.15,
+     "group": "long_tail",
+     "content_score": 0.3714,
+     "als_score": 0.06923375278711319
+    },
+    {
+     "movie_id": 139130,
+     "title": "Afro Samurai (2007)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Animation",
+      "Drama",
+      "Fantasy"
+     ],
+     "n_ratings": 223,
+     "pop_pct": 44.62,
+     "group": "long_tail",
+     "content_score": 0.5368,
+     "als_score": 0.051851786673069
+    },
+    {
+     "movie_id": 26736,
+     "title": "Riki-Oh: The Story of Ricky (Lik Wong) (1991)",
+     "genres": [
+      "Action",
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 217,
+     "pop_pct": 43.99,
+     "group": "long_tail",
+     "content_score": 0.4309,
+     "als_score": 0.04913248494267464
+    },
+    {
+     "movie_id": 26183,
+     "title": "Asterix and Cleopatra (Ast\u00e9rix et Cl\u00e9op\u00e2tre) (1968)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Animation",
+      "Children",
+      "Comedy"
+     ],
+     "n_ratings": 270,
+     "pop_pct": 49.13,
+     "group": "long_tail",
+     "content_score": 0.3977,
+     "als_score": 0.04160977154970169
+    },
+    {
+     "movie_id": 8593,
+     "title": "Juice (1992)",
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 229,
+     "pop_pct": 45.26,
+     "group": "long_tail",
+     "content_score": 0.399,
+     "als_score": 0.03824913501739502
+    },
+    {
+     "movie_id": 3775,
+     "title": "Make Mine Music (1946)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Musical"
+     ],
+     "n_ratings": 163,
+     "pop_pct": 37.16,
+     "group": "long_tail",
+     "content_score": 0.3971,
+     "als_score": 0.036007534712553024
+    },
+    {
+     "movie_id": 136477,
+     "title": "One Froggy Evening (1955)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Comedy"
+     ],
+     "n_ratings": 211,
+     "pop_pct": 43.28,
+     "group": "long_tail",
+     "content_score": 0.5307,
+     "als_score": 0.035207927227020264
+    },
+    {
+     "movie_id": 2049,
+     "title": "The Happiest Millionaire (1967)",
+     "genres": [
+      "Comedy",
+      "Musical"
+     ],
+     "n_ratings": 214,
+     "pop_pct": 43.62,
+     "group": "long_tail",
+     "content_score": 0.3321,
+     "als_score": 0.03365671634674072
+    },
+    {
+     "movie_id": 25937,
+     "title": "Easter Parade (1948)",
+     "genres": [
+      "Musical",
+      "Romance"
+     ],
+     "n_ratings": 262,
+     "pop_pct": 48.57,
+     "group": "long_tail",
+     "content_score": 0.3996,
+     "als_score": 0.03087320365011692
+    },
+    {
+     "movie_id": 142452,
+     "title": "Puella Magi Madoka Magica the Movie Part II: Eternal (2012)",
+     "genres": [
+      "Action",
+      "Animation",
+      "Horror",
+      "Mystery"
+     ],
+     "n_ratings": 116,
+     "pop_pct": 28.19,
+     "group": "long_tail",
+     "content_score": 0.4397,
+     "als_score": 0.0298033207654953
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q3",
+   "mainstreaminess": 95.9,
+   "liked_genres": {
+    "Drama": 25,
+    "Children": 24,
+    "Animation": 21,
+    "Adventure": 19,
+    "Musical": 15,
+    "Comedy": 14,
+    "Fantasy": 14,
+    "Action": 13,
+    "Romance": 12,
+    "Crime": 9,
+    "Thriller": 5,
+    "Sci-Fi": 4,
+    "IMAX": 3,
+    "Mystery": 2,
+    "Horror": 1
+   }
+  },
+  {
+   "user_id": 29202,
+   "history": [
+    {
+     "movie_id": 3535,
+     "title": "American Psycho (2000)",
+     "genres": [
+      "Crime",
+      "Horror",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 18868,
+     "pop_pct": 98.0
+    },
+    {
+     "movie_id": 8950,
+     "title": "The Machinist (2004)",
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 12200,
+     "pop_pct": 96.2
+    },
+    {
+     "movie_id": 6800,
+     "title": "Cobra (1986)",
+     "genres": [
+      "Action",
+      "Crime"
+     ],
+     "n_ratings": 1095,
+     "pop_pct": 73.81
+    },
+    {
+     "movie_id": 4620,
+     "title": "Lock Up (1989)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 350,
+     "pop_pct": 54.28
+    },
+    {
+     "movie_id": 4673,
+     "title": "Tango & Cash (1989)",
+     "genres": [
+      "Action",
+      "Comedy",
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 2573,
+     "pop_pct": 84.68
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 4720,
+     "title": "The Others (2001)",
+     "genres": [
+      "Drama",
+      "Horror",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 16578,
+     "pop_pct": 97.59,
+     "group": "popular",
+     "content_score": 0.5823,
+     "als_score": 0.8284392952919006
+    },
+    {
+     "movie_id": 1213,
+     "title": "Goodfellas (1990)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 42003,
+     "pop_pct": 99.6,
+     "group": "popular",
+     "content_score": 0.5703,
+     "als_score": 0.760878324508667
+    },
+    {
+     "movie_id": 2710,
+     "title": "The Blair Witch Project (1999)",
+     "genres": [
+      "Drama",
+      "Horror",
+      "Thriller"
+     ],
+     "n_ratings": 22780,
+     "pop_pct": 98.53,
+     "group": "popular",
+     "content_score": 0.4856,
+     "als_score": 0.7030044794082642
+    },
+    {
+     "movie_id": 1193,
+     "title": "One Flew Over the Cuckoo's Nest (1975)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 44592,
+     "pop_pct": 99.65,
+     "group": "popular",
+     "content_score": 0.3365,
+     "als_score": 0.6534432172775269
+    },
+    {
+     "movie_id": 555,
+     "title": "True Romance (1993)",
+     "genres": [
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 17743,
+     "pop_pct": 97.82,
+     "group": "popular",
+     "content_score": 0.6185,
+     "als_score": 0.6424400806427002
+    },
+    {
+     "movie_id": 1347,
+     "title": "A Nightmare on Elm Street (1984)",
+     "genres": [
+      "Horror",
+      "Thriller"
+     ],
+     "n_ratings": 9714,
+     "pop_pct": 95.04,
+     "group": "popular",
+     "content_score": 0.5133,
+     "als_score": 0.6101722121238708
+    },
+    {
+     "movie_id": 2490,
+     "title": "Payback (1999)",
+     "genres": [
+      "Action",
+      "Thriller"
+     ],
+     "n_ratings": 9557,
+     "pop_pct": 94.91,
+     "group": "popular",
+     "content_score": 0.5213,
+     "als_score": 0.5820204019546509
+    },
+    {
+     "movie_id": 4011,
+     "title": "Snatch (2000)",
+     "genres": [
+      "Comedy",
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 32509,
+     "pop_pct": 99.24,
+     "group": "popular",
+     "content_score": 0.6507,
+     "als_score": 0.5519547462463379
+    },
+    {
+     "movie_id": 2529,
+     "title": "Planet of the Apes (1968)",
+     "genres": [
+      "Action",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "n_ratings": 15599,
+     "pop_pct": 97.37,
+     "group": "popular",
+     "content_score": 0.3424,
+     "als_score": 0.5128543376922607
+    },
+    {
+     "movie_id": 2717,
+     "title": "Ghostbusters II (1989)",
+     "genres": [
+      "Comedy",
+      "Fantasy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 10171,
+     "pop_pct": 95.28,
+     "group": "popular",
+     "content_score": 0.5896,
+     "als_score": 0.4846196174621582
+    },
+    {
+     "movie_id": 103299,
+     "title": "American Mary (2012)",
+     "genres": [
+      "Horror",
+      "Thriller"
+     ],
+     "n_ratings": 258,
+     "pop_pct": 48.22,
+     "group": "long_tail",
+     "content_score": 0.4823,
+     "als_score": 0.04660778492689133
+    },
+    {
+     "movie_id": 97988,
+     "title": "The Bay (2012)",
+     "genres": [
+      "Horror",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 261,
+     "pop_pct": 48.52,
+     "group": "long_tail",
+     "content_score": 0.5054,
+     "als_score": 0.04490669444203377
+    },
+    {
+     "movie_id": 190741,
+     "title": "Summer of 84 (2018)",
+     "genres": [
+      "Drama",
+      "Horror",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 269,
+     "pop_pct": 49.06,
+     "group": "long_tail",
+     "content_score": 0.6419,
+     "als_score": 0.03828687220811844
+    },
+    {
+     "movie_id": 60992,
+     "title": "Moment to Remember, A (Nae meorisokui jiwoogae) (2004)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 151,
+     "pop_pct": 35.21,
+     "group": "long_tail",
+     "content_score": 0.4438,
+     "als_score": 0.036127444356679916
+    },
+    {
+     "movie_id": 8982,
+     "title": "I Am David (2003)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 259,
+     "pop_pct": 48.32,
+     "group": "long_tail",
+     "content_score": 0.3271,
+     "als_score": 0.03470763564109802
+    },
+    {
+     "movie_id": 69394,
+     "title": "The Stoning of Soraya M. (2008)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 227,
+     "pop_pct": 45.04,
+     "group": "long_tail",
+     "content_score": 0.3061,
+     "als_score": 0.03373468667268753
+    },
+    {
+     "movie_id": 120130,
+     "title": "Into the Forest of Fireflies' Light (2011)",
+     "genres": [
+      "Animation",
+      "Drama",
+      "Fantasy"
+     ],
+     "n_ratings": 259,
+     "pop_pct": 48.32,
+     "group": "long_tail",
+     "content_score": 0.3949,
+     "als_score": 0.03144751116633415
+    },
+    {
+     "movie_id": 54908,
+     "title": "Taxi 4 (2007)",
+     "genres": [
+      "Action",
+      "Comedy"
+     ],
+     "n_ratings": 272,
+     "pop_pct": 49.26,
+     "group": "long_tail",
+     "content_score": 0.4556,
+     "als_score": 0.030207697302103043
+    },
+    {
+     "movie_id": 48543,
+     "title": "Antibodies (Antik\u00f6rper) (2005)",
+     "genres": [
+      "Crime",
+      "Drama",
+      "Horror",
+      "Thriller"
+     ],
+     "n_ratings": 138,
+     "pop_pct": 32.95,
+     "group": "long_tail",
+     "content_score": 0.567,
+     "als_score": 0.029187718406319618
+    },
+    {
+     "movie_id": 69574,
+     "title": "Phoebe in Wonderland (2008)",
+     "genres": [
+      "Drama",
+      "Fantasy"
+     ],
+     "n_ratings": 195,
+     "pop_pct": 41.33,
+     "group": "long_tail",
+     "content_score": 0.2774,
+     "als_score": 0.027564015239477158
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 92.74,
+   "liked_genres": {
+    "Thriller": 69,
+    "Action": 64,
+    "Drama": 48,
+    "Crime": 36,
+    "Sci-Fi": 29,
+    "Adventure": 25,
+    "Horror": 22,
+    "Comedy": 20,
+    "Fantasy": 15,
+    "Mystery": 14,
+    "IMAX": 8,
+    "Romance": 6,
+    "Animation": 3,
+    "Musical": 3,
+    "War": 3,
+    "Children": 2,
+    "Film-Noir": 1,
+    "Western": 1
+   }
+  },
+  {
+   "user_id": 23202,
+   "history": [
+    {
+     "movie_id": 168420,
+     "title": "Justice League Dark (2017)",
+     "genres": [
+      "Action",
+      "Animation",
+      "Fantasy",
+      "Horror"
+     ],
+     "n_ratings": 219,
+     "pop_pct": 44.18
+    },
+    {
+     "movie_id": 122882,
+     "title": "Mad Max: Fury Road (2015)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 21315,
+     "pop_pct": 98.39
+    },
+    {
+     "movie_id": 141688,
+     "title": "Legend (2015)",
+     "genres": [
+      "Crime",
+      "Thriller"
+     ],
+     "n_ratings": 1151,
+     "pop_pct": 74.58
+    },
+    {
+     "movie_id": 40826,
+     "title": "Rent (2005)",
+     "genres": [
+      "Drama",
+      "Musical",
+      "Romance"
+     ],
+     "n_ratings": 1320,
+     "pop_pct": 76.57
+    },
+    {
+     "movie_id": 29,
+     "title": "City of Lost Children, The (Cit\u00e9 des enfants perdus, La) (1995)",
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Fantasy",
+      "Mystery",
+      "Sci-Fi"
+     ],
+     "n_ratings": 9413,
+     "pop_pct": 94.81
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 78499,
+     "title": "Toy Story 3 (2010)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Children",
+      "Comedy",
+      "Fantasy",
+      "IMAX"
+     ],
+     "n_ratings": 20327,
+     "pop_pct": 98.24,
+     "group": "popular",
+     "content_score": 0.5436,
+     "als_score": 0.7771254181861877
+    },
+    {
+     "movie_id": 26662,
+     "title": "Kiki's Delivery Service (Majo no takky\u00fbbin) (1989)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Children",
+      "Drama",
+      "Fantasy"
+     ],
+     "n_ratings": 6855,
+     "pop_pct": 92.95,
+     "group": "popular",
+     "content_score": 0.4139,
+     "als_score": 0.6899250745773315
+    },
+    {
+     "movie_id": 2692,
+     "title": "Run Lola Run (Lola rennt) (1998)",
+     "genres": [
+      "Action",
+      "Crime"
+     ],
+     "n_ratings": 22239,
+     "pop_pct": 98.48,
+     "group": "popular",
+     "content_score": 0.3333,
+     "als_score": 0.6195367574691772
+    },
+    {
+     "movie_id": 1917,
+     "title": "Armageddon (1998)",
+     "genres": [
+      "Action",
+      "Romance",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 26671,
+     "pop_pct": 98.88,
+     "group": "popular",
+     "content_score": 0.4828,
+     "als_score": 0.5986135005950928
+    },
+    {
+     "movie_id": 27660,
+     "title": "The Animatrix (2003)",
+     "genres": [
+      "Action",
+      "Animation",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "n_ratings": 5265,
+     "pop_pct": 91.1,
+     "group": "popular",
+     "content_score": 0.5119,
+     "als_score": 0.5513691902160645
+    },
+    {
+     "movie_id": 5679,
+     "title": "The Ring (2002)",
+     "genres": [
+      "Horror",
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 16246,
+     "pop_pct": 97.53,
+     "group": "popular",
+     "content_score": 0.5401,
+     "als_score": 0.5370392203330994
+    },
+    {
+     "movie_id": 79357,
+     "title": "Mr. Nobody (2009)",
+     "genres": [
+      "Drama",
+      "Fantasy",
+      "Romance",
+      "Sci-Fi"
+     ],
+     "n_ratings": 4606,
+     "pop_pct": 90.04,
+     "group": "popular",
+     "content_score": 0.5006,
+     "als_score": 0.5043102502822876
+    },
+    {
+     "movie_id": 157296,
+     "title": "Finding Dory (2016)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Comedy"
+     ],
+     "n_ratings": 5624,
+     "pop_pct": 91.6,
+     "group": "popular",
+     "content_score": 0.5414,
+     "als_score": 0.4816638231277466
+    },
+    {
+     "movie_id": 106002,
+     "title": "Ender's Game (2013)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi",
+      "IMAX"
+     ],
+     "n_ratings": 5549,
+     "pop_pct": 91.52,
+     "group": "popular",
+     "content_score": 0.5228,
+     "als_score": 0.4701683521270752
+    },
+    {
+     "movie_id": 71264,
+     "title": "Cloudy with a Chance of Meatballs (2009)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Fantasy",
+      "IMAX"
+     ],
+     "n_ratings": 5429,
+     "pop_pct": 91.34,
+     "group": "popular",
+     "content_score": 0.3891,
+     "als_score": 0.4464658796787262
+    },
+    {
+     "movie_id": 49815,
+     "title": "Place Promised in Our Early Days, The (Kumo no muk\u00f4, yakusoku no basho) (2004)",
+     "genres": [
+      "Animation",
+      "Drama",
+      "Romance",
+      "Sci-Fi",
+      "War"
+     ],
+     "n_ratings": 251,
+     "pop_pct": 47.56,
+     "group": "long_tail",
+     "content_score": 0.4695,
+     "als_score": 0.08261086791753769
+    },
+    {
+     "movie_id": 151781,
+     "title": "Ghost in the Shell: Solid State Society (2006)",
+     "genres": [
+      "Action",
+      "Animation",
+      "Crime",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 208,
+     "pop_pct": 42.9,
+     "group": "long_tail",
+     "content_score": 0.5781,
+     "als_score": 0.06922031939029694
+    },
+    {
+     "movie_id": 147326,
+     "title": "The Adventures of Sherlock Holmes and Doctor Watson: King of Blackmailers (1980)",
+     "genres": [
+      "Crime",
+      "Mystery"
+     ],
+     "n_ratings": 155,
+     "pop_pct": 35.86,
+     "group": "long_tail",
+     "content_score": 0.4379,
+     "als_score": 0.05929800495505333
+    },
+    {
+     "movie_id": 141818,
+     "title": "Ordinary Miracle (1978)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Fantasy",
+      "Romance"
+     ],
+     "n_ratings": 150,
+     "pop_pct": 35.05,
+     "group": "long_tail",
+     "content_score": 0.4568,
+     "als_score": 0.05049312487244606
+    },
+    {
+     "movie_id": 107408,
+     "title": "Only Old Men Are Going to Battle (V boy idut odni stariki) (1973)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "War"
+     ],
+     "n_ratings": 140,
+     "pop_pct": 33.3,
+     "group": "long_tail",
+     "content_score": 0.325,
+     "als_score": 0.05031747743487358
+    },
+    {
+     "movie_id": 173351,
+     "title": "Wow! A Talking Fish! (1983)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Comedy",
+      "Fantasy"
+     ],
+     "n_ratings": 89,
+     "pop_pct": 20.68,
+     "group": "long_tail",
+     "content_score": 0.4082,
+     "als_score": 0.041744206100702286
+    },
+    {
+     "movie_id": 118166,
+     "title": "Courier (1987)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 139,
+     "pop_pct": 33.15,
+     "group": "long_tail",
+     "content_score": 0.4606,
+     "als_score": 0.04022279009222984
+    },
+    {
+     "movie_id": 134326,
+     "title": "The Taming of the Scoundrel (1980)",
+     "genres": [
+      "Comedy"
+     ],
+     "n_ratings": 177,
+     "pop_pct": 39.06,
+     "group": "long_tail",
+     "content_score": 0.2886,
+     "als_score": 0.039714373648166656
+    },
+    {
+     "movie_id": 4342,
+     "title": "Big Eden (2000)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 221,
+     "pop_pct": 44.41,
+     "group": "long_tail",
+     "content_score": 0.5409,
+     "als_score": 0.03719574585556984
+    },
+    {
+     "movie_id": 140341,
+     "title": "Lava (2015)",
+     "genres": [
+      "Animation",
+      "Children"
+     ],
+     "n_ratings": 233,
+     "pop_pct": 45.61,
+     "group": "long_tail",
+     "content_score": 0.4077,
+     "als_score": 0.03411664813756943
+    }
+   ],
+   "role": "experiment",
+   "quartile": "Q2",
+   "mainstreaminess": 92.79,
+   "liked_genres": {
+    "Adventure": 41,
+    "Drama": 38,
+    "Sci-Fi": 34,
+    "Action": 33,
+    "Fantasy": 32,
+    "Animation": 27,
+    "Comedy": 26,
+    "Thriller": 24,
+    "Children": 15,
+    "Horror": 15,
+    "IMAX": 12,
+    "Mystery": 10,
+    "Musical": 9,
+    "Romance": 9,
+    "Crime": 5,
+    "War": 3,
+    "Film-Noir": 1
+   }
+  },
+  {
+   "user_id": 129880,
+   "history": [
+    {
+     "movie_id": 2959,
+     "title": "Fight Club (1999)",
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "n_ratings": 77332,
+     "pop_pct": 99.96
+    },
+    {
+     "movie_id": 114762,
+     "title": "Two Night Stand (2014)",
+     "genres": [
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 872,
+     "pop_pct": 70.57
+    },
+    {
+     "movie_id": 118814,
+     "title": "Playing It Cool (2014)",
+     "genres": [
+      "Comedy",
+      "Romance"
+     ],
+     "n_ratings": 147,
+     "pop_pct": 34.51
+    },
+    {
+     "movie_id": 551,
+     "title": "The Nightmare Before Christmas (1993)",
+     "genres": [
+      "Animation",
+      "Children",
+      "Fantasy",
+      "Musical"
+     ],
+     "n_ratings": 26081,
+     "pop_pct": 98.81
+    },
+    {
+     "movie_id": 96821,
+     "title": "The Perks of Being a Wallflower (2012)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 9680,
+     "pop_pct": 95.02
+    }
+   ],
+   "candidates": [
+    {
+     "movie_id": 1270,
+     "title": "Back to the Future (1985)",
+     "genres": [
+      "Adventure",
+      "Comedy",
+      "Sci-Fi"
+     ],
+     "n_ratings": 61879,
+     "pop_pct": 99.86,
+     "group": "popular",
+     "content_score": 0.5087,
+     "als_score": 0.8924067616462708
+    },
+    {
+     "movie_id": 112175,
+     "title": "How to Train Your Dragon 2 (2014)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Animation"
+     ],
+     "n_ratings": 7656,
+     "pop_pct": 93.64,
+     "group": "popular",
+     "content_score": 0.319,
+     "als_score": 0.7988531589508057
+    },
+    {
+     "movie_id": 66097,
+     "title": "Coraline (2009)",
+     "genres": [
+      "Animation",
+      "Fantasy",
+      "Thriller"
+     ],
+     "n_ratings": 9671,
+     "pop_pct": 95.01,
+     "group": "popular",
+     "content_score": 0.5946,
+     "als_score": 0.7667110562324524
+    },
+    {
+     "movie_id": 7254,
+     "title": "The Butterfly Effect (2004)",
+     "genres": [
+      "Drama",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "n_ratings": 20839,
+     "pop_pct": 98.33,
+     "group": "popular",
+     "content_score": 0.4427,
+     "als_score": 0.6977249979972839
+    },
+    {
+     "movie_id": 2762,
+     "title": "The Sixth Sense (1999)",
+     "genres": [
+      "Drama",
+      "Horror",
+      "Mystery"
+     ],
+     "n_ratings": 57010,
+     "pop_pct": 99.81,
+     "group": "popular",
+     "content_score": 0.4205,
+     "als_score": 0.6530685424804688
+    },
+    {
+     "movie_id": 4226,
+     "title": "Memento (2000)",
+     "genres": [
+      "Mystery",
+      "Thriller"
+     ],
+     "n_ratings": 53658,
+     "pop_pct": 99.79,
+     "group": "popular",
+     "content_score": 0.4387,
+     "als_score": 0.627556562423706
+    },
+    {
+     "movie_id": 1059,
+     "title": "William Shakespeare's Romeo + Juliet (1996)",
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "n_ratings": 12161,
+     "pop_pct": 96.18,
+     "group": "popular",
+     "content_score": 0.3791,
+     "als_score": 0.5978273749351501
+    },
+    {
+     "movie_id": 1213,
+     "title": "Goodfellas (1990)",
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "n_ratings": 42003,
+     "pop_pct": 99.6,
+     "group": "popular",
+     "content_score": 0.5206,
+     "als_score": 0.5775101184844971
+    },
+    {
+     "movie_id": 81845,
+     "title": "The King's Speech (2010)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 20274,
+     "pop_pct": 98.22,
+     "group": "popular",
+     "content_score": 0.3775,
+     "als_score": 0.5597643256187439
+    },
+    {
+     "movie_id": 4367,
+     "title": "Lara Croft: Tomb Raider (2001)",
+     "genres": [
+      "Action",
+      "Adventure"
+     ],
+     "n_ratings": 11388,
+     "pop_pct": 95.82,
+     "group": "popular",
+     "content_score": 0.3684,
+     "als_score": 0.531225860118866
+    },
+    {
+     "movie_id": 92210,
+     "title": "Disappearance of Haruhi Suzumiya, The (Suzumiya Haruhi no sh\u00f4shitsu) (2010)",
+     "genres": [
+      "Adventure",
+      "Animation",
+      "Drama",
+      "Mystery",
+      "Sci-Fi"
+     ],
+     "n_ratings": 265,
+     "pop_pct": 48.81,
+     "group": "long_tail",
+     "content_score": 0.4058,
+     "als_score": 0.061080772429704666
+    },
+    {
+     "movie_id": 140160,
+     "title": "Descendants (2015)",
+     "genres": [
+      "Action",
+      "Adventure",
+      "Comedy"
+     ],
+     "n_ratings": 225,
+     "pop_pct": 44.81,
+     "group": "long_tail",
+     "content_score": 0.5449,
+     "als_score": 0.050612710416316986
+    },
+    {
+     "movie_id": 38538,
+     "title": "Speak (2004)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 233,
+     "pop_pct": 45.61,
+     "group": "long_tail",
+     "content_score": 0.4069,
+     "als_score": 0.0409991592168808
+    },
+    {
+     "movie_id": 7919,
+     "title": "Drunken Angel (Yoidore tenshi) (1948)",
+     "genres": [
+      "Drama",
+      "Film-Noir"
+     ],
+     "n_ratings": 253,
+     "pop_pct": 47.7,
+     "group": "long_tail",
+     "content_score": 0.3739,
+     "als_score": 0.039947591722011566
+    },
+    {
+     "movie_id": 171013,
+     "title": "In This Corner of the World (2016)",
+     "genres": [
+      "Animation",
+      "Drama"
+     ],
+     "n_ratings": 151,
+     "pop_pct": 35.21,
+     "group": "long_tail",
+     "content_score": 0.4864,
+     "als_score": 0.036507923156023026
+    },
+    {
+     "movie_id": 179173,
+     "title": "Rabbit of Seville (1950)",
+     "genres": [
+      "Animation",
+      "Comedy"
+     ],
+     "n_ratings": 257,
+     "pop_pct": 48.11,
+     "group": "long_tail",
+     "content_score": 0.4729,
+     "als_score": 0.034659627825021744
+    },
+    {
+     "movie_id": 25763,
+     "title": "Pandora's Box (B\u00fcchse der Pandora, Die) (1929)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 275,
+     "pop_pct": 49.48,
+     "group": "long_tail",
+     "content_score": 0.3381,
+     "als_score": 0.0341823510825634
+    },
+    {
+     "movie_id": 116660,
+     "title": "Free Fall (2013)",
+     "genres": [
+      "Drama"
+     ],
+     "n_ratings": 202,
+     "pop_pct": 42.14,
+     "group": "long_tail",
+     "content_score": 0.6114,
+     "als_score": 0.030973758548498154
+    },
+    {
+     "movie_id": 49389,
+     "title": "The Great Train Robbery (1903)",
+     "genres": [
+      "Crime",
+      "Western"
+     ],
+     "n_ratings": 227,
+     "pop_pct": 45.04,
+     "group": "long_tail",
+     "content_score": 0.1663,
+     "als_score": 0.030774209648370743
+    },
+    {
+     "movie_id": 70643,
+     "title": "Bandslam (2009)",
+     "genres": [
+      "Comedy",
+      "Drama",
+      "Musical"
+     ],
+     "n_ratings": 142,
+     "pop_pct": 33.57,
+     "group": "long_tail",
+     "content_score": 0.5569,
+     "als_score": 0.029679713770747185
+    }
+   ],
+   "role": "dry_run",
+   "quartile": "Q3",
+   "mainstreaminess": 95.62,
+   "liked_genres": {
+    "Action": 64,
+    "Adventure": 60,
+    "Comedy": 58,
+    "Fantasy": 41,
+    "Drama": 39,
+    "Sci-Fi": 35,
+    "Children": 32,
+    "Animation": 30,
+    "IMAX": 29,
+    "Romance": 27,
+    "Thriller": 27,
+    "Crime": 19,
+    "Musical": 11,
+    "Mystery": 7,
+    "Horror": 5,
+    "War": 5,
+    "Western": 3,
+    "Film-Noir": 1
+   }
+  }
+ ]
+}

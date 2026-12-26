@@ -2,14 +2,17 @@
 
 Usage:  python -m pilot.app        then open http://127.0.0.1:7860
 
-Pick a run cell (candidate set, order, wording). The app shows the four demo
-agents' independent top-10 lists, the Borda joint top-10 with 3 alternatives,
-the Shapley value of each agent, the template explanation and the
-faithfulness checks. It reads the results store (runs.jsonl), so it needs no
-model; `python -m pilot.demo_graph` makes the same decision with live calls.
+The first tab is the web page for users (docs/index.html, built by
+`python -m pilot.frontend`): choose a user, switch agents off, change a taste, and see
+which films move and why. The second tab holds the tables behind one run cell (candidate
+set, order, wording): the four demo agents' top-10 lists, the Borda joint top-10 with 3
+alternatives, the Shapley values, the template explanation and the faithfulness checks.
+Both read saved answers, so no model is needed; `python -m pilot.demo_graph` makes the
+same decision with live calls.
 """
 
 import argparse
+import html
 import json
 
 import gradio as gr
@@ -18,6 +21,7 @@ import pandas as pd
 from pilot import config as C
 from pilot.experiment import fingerprint, load_sets
 from pilot.explain import explain_cell, render_text
+from pilot.frontend import OUT_PATH as PAGE
 from pilot.personas import taste_sentences
 from pilot.tracking import RunStore
 
@@ -85,35 +89,46 @@ def faithfulness_md(recommender="content", protocol="original") -> str:
     return "\n".join(rows)
 
 
+def page_frame() -> str:
+    """The web page in a frame of its own, so that its styles and Gradio's stay apart."""
+    if not PAGE.exists():
+        return "<p>Run python -m pilot.frontend first.</p>"
+    return (f'<iframe title="Film agents pilot" srcdoc="{html.escape(PAGE.read_text(encoding="utf-8"))}" '
+            'style="width: 100%; height: calc(100vh - 110px); min-height: 640px; border: 0"></iframe>')
+
+
 def build(recommender="content", protocol="original"):
     sets = load_sets(recommender)
     store = load_store(recommender, sets, protocol)
     cells = [f"{w}-s{s}-o{o}" for (s, o, w) in sorted(store, key=lambda k: (k[2], k[0], k[1]))]
     if not cells:
         raise SystemExit(f"No complete cells yet. Run python -m pilot.run --recommender {recommender} --protocol {protocol} first.")
-    with gr.Blocks(title="Explainable multi-agent recommender - pilot") as demo:
-        gr.Markdown(f"# Explainable multi-agent recommender ({recommender}, {protocol})\n"
-                    "Four persona agents re-rank the same 20 candidates **independently**; a Borda count "
-                    "in code combines their lists; the explanation is a template filled with numbers "
-                    "from counterfactual runs (no LLM).")
-        cell = gr.Dropdown(cells, value=cells[0], label="Run cell (wording-set-order)")
-        header = gr.Markdown()
-        with gr.Accordion("Personas (the only part of the prompt that differs)", open=False):
-            personas = gr.Markdown()
-        gr.Markdown("### Each agent's top-10")
-        agents = gr.Dataframe(interactive=False, wrap=True,
-                              column_widths=["7%", "23.25%", "23.25%", "23.25%", "23.25%"])
-        gr.Markdown("### Joint top-10 (Borda) and 3 alternatives")
-        joint = gr.Dataframe(interactive=False, wrap=True)
-        with gr.Row():
-            shap = gr.Dataframe(label="Shapley value per agent (adds up to 1)", interactive=False, scale=1)
-            attr = gr.Dataframe(label="Shapley over persona sentences: how the agent's 1-RBO from the "
-                                      "Reference, and its popularity shift, split over its flipped sentences",
-                                interactive=False, scale=2)
-        text = gr.Textbox(label="What the user sees (template explanation)", lines=26, max_lines=60)
-        gr.Markdown("### Faithfulness checks\n" + faithfulness_md(recommender, protocol))
-        outputs = [header, personas, agents, joint, shap, attr, text]
-        cell.change(lambda c: show(c, sets, store), cell, outputs)
+    with gr.Blocks(title="Explainable multi-agent recommender - pilot", fill_width=True) as demo:
+        with gr.Tab("Interface"):
+            gr.HTML(page_frame())
+        with gr.Tab("Tables"):
+            gr.Markdown(f"# Explainable multi-agent recommender ({recommender}, {protocol})\n"
+                        "Four persona agents re-rank the same 20 candidates **independently**; a Borda count "
+                        "in code combines their lists; the explanation is a template filled with numbers "
+                        "from counterfactual runs (no LLM).")
+            cell = gr.Dropdown(cells, value=cells[0], label="Run cell (wording-set-order)")
+            header = gr.Markdown()
+            with gr.Accordion("Personas (the only part of the prompt that differs)", open=False):
+                personas = gr.Markdown()
+            gr.Markdown("### Each agent's top-10")
+            agents = gr.Dataframe(interactive=False, wrap=True,
+                                  column_widths=["7%", "23.25%", "23.25%", "23.25%", "23.25%"])
+            gr.Markdown("### Joint top-10 (Borda) and 3 alternatives")
+            joint = gr.Dataframe(interactive=False, wrap=True)
+            with gr.Row():
+                shap = gr.Dataframe(label="Shapley value per agent (adds up to 1)", interactive=False, scale=1)
+                attr = gr.Dataframe(label="Shapley over persona sentences: how the agent's 1-RBO from the "
+                                          "Reference, and its popularity shift, split over its flipped sentences",
+                                    interactive=False, scale=2)
+            text = gr.Textbox(label="What the user sees (template explanation)", lines=26, max_lines=60)
+            gr.Markdown("### Faithfulness checks\n" + faithfulness_md(recommender, protocol))
+            outputs = [header, personas, agents, joint, shap, attr, text]
+            cell.change(lambda c: show(c, sets, store), cell, outputs)
         demo.load(lambda c: show(c, sets, store), cell, outputs)
     return demo
 
