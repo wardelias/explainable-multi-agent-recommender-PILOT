@@ -67,6 +67,7 @@ header h1 { font-size: clamp(44px, 8vw, 68px); line-height: .94; }
 .seg button { flex: 1 1 0; min-height: 44px; padding: 4px 6px; text-align: center; line-height: 1.15; font-weight: 600; border-radius: 6px; background: #ffffff1f; }
 .seg button:hover { background: #ffffff38; }
 .seg button[aria-pressed="true"] { background: #fff; color: #2f1238; }
+.seg select { width: 100%; min-height: 44px; padding: 0 10px; font: inherit; font-weight: 600; border: 0; border-radius: 6px; background: #fff; color: #2f1238; }
 @media (min-width: 900px) { .head { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
 </style>
 <header>
@@ -172,7 +173,7 @@ header h1 { font-size: clamp(44px, 8vw, 68px); line-height: .94; }
       <div id="panel"></div>
       <button class="more" id="taste-toggle" aria-expanded="false">Change their tastes</button>
       <p class="told small" id="told"></p>
-      <p class="told small mute">Tastes in a box can be changed. The pilot did not run the other combinations. Credit shares out the ten films between the agents (Shapley values), so it adds up to 10.</p>
+      <p class="told small mute"><span id="boxes"></span> Credit shares out the ten films between the agents (Shapley values), so it adds up to 10.</p>
     </section>
     <section class="votes-for" aria-labelledby="board-h">
       <h2 id="board-h">Their joint top 10</h2>
@@ -248,7 +249,7 @@ header h1 { font-size: clamp(44px, 8vw, 68px); line-height: .94; }
         <div class="ends small mute" id="ends" aria-hidden="true"></div>
         <ul class="rows" id="spread"></ul></div>
       <div><h3>Which sentence sets each agent apart</h3>
-        <p class="small mute">Distance from the Reference's list: 0 is the same list, 1 is nothing in common. Measured by changing one sentence at a time, for the four original agents.</p>
+        <p class="small mute">Distance from the Reference's list: 0 is the same list, 1 is nothing in common. Measured by changing one sentence at a time, for the four original agents. Below 0 means the sentence brought the lists closer.</p>
         <ul class="rows" id="parts"></ul></div>
       <div><h3>Next to simpler systems</h3>
         <p class="small mute">How many of the joint ten each would also have picked.</p>
@@ -448,6 +449,7 @@ const LIKES = [["liked well-known films", "liked little-known films"], ["liked m
                ["wanted familiar films", "wanted something different"], ["favoured blue", "favoured green"]];
 const changeText = c => c.kind === "off" ? `without ${the(c.agent)}` : c.kind === "on" ? `with ${the(c.agent)} back`
   : `if ${the(c.agent)} ${LIKES[c.slot][c.level]}`;
+const signed = x => x.toFixed(2).replace("-0.00", "0.00").replace("-", "−");
 const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 
 // ---------------------------------------------------------------- everything the page shows, from the state
@@ -467,7 +469,9 @@ function drawHeader(v) {
   const { user, source } = v;
   $("title").textContent = `Ten films for user ${user.id}`;
   $("liked").innerHTML = `Recently liked ${and(user.history.map(t => esc(split(t).name)))}.`;
-  $("users").innerHTML = source.users.map((u, i) => button(`user-${i}`, `user:${i}`, u.id, i === state.user)).join("");
+  $("users").innerHTML = source.users.length > 4  // the 32M experiment has ten users
+    ? `<select id="user-list" aria-label="User">${source.users.map((u, i) => `<option value="${i}" ${i === state.user ? "selected" : ""}>${u.id}</option>`).join("")}</select>`
+    : source.users.map((u, i) => button(`user-${i}`, `user:${i}`, u.id, i === state.user)).join("");
   $("sources").innerHTML = SOURCES.map((s, i) => button(`source-${i}`, `source:${i}`, esc(s.short), i === state.source, `title="${esc(s.about)}"`)).join("");
 }
 
@@ -485,8 +489,8 @@ function drawLead(v) {
   if (!v.changed) {
     const totals = SLOTS.map(() => 0);
     for (const a of AGENTS) for (const p of sentenceParts(v.cell, a.code) ?? []) totals[p.slot] += p.part;
-    const sum = totals.reduce((a, b) => a + b, 0), best = totals.indexOf(Math.max(...totals));
-    if (sum > 0) text.push(`The ${SLOTS[best].label.toLowerCase()} sentence explains ${Math.round(100 * totals[best] / sum)}% of the split.`);
+    const most = Math.max(...totals);  // no percentage: a sentence can also bring lists closer, so parts can be negative
+    if (most > 0) text.push(`The biggest split comes from the ${SLOTS[totals.indexOf(most)].label.toLowerCase()} sentence.`);
   }
   $("lead").innerHTML = text.join(" ");
 }
@@ -505,6 +509,7 @@ function drawPanel(v) {
         : `<span class="${cls}" title="The pilot did not run this combination">${text}</span>`);
     }).join("")}</tr>`).join("")}
   </tbody></table>`;
+  $("boxes").textContent = $("panel").querySelector(".taste span") ? "Tastes in a box can be changed. The pilot did not run the other combinations." : "Every taste can be changed.";
   $("taste-toggle").textContent = state.tastes ? "Hide their tastes" : "Change their tastes";
   $("taste-toggle").setAttribute("aria-expanded", state.tastes);
   const code = state.panel[state.told].code;
@@ -627,7 +632,7 @@ function drawSplits(v) {
   const { ballots, now, user, active, cell } = v;
   const noise = mean(active.flatMap(i => pairsOf(v.keys).map(([a, b]) => shared(user.answers[a][state.panel[i].code].list, user.answers[b][state.panel[i].code].list))));
   $("noise").textContent = active.length < 2 ? "Switch on a second agent to compare lists."
-    : `Out of ten. The dashed line at ${noise.toFixed(1)} is the same agent asked again with the films reshuffled.`;
+    : `Out of ten, in this repeat. The dashed line is a yardstick: one agent asked again with the films reshuffled keeps ${noise.toFixed(1)}.`;
   $("pairs").innerHTML = ballots.flatMap((a, i) => ballots.slice(i + 1).map(b => [a, b])).map(([a, b]) => {
     const n = shared(a.list, b.list);
     return `<li><div class="row-h">${tag(a.agent)}${esc(AGENTS[a.agent].name)} and ${tag(b.agent)}${esc(AGENTS[b.agent].name)}<b>${n}</b></div>${track(n, TOP, noise)}</li>`;
@@ -648,7 +653,7 @@ function drawSplits(v) {
   $("parts").innerHTML = AGENTS.flatMap((a, i) => {
     const parts = sentenceParts(cell, a.code);
     return !parts?.length ? [] : [`<li><div class="row-h">${tag(i)}<b style="margin:0">${esc(a.name)}</b></div>${parts.map(p =>
-      `<div class="row-h small" style="margin-top:6px">${esc(SLOTS[p.slot].label)} sentence<b>${p.part.toFixed(2)}</b></div><div class="a${i}">${track(p.part, 1)}</div>`).join("")}</li>`];
+      `<div class="row-h small" style="margin-top:6px">${esc(SLOTS[p.slot].label)} sentence<b>${signed(p.part)}</b></div><div class="a${i}">${track(p.part, 1)}</div>`).join("")}</li>`];
   }).join("");
 
   const own = user.films.map((_, f) => f).slice(0, TOP);
@@ -663,7 +668,8 @@ function drawSay(v) {
     const tests = SLOTS.flatMap((s, j) => { const other = v.cell[flip(code, j)]; return other ? [{ slot: s.id, n: TOP - shared(answer.list, other.list) }] : []; }).sort((a, b) => b.n - a.n);
     const said = tests.find(t => t.slot === answer.says), top = tests[0]?.n ?? 0;
     const verdict = answer.says === "none" ? "" : !said ? ", which the pilot did not test for this taste"
-      : top === 0 ? ", but no sentence changed its list" : said.n === top ? ", and that sentence did matter most" : ", but another sentence did more";
+      : top === 0 ? ", but no sentence changed its list" : said.n < top ? ", but another sentence did more"
+      : tests[1]?.n === top ? ", and no other sentence did more" : ", and that sentence did matter most";
     const why = answer.why.trim();
     const ids = [...new Set(answer.why.match(/C\d\d/g) ?? [])].filter(id => +id.slice(1) >= 1 && +id.slice(1) <= v.cell.order.length);
     return `<li class="a${i}"><h3>${esc(AGENTS[i].name)}</h3>
@@ -676,7 +682,7 @@ function drawSay(v) {
 function drawFindings(v) {
   const with_ = SOURCES.filter(s => s.evidence), lo = -0.05, hi = 0.4, x = e => 100 * (e - lo) / (hi - lo);
   $("key").innerHTML = with_.map((s, k) => `<span><i class="${k ? "open" : ""}"></i>${esc(s.name)}</span>`).join("");
-  $("effects").innerHTML = SLOTS.map((s, j) => `<li class="effect"><div class="row-h">${esc(s.label)}${s.id === "colour" ? " (should do nothing)" : ""}<b>${with_.map(q => q.evidence.effects[j].effect.toFixed(2).replace("-", "−")).join(" and ")}</b></div>
+  $("effects").innerHTML = SLOTS.map((s, j) => `<li class="effect"><div class="row-h">${esc(s.label)}${s.id === "colour" ? " (should do nothing)" : ""}<b>${with_.map(q => signed(q.evidence.effects[j].effect)).join(" and ")}</b></div>
     <div class="axis"><u style="left:${x(0)}%"></u>${with_.map((q, k) => `<i class="${k ? "open" : ""}" style="left:${x(q.evidence.effects[j].effect)}%;--y:${k ? 8 : -8}px"></i>`).join("")}</div></li>`).join("");
   $("shift").innerHTML = with_.map(s => { const p = s.evidence.popularity; return `<li class="effect"><div class="row-h">${esc(s.name)}<b>${p.mainstream} to ${p.niche}</b></div>
     <div class="axis"><s style="left:${p.niche}%;right:${100 - p.mainstream}%"></s><i style="left:${p.mainstream}%"></i><i class="open" style="left:${p.niche}%"></i></div></li>`; }).join("")
@@ -728,6 +734,11 @@ document.addEventListener("click", e => {
   const [name, ...args] = el.dataset.act.split(":"), row = el.closest("[data-film]");
   ACT[name](...args);
   draw(row ? row.id : el.id);
+});
+document.addEventListener("change", e => {
+  if (e.target.id !== "user-list") return;
+  ACT.user(e.target.value);
+  draw(e.target.id);
 });
 $("taste-toggle").addEventListener("click", () => { state.tastes = !state.tastes; draw(); });
 draw();

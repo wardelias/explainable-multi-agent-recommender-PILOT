@@ -1,11 +1,8 @@
 # Explainable Multi-Agent Recommender
 
-**[Read the corrected pilot analysis and V1–V4 run guide](PILOT_REVIEW.md)**
-
-The original run logs and historical summaries are preserved. The guide reports the
-matched permutation tests and the position check. The content and ALS grids each have 160
-real model responses. The two balanced grids have not been run. The default protocol
-reproduces the content grid.
+A research project on explainable multi-agent recommendation: several LLM agents that differ
+only in a short persona re-rank the same movie candidates, a transparent rule in code combines
+their lists, and every explanation is backed by counterfactual runs.
 
 ![The pilot's web page: four agents and their joint top 10](docs/screenshot.png)
 
@@ -24,9 +21,14 @@ saved answers: switching an agent off counts the votes again, and changing a sen
 answer the model gave to that persona. `tests/test_frontend.py` checks its results against
 the Python modules for every saved repeat.
 
-A research project on explainable multi-agent recommendation: several LLM agents that differ
-only in a short persona re-rank the same movie candidates, a transparent rule in code combines
-their lists, and every explanation is backed by counterfactual runs.
+## Pilot results
+
+**[Read the corrected pilot analysis and V1–V4 run guide](PILOT_REVIEW.md)**
+
+The original run logs and historical summaries are preserved. The guide reports the
+matched permutation tests and the position check. The content and ALS grids each have 160
+real model responses. The two balanced grids have not been run. The default protocol
+reproduces the content grid.
 
 **MovieLens 1M pilot** · [Compare the two candidate lists](results/pilot_als/ALS_comparison.md) ·
 [Run ALS](#run-als) · [Original content experiment](PILOT.md)
