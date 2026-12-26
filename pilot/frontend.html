@@ -5,28 +5,28 @@
 <title>Film agents pilot</title>
 <meta name="claude:search" content="Interactive results page of a student research pilot on explainable film recommendation. Four AI agents with different tastes each rank ten films, and a fixed voting rule combines them into one top 10. Pick a user, switch agents off, change one taste sentence, and see which films move and why. Plum header, white voting board with red, amber, blue and teal bars. Also known as a multi-agent recommender demo or counterfactual explanation demo.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;600;700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap">
+<style>/*FONTS*/</style>
 <style>
 /* Colour belongs to the four agents. Everything else is plum, white and ink. */
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#ffffff, #17101a);
-  --ink: light-dark(#1f1423, #f6f0f7);
-  --mute: light-dark(#675b6c, #b8abbd);
-  --line: light-dark(#dcd5de, #3b2f40);
-  --soft: light-dark(#f5f1f6, #241a28);
-  --band: light-dark(#2f1238, #2b1433);
-  --a0: light-dark(#d93a2b, #d5392c); --t0: #ffffff;
-  --a1: light-dark(#f0a202, #ce8f19); --t1: #1a1200;
-  --a2: light-dark(#2563c9, #2f74d8); --t2: #ffffff;
-  --a3: light-dark(#12a594, #2fae9d); --t3: #001a17;
+  --bg: #ffffff; --ink: #1f1423; --mute: #675b6c; --line: #dcd5de; --soft: #f5f1f6; --band: #2f1238;
+  --a0: #d93a2b; --a1: #f0a202; --a2: #2563c9; --a3: #12a594;
+  --t0: #ffffff; --t1: #1a1200; --t2: #ffffff; --t3: #001a17;  /* text on the agents' colours */
   --narrow: "Sofia Sans Extra Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif;
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+@supports (color: light-dark(#fff, #000)) {  /* older browsers keep the light theme */
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #17101a); --ink: light-dark(#1f1423, #f6f0f7); --mute: light-dark(#675b6c, #b8abbd);
+    --line: light-dark(#dcd5de, #3b2f40); --soft: light-dark(#f5f1f6, #241a28); --band: light-dark(#2f1238, #2b1433);
+    --a0: light-dark(#d93a2b, #d5392c); --a1: light-dark(#f0a202, #ce8f19);
+    --a2: light-dark(#2563c9, #2f74d8); --a3: light-dark(#12a594, #2fae9d);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+}
 * { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip;
   font: 400 16px/1.5 "Sofia Sans", "Segoe UI", system-ui, sans-serif; }
 h1, h2, h3, p, ul, ol, table { margin: 0; padding: 0; }
@@ -218,7 +218,6 @@ header h1 { font-size: clamp(44px, 8vw, 68px); line-height: .94; }
 .track { position: relative; height: 16px; background: var(--soft); border-radius: 0 4px 4px 0; margin-top: 5px; }
 .track > i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--c, var(--ink)); }
 .track > u { position: absolute; inset-block: -5px; width: 0; border-inline-start: 1.5px dashed var(--mute); }
-.track.over > u { border-color: var(--mute); }
 .spread { position: relative; margin: 14px 8px 0; border-top: 1px solid var(--line); }
 .spread i { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--bg); }
 .ends { position: relative; height: 20px; margin: 10px 8px -8px; }
@@ -309,7 +308,7 @@ footer a { color: #fff; }
       <div><h3>How far to trust this</h3>
         <ul class="rows" style="gap:8px">
           <li>Two users and one small model. This shows the method works, not what most people would like.</li>
-          <li>Counting both wordings of a question as one, the popularity effect has p&nbsp;=&nbsp;0.06 after correction, just above the usual 0.05 limit.</li>
+          <li>Counting both wordings of a question as one, the popularity effect has p&nbsp;=&nbsp;<span id="p-joint"></span> after correction. The usual limit is 0.05.</li>
           <li>The two film sources ran on different computers, so compare them with care.</li>
           <li>We did not test whether users would enjoy the films more.</li>
         </ul></div>
@@ -681,6 +680,7 @@ function drawFindings(v) {
   $("shift").innerHTML = with_.map(s => { const p = s.evidence.popularity; return `<li class="effect"><div class="row-h">${esc(s.name)}<b>${p.mainstream} to ${p.niche}</b></div>
     <div class="axis"><s style="left:${p.niche}%;right:${100 - p.mainstream}%"></s><i style="left:${p.mainstream}%"></i><i class="open" style="left:${p.niche}%"></i></div></li>`; }).join("")
     + `<li class="key small"><span><i></i>Told to like well-known films</span><span><i class="open"></i>Told to like little-known films</span></li>`;
+  $("p-joint").textContent = Math.max(...with_.map(q => q.evidence.effects[0].p_joint)).toFixed(2);
   const e = v.source.evidence ?? with_[0].evidence, name = v.source.evidence ? v.source.name : with_[0].name;
   $("checks-for").textContent = `Five tests on the ${e.calls} saved answers for “${name}”.`;
   $("checks").innerHTML = e.checks.map(c => `<li><b class="${esc(c.result.split(" ")[0])}">${{ PASS: "Holds", FAIL: "Fails" }[c.result] ?? "Unclear"}</b><span>${esc(c.text)}</span><small>${esc(c.evidence)}</small></li>`).join("");

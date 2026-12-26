@@ -7,10 +7,12 @@ model really gave. When someone switches an agent off or changes one of its sent
 page looks up the saved answer for that persona and counts the votes again, with the same
 rule as pilot.decision. tests/test_frontend.py checks the page's results against that module.
 
-The page is pilot/frontend.html with the data below in place of its /*DATA*/ marker.
+The page is pilot/frontend.html with the data below in place of its /*DATA*/ marker and the
+fonts in place of /*FONTS*/, so it also works offline.
 """
 
 import argparse
+import base64
 import json
 from pathlib import Path
 
@@ -22,6 +24,7 @@ from pilot.tracking import RunStore
 
 TEMPLATE = Path(__file__).with_name("frontend.html")
 OUT_PATH = C.ROOT / "docs" / "index.html"
+FONTS = {"Sofia Sans": "sofia-sans", "Sofia Sans Extra Condensed": "sofia-sans-extra-condensed"}  # OFL licence
 
 # Display order: the two agents that like well-known films, then the two that like little-known ones.
 AGENTS = ("reference", "genre_loyalist", "hidden_gem", "deep_cut")
@@ -161,12 +164,21 @@ def page_data(folder_32m: Path = run32m.RESULTS_DIR) -> dict:
     }
 
 
+def font_css() -> str:
+    faces = []
+    for family, name in FONTS.items():
+        font = base64.b64encode((TEMPLATE.parent / "fonts" / f"{name}.woff2").read_bytes()).decode()
+        faces.append(f"@font-face {{ font-family: '{family}'; font-weight: 1 1000; font-display: swap; "
+                     f"src: url(data:font/woff2;base64,{font}) format('woff2'); }}")
+    return "\n".join(faces)
+
+
 def render(data: dict) -> str:
     template = TEMPLATE.read_text(encoding="utf-8")
-    assert template.count("/*DATA*/") == 1
+    assert template.count("/*DATA*/") == template.count("/*FONTS*/") == 1
     # "<" is escaped so that no title or rationale can close the script tag
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    return template.replace("/*DATA*/", payload)
+    return template.replace("/*FONTS*/", font_css()).replace("/*DATA*/", payload)
 
 
 def main() -> None:
