@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Film agents pilot</title>
+<meta name="claude:search" content="Interactive results page of a student research pilot on explainable film recommendation. Four AI agents with different tastes each rank ten films, and a fixed voting rule combines them into one top 10. Pick a user, switch agents off, change one taste sentence, and see which films move and why. Plum header, white voting board with red, amber, blue and teal bars. Also known as a multi-agent recommender demo or counterfactual explanation demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;600;700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Colour belongs to the four agents. Everything else is plum, white and ink. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #17101a);
+  --ink: light-dark(#1f1423, #f6f0f7);
+  --mute: light-dark(#675b6c, #b8abbd);
+  --line: light-dark(#dcd5de, #3b2f40);
+  --soft: light-dark(#f5f1f6, #241a28);
+  --band: light-dark(#2f1238, #2b1433);
+  --a0: light-dark(#d93a2b, #d5392c); --t0: #ffffff;
+  --a1: light-dark(#f0a202, #ce8f19); --t1: #1a1200;
+  --a2: light-dark(#2563c9, #2f74d8); --t2: #ffffff;
+  --a3: light-dark(#12a594, #2fae9d); --t3: #001a17;
+  --narrow: "Sofia Sans Extra Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip;
+  font: 400 16px/1.5 "Sofia Sans", "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p, ul, ol, table { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font-family: var(--narrow); font-weight: 800; line-height: 1; text-wrap: balance; }
+h2 { font-size: clamp(32px, 5vw, 44px); }
+h3 { font-size: 17px; font-weight: 700; line-height: 1.3; }
+p { max-width: 66ch; text-wrap: pretty; }
+cite { font-style: normal; font-weight: 600; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--a2); outline-offset: 2px; border-radius: 3px; }
+table { border-collapse: collapse; width: 100%; }
+th { font-weight: 500; text-align: start; }
+.wrap { max-width: 1240px; margin-inline: auto; padding-inline: max(16px, 4vw); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mute { color: var(--mute); }
+.small { font-size: 14px; line-height: 1.45; }
+.a0 { --c: var(--a0); --t: var(--t0); } .a1 { --c: var(--a1); --t: var(--t1); }
+.a2 { --c: var(--a2); --t: var(--t2); } .a3 { --c: var(--a3); --t: var(--t3); }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<style>
+header { background: var(--band); color: #fff; padding-block: clamp(20px, 3.4vw, 40px) clamp(18px, 2.6vw, 32px); }
+header :focus-visible { outline-color: #fff; }
+header h1 { font-size: clamp(44px, 8vw, 68px); line-height: .94; }
+.head { display: grid; gap: 16px 56px; align-items: end; }
+.liked { color: #d9c9de; margin-top: 8px; line-height: 1.4; }
+.pick { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; }
+.pick fieldset { border: 0; margin: 0; padding: 0; }
+.pick legend { padding: 0; margin-bottom: 5px; font-size: 14px; color: #d9c9de; }
+.seg { display: flex; gap: 4px; }
+.seg button { flex: 1 1 0; min-height: 44px; padding: 4px 6px; text-align: center; line-height: 1.15; font-weight: 600; border-radius: 6px; background: #ffffff1f; }
+.seg button:hover { background: #ffffff38; }
+.seg button[aria-pressed="true"] { background: #fff; color: #2f1238; }
+@media (min-width: 900px) { .head { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+</style>
+<header>
+  <div class="wrap head">
+    <div>
+      <h1 id="title">Ten films</h1>
+      <p class="liked" id="liked"></p>
+    </div>
+    <div class="pick">
+      <fieldset><legend>User</legend><div class="seg" id="users"></div></fieldset>
+      <fieldset><legend>Candidate films come from</legend><div class="seg" id="sources"></div></fieldset>
+    </div>
+  </div>
+</header>
+
+<style>
+.stage { display: grid; gap: 26px 56px; padding-block: clamp(20px, 3.4vw, 44px) clamp(28px, 4vw, 56px); }
+.stage > * > h2 { margin-bottom: 6px; }
+.panel { margin-top: 12px; table-layout: fixed; }
+.panel th, .panel td { padding: 3px 2px; text-align: center; vertical-align: middle; }
+.panel tr > :first-child { text-align: start; width: 25%; font-size: 15px; line-height: 1.15; padding-inline-end: 6px; }
+.panel thead th { vertical-align: top; font: 700 17px/1 var(--narrow); padding-bottom: 4px; }
+.panel thead b { white-space: nowrap; font-weight: inherit; }
+@media (max-width: 385px) { .panel thead b { white-space: normal; } }
+.panel thead i { display: block; height: 8px; border-radius: 4px; background: var(--c); margin-bottom: 7px; }
+.panel .off { opacity: .4; }
+.panel .credit td { font: 800 26px/1 var(--narrow); padding-block: 6px; }
+.panel .taste td button, .panel .taste td span { display: grid; place-items: center; width: 100%; min-height: 44px; padding: 2px; text-align: center; font: 600 17px/1 var(--narrow); border-radius: 6px; }
+.panel .taste td button { border: 1.5px solid var(--line); }
+.panel .taste td button:enabled:hover { border-color: var(--ink); }
+.panel .taste td button.changed { background: var(--c); color: var(--t); border-color: var(--c); }
+.panel .taste td span { color: var(--mute); }
+.switch { width: 46px; height: 44px; display: grid; place-items: center; margin-inline: auto; }
+.switch::before { content: ""; grid-area: 1/1; width: 44px; height: 26px; border-radius: 13px; background: var(--line); transition: background .15s; }
+.switch::after { content: ""; grid-area: 1/1; width: 20px; height: 20px; border-radius: 50%; background: #fff; transform: translateX(-9px); transition: transform .15s; }
+.switch[aria-checked="true"]::before { background: var(--c); }
+.switch[aria-checked="true"]::after { transform: translateX(9px); }
+.told { margin-top: 12px; }
+.more { min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.more:hover { text-decoration-thickness: 3px; }
+.solid { min-height: 44px; padding: 0 18px; border-radius: 6px; background: var(--ink); color: var(--bg); font-weight: 600; }
+.lead { font-size: 17px; margin-block: 8px 6px; }
+@media (max-width: 899px) {
+  .wide, .panel:not(.open) .taste, .agents:not(:has(.open)) .told { display: none; }
+  #agents-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 900px) {
+  .stage { grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); }
+  .agents { position: sticky; top: 20px; align-self: start; }
+  #taste-toggle { display: none; }
+}
+
+.note { margin-top: 12px; padding: 14px 16px; background: var(--soft); border-radius: 8px; display: grid; gap: 10px; justify-items: start; }
+.board { margin-top: 14px; border-block: 3px solid var(--ink); }
+.film { border-top: 1px solid var(--line); background: var(--bg); }
+.film:first-child { border-top: 0; }
+.film > button { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 4px; padding: 10px 0 12px; align-items: start; }
+.film > button:hover { background: var(--soft); }
+.place { font: 800 34px/1 var(--narrow); grid-row: 1 / span 2; }
+.name { font: 700 25px/1.05 var(--narrow); overflow-wrap: anywhere; }
+.name small { font: 400 14px/1.3 "Sofia Sans", system-ui, sans-serif; color: var(--mute); margin-inline-start: 4px; }
+.name small + small, .name .meta { display: block; margin: 2px 0 0; }
+.move { font-size: 14px; font-weight: 700; white-space: nowrap; background: var(--ink); color: var(--bg); border-radius: 4px; padding: 1px 7px; margin-inline-start: 8px; }
+.total { font: 800 30px/1 var(--narrow); text-align: end; padding-inline-start: 10px; }
+.bar { grid-column: 2 / -1; display: flex; gap: 2px; height: 22px; margin-top: 8px; }
+.bar i { background: var(--c); color: var(--t); font: 600 14px/22px "Sofia Sans", system-ui, sans-serif; text-align: center; }
+.bar i:last-child { border-radius: 0 4px 4px 0; }
+.votes-for { container-type: inline-size; }
+@container (min-width: 600px) {
+  .film > button { grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1.05fr) 52px; align-items: center; padding-block: 9px; }
+  .film > button > * { grid-row: 1; } .bar { grid-column: 3; margin: 0; } .total { grid-column: 4; }
+  .why { padding-inline-start: 52px; }
+}
+.next { padding: 14px 0 6px; font-weight: 700; border-top: 3px solid var(--ink); }
+.next + .film { border-top: 0; }
+.film.below .place, .film.below .name, .film.below .total { font-weight: 600; }
+.film.below .bar { height: 12px; } .film.below .bar i { font-size: 0; }
+
+.why { padding-block: 4px 20px; display: grid; gap: 14px; justify-items: start; }
+.votes { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 6px 16px; }
+.votes li { display: flex; gap: 8px; align-items: baseline; line-height: 1.3; }
+.what { table-layout: fixed; }
+.what th, .what td { padding: 4px 0; border-top: 1px solid var(--line); vertical-align: middle; line-height: 1.25; }
+.what thead th { border: 0; font-size: 14px; color: var(--mute); }
+.what tr > :nth-child(2) { width: 74px; } .what tr > :nth-child(3) { width: 104px; }
+.what th button { min-height: 44px; width: 100%; padding-inline-end: 10px; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.what th button:hover { text-decoration-color: var(--ink); }
+.what td { font-weight: 600; }
+.strip { display: flex; gap: 2px; }
+.strip i { width: 9px; height: 16px; border-radius: 2px; border: 1.5px solid var(--mute); }
+.strip i.in { background: var(--ink); border-color: var(--ink); }
+.again { margin-top: 26px; display: grid; gap: 8px; }
+.again .seg { max-width: 460px; }
+.again .seg button { background: var(--soft); }
+.again .seg button:hover { background: var(--line); }
+.again .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+</style>
+<main>
+  <div class="wrap stage">
+    <section class="agents" aria-labelledby="agents-h">
+      <h2 id="agents-h">Four agents vote</h2>
+      <p>Switch an agent off<span class="wide">, or change a taste,</span> and the list changes.</p>
+      <div id="panel"></div>
+      <button class="more" id="taste-toggle" aria-expanded="false">Change their tastes</button>
+      <p class="told small" id="told"></p>
+      <p class="told small mute">Tastes in a box can be changed. The pilot did not run the other combinations. Credit shares out the ten films between the agents (Shapley values), so it adds up to 10.</p>
+    </section>
+    <section class="votes-for" aria-labelledby="board-h">
+      <h2 id="board-h">Their joint top 10</h2>
+      <p class="lead" id="lead"></p>
+      <p class="small mute">Tap a film to see why it is here.</p>
+      <div id="note" aria-live="polite"></div>
+      <ol class="board" id="board"></ol>
+      <p class="small mute" style="margin-top:8px">The bars are points: 10 for first place on an agent's list, down to 1 for tenth.</p>
+      <div class="again">
+        <h3>Ask the same question again</h3>
+        <p id="again"></p>
+        <div class="seg" id="cells" role="group" aria-label="Repeat"></div>
+      </div>
+    </section>
+  </div>
+
+<style>
+.band { border-top: 1px solid var(--line); padding-block: clamp(32px, 5vw, 64px); }
+.band > .wrap { display: grid; gap: 18px; }
+.sheet { table-layout: fixed; }
+.sheet th, .sheet td { padding: 3px 2px; border-top: 1px solid var(--line); vertical-align: middle; }
+.sheet thead th { border: 0; vertical-align: bottom; }
+.sheet .n { width: 28px; font: 800 22px/1 var(--narrow); }
+.sheet .v { width: 43px; text-align: center; }
+.sheet .p { display: none; text-align: end; font: 700 20px/1 var(--narrow); }
+.sheet thead button { width: 100%; min-height: 56px; display: grid; align-content: end; gap: 5px; font: 700 14px/1 var(--narrow); }
+.sheet thead .v { padding-inline: 1px; }
+.sheet thead .v button { justify-items: center; text-align: center; font-size: 13px; }
+.sheet thead button::after { content: ""; height: 4px; width: 100%; border-radius: 2px; background: var(--c, var(--line)); }
+.sheet thead button[aria-pressed="true"]::after { height: 9px; background: var(--c, var(--ink)); }
+.sheet td.f { font: 600 19px/1.1 var(--narrow); padding-block: 7px; }
+.sheet td.f small { font: 400 14px/1.2 "Sofia Sans", system-ui, sans-serif; color: var(--mute); display: block; }
+.sheet .v b { display: grid; place-items: center; height: 32px; border-radius: 5px; font: 700 18px/1 var(--narrow); background: color-mix(in srgb, var(--c) 20%, var(--bg)); }
+.sheet .v b.mid { background: color-mix(in srgb, var(--c) 46%, var(--bg)); }
+.sheet .v b.high { background: var(--c); color: var(--t); }
+.sheet .cut > * { border-top: 3px solid var(--ink); }
+@media (min-width: 700px) { .sheet .v { width: 15%; } .sheet .n { width: 48px; } .sheet .p { display: table-cell; width: 84px; } .sheet thead button, .sheet thead .v button { font-size: 18px; } .sheet td.f { font-size: 22px; } }
+
+.two { display: grid; gap: 36px 56px; }
+@media (min-width: 900px) { .two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rows { display: grid; gap: 14px; margin-top: 14px; }
+.row-h { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; line-height: 1.3; }
+.row-h b { margin-inline-start: auto; font: 700 20px/1 var(--narrow); }
+.track { position: relative; height: 16px; background: var(--soft); border-radius: 0 4px 4px 0; margin-top: 5px; }
+.track > i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--c, var(--ink)); }
+.track > u { position: absolute; inset-block: -5px; width: 0; border-inline-start: 1.5px dashed var(--mute); }
+.track.over > u { border-color: var(--mute); }
+.spread { position: relative; margin: 14px 8px 0; border-top: 1px solid var(--line); }
+.spread i { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--bg); }
+.ends { position: relative; height: 20px; margin: 10px 8px -8px; }
+.ends span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ends span:first-child { transform: none; margin-left: -8px; } .ends span:last-child { transform: translateX(-100%); margin-left: 8px; }
+.say { display: grid; gap: 24px 56px; }
+@media (min-width: 900px) { .say { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.say li { display: grid; gap: 6px; align-content: start; border-top: 6px solid var(--c); padding-top: 12px; }
+.say dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; margin: 4px 0 0; }
+.say dt { color: var(--mute); } .say dd { margin: 0; font-weight: 600; }
+</style>
+  <section class="band" aria-labelledby="sheet-h"><div class="wrap">
+    <h2 id="sheet-h">All the ballots</h2>
+    <p>Each number is the place an agent gave the film. Tap an agent to read its list from first to tenth.</p>
+    <table class="sheet" id="sheet"></table>
+    <p class="small mute" id="nobody"></p>
+  </div></section>
+
+  <section class="band" aria-labelledby="split-h"><div class="wrap">
+    <h2 id="split-h">Where they split</h2>
+    <div class="two">
+      <div><h3>Films two agents have in common</h3>
+        <p class="small mute" id="noise"></p>
+        <ul class="rows" id="pairs"></ul></div>
+      <div><h3>Films they disagree on most</h3>
+        <p class="small mute">Where each agent placed the film.</p>
+        <div class="ends small mute" id="ends" aria-hidden="true"></div>
+        <ul class="rows" id="spread"></ul></div>
+      <div><h3>Which sentence sets each agent apart</h3>
+        <p class="small mute">Distance from the Reference's list: 0 is the same list, 1 is nothing in common. Measured by changing one sentence at a time, for the four original agents.</p>
+        <ul class="rows" id="parts"></ul></div>
+      <div><h3>Next to simpler systems</h3>
+        <p class="small mute">How many of the joint ten each would also have picked.</p>
+        <ul class="rows" id="simple"></ul></div>
+    </div>
+  </div></section>
+
+  <section class="band" aria-labelledby="say-h"><div class="wrap">
+    <h2 id="say-h">What the agents say, and what we measured</h2>
+    <p>An agent's own reason can sound right and still be wrong. So we changed one sentence at a time, kept everything else the same, and counted how many of its ten films changed.</p>
+    <ul class="say" id="say"></ul>
+  </div></section>
+
+<style>
+.effect { display: grid; gap: 4px; }
+.effect .axis { position: relative; height: 24px; margin-inline: 8px; }
+.effect .axis::before { content: ""; position: absolute; inset: 11.5px 0 auto; border-top: 1px solid var(--line); }
+.effect .axis u { position: absolute; inset-block: 0; border-inline-start: 1.5px dashed var(--mute); }
+.effect .axis i { position: absolute; top: calc(5px + var(--y, 0px)); width: 14px; height: 14px; margin-inline-start: -7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
+.effect .axis i.open { background: var(--bg); border: 3px solid var(--ink); }
+.effect .axis s { position: absolute; top: 10px; height: 4px; background: var(--ink); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.key span { display: inline-flex; gap: 8px; align-items: center; }
+.key i { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); } .key i.open { background: none; border: 3px solid var(--ink); }
+.checks { display: grid; gap: 14px; margin-top: 14px; }
+.checks li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 12px; line-height: 1.35; }
+.checks b { justify-self: start; align-self: start; font-size: 14px; padding: 2px 9px; border-radius: 4px; border: 1.5px solid var(--ink); }
+.checks .PASS { background: var(--ink); color: var(--bg); }
+.checks small { grid-column: 2; font-size: 14px; color: var(--mute); }
+.how { counter-reset: s; display: grid; gap: 18px 40px; }
+@media (min-width: 700px) { .how { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .how { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.how li { counter-increment: s; border-top: 3px solid var(--ink); padding-top: 10px; }
+.how li::before { content: counter(s); font: 800 34px/1 var(--narrow); display: block; margin-bottom: 4px; }
+details summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+pre { margin: 10px 0 0; padding: 16px; background: var(--soft); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 ui-monospace, "Cascadia Mono", Menlo, monospace; }
+pre mark { background: var(--c); color: var(--t); border-radius: 3px; padding: 1px 3px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { min-height: 44px; padding: 0 14px; border-radius: 6px; border: 1.5px solid var(--line); font-weight: 600; display: inline-flex; gap: 8px; align-items: center; }
+.tabs button[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); }
+footer { background: var(--band); color: #d9c9de; padding-block: 28px; font-size: 14px; }
+footer a { color: #fff; }
+</style>
+  <section class="band" aria-labelledby="found-h"><div class="wrap">
+    <h2 id="found-h">What the whole pilot shows</h2>
+    <p>Popularity is the sentence that moves the lists. Changing the other tastes did little more than showing the same films in another order.</p>
+    <div class="two">
+      <div><h3>Extra change in the list, beyond a reshuffle</h3>
+        <p class="small mute">0 means the sentence did no more than reordering the 20 films. The scale is the same distance as above.</p>
+        <p class="key small" id="key"></p>
+        <ul class="rows" id="effects"></ul></div>
+      <div><h3>How popular the chosen films are</h3>
+        <p class="small mute">Average popularity of an agent's ten films. 100 is the most rated film in MovieLens, and only the popularity sentence was changed.</p>
+        <ul class="rows" id="shift"></ul></div>
+      <div><h3>Do the explanations hold up?</h3>
+        <p class="small mute" id="checks-for"></p>
+        <ul class="checks" id="checks"></ul></div>
+      <div><h3>How far to trust this</h3>
+        <ul class="rows" style="gap:8px">
+          <li>Two users and one small model. This shows the method works, not what most people would like.</li>
+          <li>Counting both wordings of a question as one, the popularity effect has p&nbsp;=&nbsp;0.06 after correction, just above the usual 0.05 limit.</li>
+          <li>The two film sources ran on different computers, so compare them with care.</li>
+          <li>We did not test whether users would enjoy the films more.</li>
+        </ul></div>
+    </div>
+  </div></section>
+
+  <section class="band" aria-labelledby="how-h"><div class="wrap">
+    <h2 id="how-h">How it works</h2>
+    <ol class="how">
+      <li>A recommender picks 20 films the user has not rated: 10 popular and 10 little-known. <span id="about"></span></li>
+      <li>Each agent ranks its ten favourites on its own. It never sees the popularity numbers or the other lists.</li>
+      <li>A fixed rule in code adds up the points (Borda count). A tie goes to the film the recommender scored higher.</li>
+      <li>The explanations are filled in from the counted votes and saved answers. No language model writes them.</li>
+    </ol>
+    <details id="prompt"><summary>Read the exact question an agent was asked</summary>
+      <div class="tabs" id="prompt-tabs"></div>
+      <pre id="prompt-text"></pre>
+    </details>
+  </div></section>
+</main>
+<footer><div class="wrap">
+  <p id="credit"></p>
+  <p style="margin-top:8px">Film data: MovieLens, GroupLens Research, University of Minnesota. F. M. Harper and J. A. Konstan (2015), <a href="https://doi.org/10.1145/2827872">The MovieLens Datasets: History and Context</a>.</p>
+</div></footer>
+
+<script id="data" type="application/json">/*DATA*/</script>
+
+<script id="engine">
+// The counting rules, the same as pilot/decision.py and pilot/metrics.py.
+// tests/test_frontend.py runs this block and compares it with those modules.
+const TOP = 10;
+
+// ballots: [{agent, list}]. Films are numbered best recommender score first, so the lower number wins a tie.
+function tally(ballots) {
+  const points = {}, ranks = {};
+  for (const { agent, list } of ballots) list.forEach((film, i) => {
+    points[film] = (points[film] || 0) + TOP - i;
+    (ranks[film] = ranks[film] || {})[agent] = i + 1;
+  });
+  const order = Object.keys(points).map(Number).sort((a, b) => points[b] - points[a] || a - b);
+  return { points, ranks, order, top: order.slice(0, TOP) };
+}
+
+const shared = (a, b) => a.filter(x => b.includes(x)).length;
+
+// Rank-biased overlap of two top-10 lists: 1 = identical, 0 = nothing in common.
+function rbo(a, b, p = 0.9) {
+  let sum = 0, overlap = 0;
+  for (let d = 1; d <= a.length; d++) {
+    overlap = shared(a.slice(0, d), b.slice(0, d));
+    sum += overlap / d * p ** d;
+  }
+  return overlap / a.length * p ** a.length + (1 - p) / p * sum;
+}
+
+// Exact Shapley values. value(mask) is the worth of the players whose bits are set.
+function shapley(n, value) {
+  const v = Array.from({ length: 2 ** n }, (_, mask) => value(mask));
+  const fact = k => k < 2 ? 1 : k * fact(k - 1);
+  return Array.from({ length: n }, (_, i) => v.reduce((sum, without, mask) => {
+    if (mask >> i & 1) return sum;
+    const size = [...mask.toString(2)].filter(b => b === "1").length;
+    return sum + fact(size) * fact(n - size - 1) / fact(n) * (v[mask | 1 << i] - without);
+  }, 0));
+}
+
+// How much of the joint top 10 each agent accounts for. Adds up to 1.
+function credit(ballots) {
+  const joint = tally(ballots).top;
+  return shapley(ballots.length, mask =>
+    mask ? shared(tally(ballots.filter((_, i) => mask >> i & 1)).top, joint) / TOP : 0);
+}
+
+const flip = (code, slot) => code.slice(0, slot) + (code[slot] === "0" ? "1" : "0") + code.slice(slot + 1);
+
+// Splits an agent's distance from the Reference over its changed sentences. null if a run is missing.
+function sentenceParts(cell, code) {
+  const slots = [...code].flatMap((bit, i) => bit === "1" ? [i] : []);
+  const persona = mask => [...code].map((bit, i) => bit === "1" && mask >> slots.indexOf(i) & 1 ? "1" : "0").join("");
+  for (let mask = 0; mask < 2 ** slots.length; mask++) if (!cell[persona(mask)]) return null;
+  const parts = shapley(slots.length, mask => 1 - rbo(cell["0000"].list, cell[persona(mask)].list));
+  return slots.map((slot, i) => ({ slot, part: parts[i] }));
+}
+
+// The votes of a panel in one repeat. null if one of its personas was not run.
+function ballotsOf(cell, panel) {
+  const active = panel.map((a, agent) => ({ ...a, agent })).filter(a => a.on);
+  return active.every(a => cell[a.code]) ? active.map(a => ({ agent: a.agent, list: cell[a.code].list })) : null;
+}
+
+// Every single change that can be made to a panel with saved answers.
+function singleChanges(user, panel) {
+  const cells = Object.values(user.answers), out = [];
+  const working = panel.filter(a => a.on).length;
+  panel.forEach((a, agent) => {
+    const put = change => panel.map((b, i) => i === agent ? { ...b, ...change } : b);
+    if (!a.on || working > 1) out.push({ kind: a.on ? "off" : "on", agent, panel: put({ on: !a.on }) });
+    if (a.on) [...a.code].forEach((_, slot) => {
+      const code = flip(a.code, slot);
+      if (cells.every(c => c[code])) out.push({ kind: "flip", agent, slot, level: +code[slot], panel: put({ code }) });
+    });
+  });
+  return out;
+}
+
+function promptText(source, user, cellKey, code, slots) {
+  const order = user.answers[cellKey].order;
+  const fill = { h: i => user.history[i], t: i => slots[i].sentences[+code[i]],
+                 c: i => user.films[order[i]].title, g: i => user.films[order[i]].genres.join(", ") };
+  return source.prompts[cellKey[0]].replace(/\{([htcg])(\d+)\}|\{genres\}/g, (_, k, i) => k ? fill[k](+i) : user.genres);
+}
+</script>
+
+<script>
+{
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const { agents: AGENTS, slots: SLOTS, sources: SOURCES } = DATA;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const original = () => AGENTS.map(a => ({ on: true, code: a.code }));
+const state = { source: 0, user: 0, cell: 0, panel: original(), film: null, sort: "joint", told: 0, every: false, tastes: false, prompt: 0 };
+
+// ---------------------------------------------------------------- words
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = n => WORDS[n] ?? n;
+const Cap = s => s[0].toUpperCase() + s.slice(1);
+const the = i => `the ${AGENTS[i].name}`;
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+const and = (list, last = "and") => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} ${last} ${list.at(-1)}`;
+const split = title => { const m = title.match(/^(.*) \((\d{4})\)$/); return m ? { name: m[1], year: m[2] } : { name: title, year: "" }; };
+const film = (user, f) => `<cite>${esc(split(user.films[f].title).name)}</cite>`;
+const place = (t, f) => t.order.indexOf(f) + 1;
+const inTop = (t, f) => t.top.includes(f);
+const placeText = p => p === 0 ? "no votes" : nth(p);
+const LIKES = [["liked well-known films", "liked little-known films"], ["liked many genres", "kept to a few genres"],
+               ["wanted familiar films", "wanted something different"], ["favoured blue", "favoured green"]];
+const changeText = c => c.kind === "off" ? `without ${the(c.agent)}` : c.kind === "on" ? `with ${the(c.agent)} back`
+  : `if ${the(c.agent)} ${LIKES[c.slot][c.level]}`;
+const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+
+// ---------------------------------------------------------------- everything the page shows, from the state
+function look() {
+  const source = SOURCES[state.source], user = source.users[state.user];
+  const keys = Object.keys(user.answers), key = keys[state.cell], cell = user.answers[key];
+  if (!Object.values(user.answers).every(c => ballotsOf(c, state.panel))) state.panel = original();
+  const ballots = ballotsOf(cell, state.panel), now = tally(ballots), before = tally(ballotsOf(cell, original()));
+  const changed = state.panel.some((a, i) => !a.on || a.code !== AGENTS[i].code);
+  return { source, user, keys, key, cell, ballots, now, before, changed, active: ballots.map(b => b.agent) };
+}
+
+const button = (id, act, label, pressed, extra = "") =>
+  `<button id="${id}" data-act="${act}" aria-pressed="${pressed}" ${extra}>${label}</button>`;
+
+function drawHeader(v) {
+  const { user, source } = v;
+  $("title").textContent = `Ten films for user ${user.id}`;
+  $("liked").innerHTML = `Recently liked ${and(user.history.map(t => esc(split(t).name)))}.`;
+  $("users").innerHTML = source.users.map((u, i) => button(`user-${i}`, `user:${i}`, u.id, i === state.user)).join("");
+  $("sources").innerHTML = SOURCES.map((s, i) => button(`source-${i}`, `source:${i}`, esc(s.short), i === state.source, `title="${esc(s.about)}"`)).join("");
+}
+
+// The explanation above the list. Every number in it is computed from the votes.
+function drawLead(v) {
+  const { now, ballots, active } = v;
+  const n = active.length, all = now.top.filter(f => Object.keys(now.ranks[f]).length === n).length;
+  const text = [];
+  if (n === 1) text.push(`Only ${the(active[0])} votes, so this is its own list.`);
+  else {
+    text.push(all === 0 ? `No film is on all ${word(n)} lists.` : `${Cap(word(all))} of these films ${all === 1 ? "is" : "are"} on all ${word(n)} lists.`);
+    const share = credit(ballots), top = Math.max(...share), first = active.filter((_, i) => top - share[i] < 0.005);
+    text.push(first.length === n ? `They shaped the result equally.` : `${Cap(and(first.map(the)))} shaped the result most.`);
+  }
+  if (!v.changed) {
+    const totals = SLOTS.map(() => 0);
+    for (const a of AGENTS) for (const p of sentenceParts(v.cell, a.code) ?? []) totals[p.slot] += p.part;
+    const sum = totals.reduce((a, b) => a + b, 0), best = totals.indexOf(Math.max(...totals));
+    if (sum > 0) text.push(`The ${SLOTS[best].label.toLowerCase()} sentence explains ${Math.round(100 * totals[best] / sum)}% of the split.`);
+  }
+  $("lead").innerHTML = text.join(" ");
+}
+
+function drawPanel(v) {
+  const share = credit(v.ballots), cells = Object.values(v.user.answers);
+  const column = (i, inner) => `<td class="a${i}">${inner}</td>`;
+  $("panel").innerHTML = `<table class="panel ${state.tastes ? "open" : ""}">
+    <thead><tr><td></td>${AGENTS.map((a, i) => `<th scope="col" class="a${i}"><i></i>${esc(a.name).replace(/\S+-\S+/, "<b>$&</b>")}</th>`).join("")}</tr></thead><tbody>
+    <tr><th scope="row">Votes</th>${AGENTS.map((a, i) => column(i, `<button class="switch" id="on-${i}" data-act="on:${i}" role="switch" aria-checked="${state.panel[i].on}" aria-label="${esc(a.name)} votes" ${state.panel[i].on && v.active.length === 1 ? 'disabled title="At least one agent has to vote"' : ""}></button>`)).join("")}</tr>
+    <tr class="credit"><th scope="row">Credit</th>${AGENTS.map((_, i) => column(i, v.active.includes(i) ? (10 * share[v.active.indexOf(i)]).toFixed(1) : "–")).join("")}</tr>
+    ${SLOTS.map((s, j) => `<tr class="taste"><th scope="row">${esc(s.label)}</th>${state.panel.map((a, i) => {
+      const code = flip(a.code, j), text = esc(s.levels[+a.code[j]]), can = cells.every(c => c[code]);
+      const cls = `${a.on ? "" : "off"} ${a.code[j] === AGENTS[i].code[j] ? "" : "changed"}`;
+      return column(i, can ? `<button id="flip-${i}-${j}" data-act="flip:${i}:${j}" class="${cls}" ${a.on ? "" : "disabled"} aria-label="${esc(AGENTS[i].name)}, ${esc(s.label)}: ${text}. Change to ${esc(s.levels[+code[j]])}">${text}</button>`
+        : `<span class="${cls}" title="The pilot did not run this combination">${text}</span>`);
+    }).join("")}</tr>`).join("")}
+  </tbody></table>`;
+  $("taste-toggle").textContent = state.tastes ? "Hide their tastes" : "Change their tastes";
+  $("taste-toggle").setAttribute("aria-expanded", state.tastes);
+  const code = state.panel[state.told].code;
+  $("told").innerHTML = `<b>${Cap(the(state.told))} is told:</b> “${SLOTS.map((s, j) => esc(s.sentences[+code[j]])).join(" ")}”`;
+}
+
+// A film's place under one change, in this repeat and as a count over all repeats.
+function outcomes(v, panel, f) {
+  const all = Object.values(v.user.answers).map(c => inTop(tally(ballotsOf(c, panel)), f));
+  const here = tally(ballotsOf(v.cell, panel));
+  return { place: place(here, f), top: inTop(here, f), all, count: all.filter(Boolean).length };
+}
+
+const strip = all => `<span class="strip" role="img" aria-label="in the top 10 in ${all.filter(Boolean).length} of ${all.length} repeats">${all.map(x => `<i class="${x ? "in" : ""}"></i>`).join("")}</span>`;
+
+function whyFilm(v, f) {
+  const now = outcomes(v, state.panel, f), info = v.user.films[f];
+  const changes = singleChanges(v.user, state.panel).map(c => ({ ...c, ...outcomes(v, c.panel, f) }));
+  const worth = c => 100 * (c.top !== now.top) + 10 * Math.abs(c.count - now.count) + Math.abs((c.place || 21) - (now.place || 21));
+  changes.sort((a, b) => worth(b) - worth(a));
+  const turning = changes.filter(c => c.top !== now.top).map(changeText);
+  const shown = state.every ? changes : changes.slice(0, 4);
+  const rest = turning.length - 3, more = rest < 1 ? "" : `, and after ${rest === 1 ? "one other change" : `${word(rest)} other changes`}`;
+  const verdict = !turning.length ? `No single change would ${now.top ? "take it out of" : "bring it into"} the top 10.`
+    : `It would ${now.top ? "drop out of" : "enter"} the top 10 ${and(turning.slice(0, 3), "or")}${more}.`;
+  return `<div class="why">
+    <ul class="votes">${v.active.map(i => { const r = v.now.ranks[f]?.[i]; return `<li class="a${i}"><span class="dot"></span><span>${esc(AGENTS[i].name)}: ${r ? `<b>${nth(r)}</b>` : "not picked"}</span></li>`; }).join("")}</ul>
+    <p>${verdict} ${info.ratings.toLocaleString("en")} people rated it, more than ${Math.floor(info.pct)}% of films get. The agents were not told this.</p>
+    <table class="what"><thead><tr><th scope="col">Tap a change to try it</th><th scope="col">Place</th><th scope="col">In the top 10</th></tr></thead><tbody>
+      <tr><th scope="row">As it is now</th><td>${placeText(now.place)}</td><td>${strip(now.all)}</td></tr>
+      ${shown.map((c, i) => `<tr><th scope="row"><button id="try-${c.kind}-${c.agent}-${c.slot ?? ""}" data-act="try:${encodeURIComponent(JSON.stringify(c.panel))}:${c.agent}">${Cap(changeText(c))}</button></th><td>${placeText(c.place)}</td><td>${strip(c.all)}</td></tr>`).join("")}
+    </tbody></table>
+    <p class="small mute">Place is for this repeat. Each square is one of the ${word(v.keys.length)} repeats, filled where the film makes the top 10.</p>
+    ${changes.length > 4 ? `<button class="more" id="every" data-act="every">${state.every ? "Show only the biggest changes" : `Show all ${changes.length} changes`}</button>` : ""}
+    ${v.changed ? `<button class="solid" id="undo-here" data-act="undo">Back to the original four</button>` : ""}
+  </div>`;
+}
+
+function filmRow(v, f, below = false) {
+  const p = place(v.now, f), was = place(v.before, f), { name, year } = split(v.user.films[f].title), info = v.user.films[f];
+  const wasTop = inTop(v.before, f), isTop = inTop(v.now, f);
+  const move = !v.changed || p === was ? "" : isTop && !wasTop ? "new" : !isTop && wasTop ? `was ${nth(was)}` : isTop ? (p < was ? `up ${was - p}` : `down ${p - was}`) : "";
+  const open = state.film === f;
+  return `<li class="film ${below ? "below" : ""}" id="film-${f}" data-film="${f}"><button id="open-${f}" data-act="film:${f}" aria-expanded="${open}">
+    <span class="place">${p || "–"}</span>
+    <span class="name">${esc(name)}<small>${year}</small>${move ? ` <span class="move">${move}</span>` : ""}<small class="meta">${esc(info.genres.join(", "))}. ${info.popular ? "Popular" : "Little-known"}.</small></span>
+    <span class="total">${v.now.points[f] ?? 0}<span class="vh"> points</span></span>
+    <span class="bar" aria-hidden="true">${v.active.map(i => { const r = v.now.ranks[f]?.[i], pts = TOP + 1 - r; return r ? `<i class="a${i}" style="width:${100 * pts / 40}%" title="${esc(AGENTS[i].name)}: ${nth(r)} place, ${pts} points">${pts > 1 ? pts : ""}</i>` : ""; }).join("")}</span>
+  </button>${open ? whyFilm(v, f) : ""}</li>`;
+}
+
+function drawNote(v) {
+  if (!v.changed) { $("note").innerHTML = ""; return; }
+  const came = v.now.top.filter(f => !inTop(v.before, f)), left = v.before.top.filter(f => !inTop(v.now, f));
+  const what = state.panel.flatMap((a, i) => !a.on ? [`without ${the(i)}`]
+    : [...a.code].flatMap((bit, j) => bit === AGENTS[i].code[j] ? [] : [`if ${the(i)} ${LIKES[j][+bit]}`]));
+  const names = list => and(list.map(f => film(v.user, f)));
+  const effect = came.length ? `${names(left)} ${left.length > 1 ? "leave" : "leaves"} the top 10, and ${names(came)} ${came.length > 1 ? "come" : "comes"} in.`
+    : v.now.top.every((f, i) => f === v.before.top[i]) ? "nothing changes in the top 10." : "the same ten films stay, in a different order.";
+  const cells = Object.entries(v.user.answers), base = k => tally(ballotsOf(v.user.answers[k], original())).top;
+  const swapped = mean(cells.map(([k, c]) => TOP - shared(base(k), tally(ballotsOf(c, state.panel)).top)));
+  const reshuffled = mean(pairsOf(v.keys).map(([a, b]) => TOP - shared(base(a), base(b))));
+  $("note").innerHTML = `<div class="note"><p>${Cap(and(what))}, ${effect}</p>
+    <p class="small mute">Over all ${word(cells.length)} repeats this swaps ${swapped.toFixed(1)} of the ten films on average. Reshuffling the films alone swaps ${reshuffled.toFixed(1)}.</p>
+    <button class="solid" id="undo" data-act="undo">Back to the original four</button></div>`;
+}
+
+// Repeats with the same wording and a different film order.
+const pairsOf = keys => keys.flatMap((a, i) => keys.slice(i + 1).filter(b => b[0] === a[0]).map(b => [a, b]));
+
+// How steady the joint list is when only the film order or the wording changes.
+function drawAgain(v) {
+  const orders = new Set(v.keys.map(k => k.slice(1))).size, wordings = new Set(v.keys.map(k => k[0])).size;
+  const back = mean(v.keys.filter(k => k !== v.key).map(k => shared(v.now.top, tally(ballotsOf(v.user.answers[k], state.panel)).top)));
+  $("again").textContent = `The agents were asked ${word(v.keys.length)} times, with the films in ${word(orders)} orders and the question in ${word(wordings)} wordings. On average ${back.toFixed(1)} of these ten films come back.`;
+  $("cells").innerHTML = v.keys.map((k, i) => button(`cell-${i}`, `cell:${i}`, i + 1, i === state.cell, `aria-label="Repeat ${i + 1}: film order ${+k.slice(1) + 1}, wording ${k[0]}"`)).join("");
+}
+
+function drawBoard(v) {
+  const next = v.now.order.slice(TOP, TOP + 3), extra = [];
+  if (state.film !== null && !v.now.order.slice(0, TOP + 3).includes(state.film)) extra.push(state.film);
+  const old = new Map([...$("board").querySelectorAll("[data-film]")].map(el => [el.dataset.film, el.getBoundingClientRect().top]));
+  $("board").innerHTML = v.now.top.map(f => filmRow(v, f)).join("")
+    + (next.length + extra.length ? `<li class="next">${next.length ? "Just missed it" : "Further down"}</li>` : "")
+    + [...next, ...extra].map(f => filmRow(v, f, true)).join("");
+  return old;
+}
+
+function slide(old) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const el of $("board").querySelectorAll("[data-film]")) {
+    const y = old.has(el.dataset.film) ? old.get(el.dataset.film) - el.getBoundingClientRect().top : null;
+    if (y) el.animate([{ transform: `translateY(${y}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+    else if (y === null) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420 });
+  }
+}
+
+function drawSheet(v) {
+  const { now, user, active } = v, sort = state.sort !== "joint" && active.includes(+state.sort) ? +state.sort : "joint";
+  const rows = [...now.order];
+  if (sort !== "joint") rows.sort((a, b) => (now.ranks[a][sort] ?? 99) - (now.ranks[b][sort] ?? 99) || place(now, a) - place(now, b));
+  $("sheet").innerHTML = `<thead><tr><th class="n" scope="col"><span class="vh">Joint place</span></th>
+    <th scope="col">${button("sort-joint", "sort:joint", "Joint list", sort === "joint")}</th>
+    ${active.map(i => `<th class="v a${i}" scope="col">${button(`sort-${i}`, `sort:${i}`, esc(AGENTS[i].name), sort === i)}</th>`).join("")}
+    <th class="p small" scope="col">Points</th></tr></thead><tbody>${rows.map((f, i) => {
+      const { name, year } = split(user.films[f].title);
+      return `<tr class="${i === TOP ? "cut" : ""}"><td class="n">${place(now, f)}</td><td class="f">${esc(name)}<small>${year}, ${user.films[f].popular ? "popular" : "little-known"}</small></td>${active.map(a => {
+        const r = now.ranks[f][a];
+        return `<td class="v a${a}">${r ? `<b class="${r < 4 ? "high" : r < 8 ? "mid" : ""}">${r}</b>` : '<span class="vh">not picked</span>'}</td>`;
+      }).join("")}<td class="p">${now.points[f]}</td></tr>`;
+    }).join("")}</tbody>`;
+  const none = user.films.map((_, f) => f).filter(f => !now.points[f]);
+  $("nobody").innerHTML = none.length ? `Nobody picked ${and(none.map(f => esc(split(user.films[f].title).name)))}.` : "Every candidate film was picked by at least one agent.";
+}
+
+const track = (value, of, line, cls = "") => `<div class="track ${cls}"><i style="width:${Math.max(0, 100 * value / of)}%"></i>${line == null ? "" : `<u style="left:${100 * line / of}%"></u>`}</div>`;
+const tag = i => `<span class="a${i} dot"></span>`;
+
+function drawSplits(v) {
+  const { ballots, now, user, active, cell } = v;
+  const noise = mean(active.flatMap(i => pairsOf(v.keys).map(([a, b]) => shared(user.answers[a][state.panel[i].code].list, user.answers[b][state.panel[i].code].list))));
+  $("noise").textContent = active.length < 2 ? "Switch on a second agent to compare lists."
+    : `Out of ten. The dashed line at ${noise.toFixed(1)} is the same agent asked again with the films reshuffled.`;
+  $("pairs").innerHTML = ballots.flatMap((a, i) => ballots.slice(i + 1).map(b => [a, b])).map(([a, b]) => {
+    const n = shared(a.list, b.list);
+    return `<li><div class="row-h">${tag(a.agent)}${esc(AGENTS[a.agent].name)} and ${tag(b.agent)}${esc(AGENTS[b.agent].name)}<b>${n}</b></div>${track(n, TOP, noise)}</li>`;
+  }).join("");
+
+  const spot = r => r > TOP ? 100 : 74 * (r - 1) / (TOP - 1);  // first to tenth, then "not picked" on its own
+  $("ends").innerHTML = [[1, "1st"], [5, "5th"], [10, "10th"], [11, "not picked"]].map(([r, t]) => `<span style="left:${spot(r)}%">${t}</span>`).join("");
+  const range = f => { const r = active.map(i => now.ranks[f][i] ?? TOP + 1); return Math.max(...r) - Math.min(...r); };
+  const split3 = active.length < 2 ? [] : [...now.order].sort((a, b) => range(b) - range(a) || place(now, a) - place(now, b)).slice(0, 4);
+  $("spread").innerHTML = split3.map(f => {
+    const at = {}, most = Math.max(...active.map(i => active.filter(j => (now.ranks[f][j] ?? 11) === (now.ranks[f][i] ?? 11)).length));
+    return `<li><div class="row-h">${film(user, f)}<span class="small mute">${nth(place(now, f))} in the joint list</span></div><div class="spread" style="height:${18 * most - 4}px" role="img" aria-label="${active.map(i => `${esc(AGENTS[i].name)} ${now.ranks[f][i] ? nth(now.ranks[f][i]) : "not picked"}`).join(", ")}">${active.map(i => {
+      const r = now.ranks[f][i] ?? TOP + 1, level = at[r] = (at[r] ?? -1) + 1;
+      return `<i class="a${i}" style="left:${spot(r)}%;top:${level * 18}px" title="${esc(AGENTS[i].name)}"></i>`;
+    }).join("")}</div></li>`;
+  }).join("");
+
+  $("parts").innerHTML = AGENTS.flatMap((a, i) => {
+    const parts = sentenceParts(cell, a.code);
+    return !parts?.length ? [] : [`<li><div class="row-h">${tag(i)}<b style="margin:0">${esc(a.name)}</b></div>${parts.map(p =>
+      `<div class="row-h small" style="margin-top:6px">${esc(SLOTS[p.slot].label)} sentence<b>${p.part.toFixed(2)}</b></div><div class="a${i}">${track(p.part, 1)}</div>`).join("")}</li>`];
+  }).join("");
+
+  const own = user.films.map((_, f) => f).slice(0, TOP);
+  $("simple").innerHTML = [["The recommender on its own", own], ["One agent with no persona", cell.none?.list], ["One agent with a neutral persona", cell.neutral?.list]]
+    .filter(([, list]) => list).map(([name, list]) => { const n = shared(list, now.top); return `<li><div class="row-h">${name}<b>${n}</b></div>${track(n, TOP)}</li>`; }).join("");
+}
+
+function drawSay(v) {
+  const names = { niche: "popularity", narrow: "genres", novelty: "new things", colour: "favourite colour", none: "nothing in particular" };
+  $("say").innerHTML = v.active.map(i => {
+    const code = state.panel[i].code, answer = v.cell[code];
+    const tests = SLOTS.flatMap((s, j) => { const other = v.cell[flip(code, j)]; return other ? [{ slot: s.id, n: TOP - shared(answer.list, other.list) }] : []; }).sort((a, b) => b.n - a.n);
+    const said = tests.find(t => t.slot === answer.says), top = tests[0]?.n ?? 0;
+    const verdict = answer.says === "none" ? "" : !said ? ", which the pilot did not test for this taste"
+      : top === 0 ? ", but no sentence changed its list" : said.n === top ? ", and that sentence did matter most" : ", but another sentence did more";
+    const why = answer.why.trim();
+    const ids = [...new Set(answer.why.match(/C\d\d/g) ?? [])].filter(id => +id.slice(1) >= 1 && +id.slice(1) <= v.cell.order.length);
+    return `<li class="a${i}"><h3>${esc(AGENTS[i].name)}</h3>
+      <p>“${esc(why)}${/[.!?]$/.test(why) ? "" : "…"}”</p>
+      ${ids.length ? `<p class="small mute">${ids.map(id => `${id} is ${esc(split(v.user.films[v.cell.order[+id.slice(1) - 1]].title).name)}`).join(", ")}.</p>` : ""}
+      <dl><dt>It says</dt><dd>${Cap(names[answer.says])}${verdict}</dd><dt>We measured</dt><dd>${tests.map(t => `${Cap(names[t.slot])}: ${t.n === 0 ? "no films change" : `${t.n} of 10 change`}`).join("<br>") || "Not tested"}</dd></dl></li>`;
+  }).join("");
+}
+
+function drawFindings(v) {
+  const with_ = SOURCES.filter(s => s.evidence), lo = -0.05, hi = 0.4, x = e => 100 * (e - lo) / (hi - lo);
+  $("key").innerHTML = with_.map((s, k) => `<span><i class="${k ? "open" : ""}"></i>${esc(s.name)}</span>`).join("");
+  $("effects").innerHTML = SLOTS.map((s, j) => `<li class="effect"><div class="row-h">${esc(s.label)}${s.id === "colour" ? " (should do nothing)" : ""}<b>${with_.map(q => q.evidence.effects[j].effect.toFixed(2).replace("-", "−")).join(" and ")}</b></div>
+    <div class="axis"><u style="left:${x(0)}%"></u>${with_.map((q, k) => `<i class="${k ? "open" : ""}" style="left:${x(q.evidence.effects[j].effect)}%;--y:${k ? 8 : -8}px"></i>`).join("")}</div></li>`).join("");
+  $("shift").innerHTML = with_.map(s => { const p = s.evidence.popularity; return `<li class="effect"><div class="row-h">${esc(s.name)}<b>${p.mainstream} to ${p.niche}</b></div>
+    <div class="axis"><s style="left:${p.niche}%;right:${100 - p.mainstream}%"></s><i style="left:${p.mainstream}%"></i><i class="open" style="left:${p.niche}%"></i></div></li>`; }).join("")
+    + `<li class="key small"><span><i></i>Told to like well-known films</span><span><i class="open"></i>Told to like little-known films</span></li>`;
+  const e = v.source.evidence ?? with_[0].evidence, name = v.source.evidence ? v.source.name : with_[0].name;
+  $("checks-for").textContent = `Five tests on the ${e.calls} saved answers for “${name}”.`;
+  $("checks").innerHTML = e.checks.map(c => `<li><b class="${esc(c.result.split(" ")[0])}">${{ PASS: "Holds", FAIL: "Fails" }[c.result] ?? "Unclear"}</b><span>${esc(c.text)}</span><small>${esc(c.evidence)}</small></li>`).join("");
+}
+
+function drawPrompt(v) {
+  const i = state.prompt, code = state.panel[i].code;
+  $("prompt-tabs").innerHTML = AGENTS.map((a, k) => button(`prompt-${k}`, `prompt:${k}`, `${tag(k)}${esc(a.name)}`, k === i)).join("");
+  let text = esc(promptText(v.source, v.user, v.key, code, SLOTS));
+  SLOTS.forEach((s, j) => { const t = esc(s.sentences[+code[j]]); text = text.replace(t, `<mark class="a${i}">${t}</mark>`); });
+  $("prompt-text").innerHTML = `${esc(DATA.system)}\n\n${text}`;
+  $("about").textContent = SOURCES.map(s => `“${s.short}”: ${s.about}`).join(" ");
+  $("credit").textContent = `Student research project, Tel Aviv University. Every agent's list is a saved answer from ${DATA.model} on ${v.source.dataset}, and the joint lists are counted from them. Nothing here is simulated.`;
+}
+
+// hold: the element that must not move on screen, so that the change happens under the reader's eyes.
+function draw(hold) {
+  const v = look(), focus = document.activeElement?.id, at = hold && $(hold)?.getBoundingClientRect().top;
+  drawHeader(v); drawLead(v); drawPanel(v); drawNote(v);
+  const old = drawBoard(v);
+  drawAgain(v); drawSheet(v); drawSplits(v); drawSay(v); drawFindings(v); drawPrompt(v);
+  if (at != null && $(hold)) scrollBy({ top: $(hold).getBoundingClientRect().top - at, behavior: "instant" });
+  if (focus && document.activeElement?.id !== focus) ($(focus) ?? $("undo-here") ?? $("open-" + state.film))?.focus({ preventScroll: true });
+  slide(old);
+}
+
+// ---------------------------------------------------------------- taps
+const ACT = {
+  user(i) { state.user = +i; state.film = null; },
+  source(i) { state.source = +i; state.user = Math.min(state.user, SOURCES[+i].users.length - 1); state.cell = Math.min(state.cell, Object.keys(SOURCES[+i].users[state.user].answers).length - 1); state.film = null; },
+  cell(i) { state.cell = +i; },
+  on(i) { state.panel[+i].on = !state.panel[+i].on; state.told = +i; },
+  flip(i, j) { state.panel[+i].code = flip(state.panel[+i].code, +j); state.told = state.prompt = +i; },
+  film(f) { state.film = state.film === +f ? null : +f; state.every = false; },
+  try(panel, i) { state.panel = JSON.parse(decodeURIComponent(panel)); state.told = +i; },
+  every() { state.every = !state.every; },
+  undo() { state.panel = original(); },
+  sort(k) { state.sort = k; },
+  prompt(i) { state.prompt = +i; },
+};
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if (!el || el.disabled) return;
+  const [name, ...args] = el.dataset.act.split(":"), row = el.closest("[data-film]");
+  ACT[name](...args);
+  draw(row ? row.id : el.id);
+});
+$("taste-toggle").addEventListener("click", () => { state.tastes = !state.tastes; draw(); });
+draw();
+}
+</script>
+</body>
+</html>

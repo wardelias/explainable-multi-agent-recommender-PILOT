@@ -227,11 +227,13 @@ def analyse(recommender: str = "content", protocol: str = "original") -> tuple[s
         det = [r for r in RunStore(det_path, sets, protocol).records() if r["run_id"] in grid]
         health["determinism_identical"] = sum(r["ranking"] == grid[r["run_id"]]["ranking"] for r in det)
         health["determinism_total"] = len(det)
+    machines = sorted({r["hardware"] for r in runs if r.get("hardware")})
     out["health"] = health
     md += ["## 0. Run health", "",
            f"* {health['calls']} model calls, {health['valid']} valid answers "
            f"({health['needed_retry']} needed a retry), constrained decoding: {health['constrained']}.",
-           f"* Latency per call on CPU: mean {health['mean_latency_s']:.0f} s, median {health['median_latency_s']:.0f} s.",
+           f"* Latency per call: mean {health['mean_latency_s']:.0f} s, median {health['median_latency_s']:.0f} s "
+           f"({', '.join(machines) if machines else 'hardware not recorded in this log'}).",
            f"* Run cells (candidate set x order x wording): {health['cells']}, of which "
            f"{health['complete_cells']} have all {len(C.CONDITIONS)} conditions."]
     if "determinism_total" in health:
