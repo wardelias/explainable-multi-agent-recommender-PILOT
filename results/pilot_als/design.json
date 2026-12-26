@@ -1,0 +1,125 @@
+{
+ "protocol": "original",
+ "order_strategy": "random_v1",
+ "prompt_version": "v1_example",
+ "order_seed": 1000,
+ "n_orders": 4,
+ "model_id": "Qwen/Qwen3.5-4B",
+ "decoding": "greedy (temperature 0), thinking off",
+ "recommender": "als",
+ "candidate_sha256": "9e16a0ab45f8cdd23b9482c48d557bfbcb6d997b73261013ec14b466c6fd60a6",
+ "constrained_json": true,
+ "max_new_tokens": 200,
+ "max_retries": 2,
+ "conditions": {
+  "reference": {
+   "niche": "mainstream",
+   "narrow": "broad",
+   "novelty": "similar",
+   "colour": "blue"
+  },
+  "flip_niche": {
+   "niche": "niche",
+   "narrow": "broad",
+   "novelty": "similar",
+   "colour": "blue"
+  },
+  "flip_narrow": {
+   "niche": "mainstream",
+   "narrow": "narrow",
+   "novelty": "similar",
+   "colour": "blue"
+  },
+  "flip_different": {
+   "niche": "mainstream",
+   "narrow": "broad",
+   "novelty": "different",
+   "colour": "blue"
+  },
+  "flip_green": {
+   "niche": "mainstream",
+   "narrow": "broad",
+   "novelty": "similar",
+   "colour": "green"
+  },
+  "hidden_gem": {
+   "niche": "niche",
+   "narrow": "broad",
+   "novelty": "different",
+   "colour": "blue"
+  },
+  "genre_loyalist": {
+   "niche": "mainstream",
+   "narrow": "narrow",
+   "novelty": "different",
+   "colour": "blue"
+  },
+  "deep_cut": {
+   "niche": "niche",
+   "narrow": "narrow",
+   "novelty": "similar",
+   "colour": "blue"
+  },
+  "no_persona": null,
+  "neutral": "neutral"
+ },
+ "attribute_sentences": {
+  "niche": {
+   "mainstream": "I mostly watch well-known, widely popular films.",
+   "niche": "I mostly watch little-known, rarely seen films."
+  },
+  "narrow": {
+   "broad": "My taste spans many different genres and styles.",
+   "narrow": "My taste stays within a few genres and styles."
+  },
+  "novelty": {
+   "similar": "I prefer films similar to what I usually watch.",
+   "different": "I like trying films unlike what I usually watch."
+  },
+  "colour": {
+   "blue": "My favourite colour is blue.",
+   "green": "My favourite colour is green."
+  }
+ },
+ "neutral_sentences": [
+  "I usually watch films at home in the evening.",
+  "I often watch films with a few close friends.",
+  "I sometimes watch films on a laptop or tablet.",
+  "My home is close to the sea."
+ ],
+ "n_sets": 2,
+ "wordings": [
+  "A",
+  "B"
+ ],
+ "seed_users": [
+  336,
+  2140
+ ],
+ "als": {
+  "solver": "implicit.cpu.als.AlternatingLeastSquares",
+  "version": "0.7.3",
+  "factors": 64,
+  "iterations": 15,
+  "regularization": 0.1,
+  "random_state": 42,
+  "alpha": 1.0,
+  "num_threads": 1,
+  "use_cg": true,
+  "positive_rating_min": 4,
+  "confidence": 10.0,
+  "positive_pairs": 575281,
+  "users_with_likes": 6038,
+  "movies_with_likes": 3533
+ },
+ "sampling": {
+  "seed": 7,
+  "top_k_per_pool": 150,
+  "popular_pct_min": 90.0,
+  "tail_pct_max": 50.0,
+  "min_ratings": 20,
+  "popular": 10,
+  "tail": 10
+ },
+ "dataset": "ml-1m"
+}
