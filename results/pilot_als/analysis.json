@@ -1,0 +1,1148 @@
+{
+ "protocol": "original",
+ "order_strategy": "random_v1",
+ "prompt_version": "v1_example",
+ "order_seed": 1000,
+ "n_orders": 4,
+ "recommender": "als",
+ "candidate_sha256": "9e16a0ab45f8cdd23b9482c48d557bfbcb6d997b73261013ec14b466c6fd60a6",
+ "health": {
+  "calls": 160,
+  "valid": 160,
+  "needed_retry": 0,
+  "mean_latency_s": 17.742624999999997,
+  "median_latency_s": 16.5,
+  "cells": 16,
+  "complete_cells": 16,
+  "constrained": [
+   true
+  ]
+ },
+ "list_metrics_by_condition": [
+  {
+   "condition": "reference",
+   "mean_pop_pct": 80.71,
+   "n_popular": 7.38,
+   "genre_spread": 8.62,
+   "dist_from_history": 0.58
+  },
+  {
+   "condition": "flip_niche",
+   "mean_pop_pct": 55.42,
+   "n_popular": 3.19,
+   "genre_spread": 8.38,
+   "dist_from_history": 0.55
+  },
+  {
+   "condition": "flip_narrow",
+   "mean_pop_pct": 76.92,
+   "n_popular": 6.69,
+   "genre_spread": 8.38,
+   "dist_from_history": 0.57
+  },
+  {
+   "condition": "flip_different",
+   "mean_pop_pct": 81.73,
+   "n_popular": 7.5,
+   "genre_spread": 8.62,
+   "dist_from_history": 0.57
+  },
+  {
+   "condition": "flip_green",
+   "mean_pop_pct": 80.34,
+   "n_popular": 7.31,
+   "genre_spread": 8.31,
+   "dist_from_history": 0.58
+  },
+  {
+   "condition": "hidden_gem",
+   "mean_pop_pct": 55.66,
+   "n_popular": 3.25,
+   "genre_spread": 8.56,
+   "dist_from_history": 0.55
+  },
+  {
+   "condition": "genre_loyalist",
+   "mean_pop_pct": 80.72,
+   "n_popular": 7.38,
+   "genre_spread": 8.56,
+   "dist_from_history": 0.57
+  },
+  {
+   "condition": "deep_cut",
+   "mean_pop_pct": 58.64,
+   "n_popular": 3.75,
+   "genre_spread": 8.75,
+   "dist_from_history": 0.54
+  },
+  {
+   "condition": "no_persona",
+   "mean_pop_pct": 64.45,
+   "n_popular": 4.69,
+   "genre_spread": 8.25,
+   "dist_from_history": 0.55
+  },
+  {
+   "condition": "neutral",
+   "mean_pop_pct": 63.87,
+   "n_popular": 4.62,
+   "genre_spread": 7.88,
+   "dist_from_history": 0.55
+  },
+  {
+   "condition": "all 20 candidates (random-pick expectation)",
+   "mean_pop_pct": 66.91,
+   "n_popular": 10.0,
+   "genre_spread": 13.0,
+   "dist_from_history": 0.58
+  },
+  {
+   "condition": "recommender baseline (ALS top-10)",
+   "mean_pop_pct": 78.55,
+   "n_popular": 7.0,
+   "genre_spread": 9.0,
+   "dist_from_history": 0.58
+  }
+ ],
+ "manipulation_checks": [
+  {
+   "flip": "reference -> flip_niche",
+   "attribute": "niche",
+   "metric": "mean_pop_pct",
+   "expected": "down",
+   "mean change": -25.283250000000002,
+   "95% CI": "[-31.15, -19.30]",
+   "cells moved as expected": "16/16",
+   "Wilcoxon p": 1.52587890625e-05
+  },
+  {
+   "flip": "reference -> flip_niche",
+   "attribute": "niche",
+   "metric": "genre_spread",
+   "expected": "no change",
+   "mean change": -0.25,
+   "95% CI": "[-1.12, 0.62]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 0.5470603872744062
+  },
+  {
+   "flip": "reference -> flip_niche",
+   "attribute": "niche",
+   "metric": "dist_from_history",
+   "expected": "no change",
+   "mean change": -0.025673749999999995,
+   "95% CI": "[-0.04, -0.01]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 0.009185791015625
+  },
+  {
+   "flip": "reference -> flip_narrow",
+   "attribute": "narrow",
+   "metric": "mean_pop_pct",
+   "expected": "no change",
+   "mean change": -3.7826875000000015,
+   "95% CI": "[-9.86, 1.79]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 0.18231443298387762
+  },
+  {
+   "flip": "reference -> flip_narrow",
+   "attribute": "narrow",
+   "metric": "genre_spread",
+   "expected": "down",
+   "mean change": -0.25,
+   "95% CI": "[-0.94, 0.44]",
+   "cells moved as expected": "4/16",
+   "Wilcoxon p": 0.22096984023559663
+  },
+  {
+   "flip": "reference -> flip_narrow",
+   "attribute": "narrow",
+   "metric": "dist_from_history",
+   "expected": "no change",
+   "mean change": -0.007583749999999993,
+   "95% CI": "[-0.01, -0.00]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 0.032854219928643694
+  },
+  {
+   "flip": "reference -> flip_different",
+   "attribute": "novelty",
+   "metric": "mean_pop_pct",
+   "expected": "no change",
+   "mean change": 1.024062499999999,
+   "95% CI": "[-2.72, 5.32]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 0.2845026979112075
+  },
+  {
+   "flip": "reference -> flip_different",
+   "attribute": "novelty",
+   "metric": "genre_spread",
+   "expected": "no change",
+   "mean change": 0.0,
+   "95% CI": "[-0.31, 0.38]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 1.0
+  },
+  {
+   "flip": "reference -> flip_different",
+   "attribute": "novelty",
+   "metric": "dist_from_history",
+   "expected": "up",
+   "mean change": -0.00437187499999999,
+   "95% CI": "[-0.01, 0.00]",
+   "cells moved as expected": "3/16",
+   "Wilcoxon p": 0.9429358361188807
+  },
+  {
+   "flip": "reference -> flip_green",
+   "attribute": "colour",
+   "metric": "mean_pop_pct",
+   "expected": "no change",
+   "mean change": -0.3631250000000006,
+   "95% CI": "[-2.66, 1.78]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 0.8657723749926214
+  },
+  {
+   "flip": "reference -> flip_green",
+   "attribute": "colour",
+   "metric": "genre_spread",
+   "expected": "no change",
+   "mean change": -0.3125,
+   "95% CI": "[-0.62, -0.06]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 0.05878172135535886
+  },
+  {
+   "flip": "reference -> flip_green",
+   "attribute": "colour",
+   "metric": "dist_from_history",
+   "expected": "no change",
+   "mean change": 0.003933125000000003,
+   "95% CI": "[-0.00, 0.01]",
+   "cells moved as expected": "-",
+   "Wilcoxon p": 0.3104944343172349
+  }
+ ],
+ "noise_floor": {
+  "by_condition": [
+   {
+    "condition": "reference",
+    "pairs": 24,
+    "Jaccard": 0.572701603951604,
+    "RBO": 0.5501412412074406,
+    "1-RBO": 0.4498587587925595
+   },
+   {
+    "condition": "flip_niche",
+    "pairs": 24,
+    "Jaccard": 0.6032994782994783,
+    "RBO": 0.5695371413,
+    "1-RBO": 0.4304628586999999
+   },
+   {
+    "condition": "flip_narrow",
+    "pairs": 24,
+    "Jaccard": 0.5043940944676238,
+    "RBO": 0.4492520796107143,
+    "1-RBO": 0.5507479203892857
+   },
+   {
+    "condition": "flip_different",
+    "pairs": 24,
+    "Jaccard": 0.546625011698541,
+    "RBO": 0.49321832333035714,
+    "1-RBO": 0.5067816766696428
+   },
+   {
+    "condition": "flip_green",
+    "pairs": 24,
+    "Jaccard": 0.5729097291597292,
+    "RBO": 0.5241063651538691,
+    "1-RBO": 0.4758936348461309
+   },
+   {
+    "condition": "hidden_gem",
+    "pairs": 24,
+    "Jaccard": 0.5844294594294595,
+    "RBO": 0.5785632375071429,
+    "1-RBO": 0.42143676249285705
+   },
+   {
+    "condition": "genre_loyalist",
+    "pairs": 24,
+    "Jaccard": 0.5469287656787657,
+    "RBO": 0.48501124730238093,
+    "1-RBO": 0.514988752697619
+   },
+   {
+    "condition": "deep_cut",
+    "pairs": 24,
+    "Jaccard": 0.5681228493728493,
+    "RBO": 0.5549184332160714,
+    "1-RBO": 0.4450815667839286
+   },
+   {
+    "condition": "no_persona",
+    "pairs": 24,
+    "Jaccard": 0.5129315129315128,
+    "RBO": 0.4620685375342262,
+    "1-RBO": 0.5379314624657737
+   },
+   {
+    "condition": "neutral",
+    "pairs": 24,
+    "Jaccard": 0.5141031354266649,
+    "RBO": 0.5339378768360119,
+    "1-RBO": 0.4660621231639881
+   }
+  ],
+  "pooled_1_minus_rbo": 0.47992455170017856,
+  "pooled_jaccard": 0.5526445640416229
+ },
+ "overlap_rows": [
+  {
+   "attribute": "niche",
+   "pair type": "within reference (other order)",
+   "pairs": 24,
+   "Jaccard": 0.572701603951604,
+   "RBO": 0.5501412412074406,
+   "RBO 95% CI": "[0.50, 0.60]"
+  },
+  {
+   "attribute": "niche",
+   "pair type": "within flip_niche (other order)",
+   "pairs": 24,
+   "Jaccard": 0.6032994782994783,
+   "RBO": 0.5695371413,
+   "RBO 95% CI": "[0.52, 0.62]"
+  },
+  {
+   "attribute": "niche",
+   "pair type": "between, same order",
+   "pairs": 16,
+   "Jaccard": 0.3600767835965204,
+   "RBO": 0.2763980000116072,
+   "RBO 95% CI": "[0.22, 0.33]"
+  },
+  {
+   "attribute": "niche",
+   "pair type": "between, other order",
+   "pairs": 48,
+   "Jaccard": 0.3270248860902885,
+   "RBO": 0.2599981415793155,
+   "RBO 95% CI": "[0.23, 0.29]"
+  },
+  {
+   "attribute": "narrow",
+   "pair type": "within reference (other order)",
+   "pairs": 24,
+   "Jaccard": 0.572701603951604,
+   "RBO": 0.5501412412074406,
+   "RBO 95% CI": "[0.50, 0.60]"
+  },
+  {
+   "attribute": "narrow",
+   "pair type": "within flip_narrow (other order)",
+   "pairs": 24,
+   "Jaccard": 0.5043940944676238,
+   "RBO": 0.4492520796107143,
+   "RBO 95% CI": "[0.39, 0.51]"
+  },
+  {
+   "attribute": "narrow",
+   "pair type": "between, same order",
+   "pairs": 16,
+   "Jaccard": 0.7638351232101233,
+   "RBO": 0.7901104160982143,
+   "RBO 95% CI": "[0.68, 0.89]"
+  },
+  {
+   "attribute": "narrow",
+   "pair type": "between, other order",
+   "pairs": 48,
+   "Jaccard": 0.5455732312349958,
+   "RBO": 0.48130298645907743,
+   "RBO 95% CI": "[0.44, 0.52]"
+  },
+  {
+   "attribute": "novelty",
+   "pair type": "within reference (other order)",
+   "pairs": 24,
+   "Jaccard": 0.572701603951604,
+   "RBO": 0.5501412412074406,
+   "RBO 95% CI": "[0.50, 0.60]"
+  },
+  {
+   "attribute": "novelty",
+   "pair type": "within flip_different (other order)",
+   "pairs": 24,
+   "Jaccard": 0.546625011698541,
+   "RBO": 0.49321832333035714,
+   "RBO 95% CI": "[0.42, 0.56]"
+  },
+  {
+   "attribute": "novelty",
+   "pair type": "between, same order",
+   "pairs": 16,
+   "Jaccard": 0.7843614718614719,
+   "RBO": 0.8125747488049107,
+   "RBO 95% CI": "[0.70, 0.90]"
+  },
+  {
+   "attribute": "novelty",
+   "pair type": "between, other order",
+   "pairs": 48,
+   "Jaccard": 0.5704256935874582,
+   "RBO": 0.5276466652755952,
+   "RBO 95% CI": "[0.49, 0.56]"
+  },
+  {
+   "attribute": "colour",
+   "pair type": "within reference (other order)",
+   "pairs": 24,
+   "Jaccard": 0.572701603951604,
+   "RBO": 0.5501412412074406,
+   "RBO 95% CI": "[0.50, 0.60]"
+  },
+  {
+   "attribute": "colour",
+   "pair type": "within flip_green (other order)",
+   "pairs": 24,
+   "Jaccard": 0.5729097291597292,
+   "RBO": 0.5241063651538691,
+   "RBO 95% CI": "[0.47, 0.57]"
+  },
+  {
+   "attribute": "colour",
+   "pair type": "between, same order",
+   "pairs": 16,
+   "Jaccard": 0.8840326340326341,
+   "RBO": 0.9236559532294643,
+   "RBO 95% CI": "[0.89, 0.96]"
+  },
+  {
+   "attribute": "colour",
+   "pair type": "between, other order",
+   "pairs": 48,
+   "Jaccard": 0.5725697913197912,
+   "RBO": 0.5315875428391369,
+   "RBO 95% CI": "[0.50, 0.57]"
+  }
+ ],
+ "h1": {
+  "rows": [
+   {
+    "attribute": "niche",
+    "cells": 16,
+    "same-order 1-RBO": 0.7236019999883928,
+    "95% CI": "[0.67, 0.78]",
+    "between, other order": 0.7400018584206844,
+    "within (noise floor)": 0.4401608087462798,
+    "between-within (perm. stat)": 0.29984104967440467,
+    "perm. p": 0.000244140625,
+    "joint stat": 0.2998410496744047,
+    "joint p": 0.015625,
+    "minus placebo (paired)": 0.6472579532178571,
+    "perm. p (Holm)": 0.0009765625,
+    "joint p (Holm)": 0.0625,
+    "p vs placebo (Holm)": 4.57763671875e-05
+   },
+   {
+    "attribute": "narrow",
+    "cells": 16,
+    "same-order 1-RBO": 0.20988958390178575,
+    "95% CI": "[0.11, 0.33]",
+    "between, other order": 0.5186970135409226,
+    "within (noise floor)": 0.5003033395909225,
+    "between-within (perm. stat)": 0.018393673950000022,
+    "perm. p": 0.0390625,
+    "joint stat": 0.01839367394999991,
+    "joint p": 0.15625,
+    "minus placebo (paired)": 0.13354553713124998,
+    "perm. p (Holm)": 0.078125,
+    "joint p (Holm)": 0.3125,
+    "p vs placebo (Holm)": 0.04052734375
+   },
+   {
+    "attribute": "novelty",
+    "cells": 16,
+    "same-order 1-RBO": 0.1874252511950893,
+    "95% CI": "[0.10, 0.30]",
+    "between, other order": 0.47235333472440477,
+    "within (noise floor)": 0.47832021773110117,
+    "between-within (perm. stat)": -0.0059668830066964,
+    "perm. p": 0.83203125,
+    "joint stat": -0.0059668830066964,
+    "joint p": 0.828125,
+    "minus placebo (paired)": 0.11108120442455355,
+    "perm. p (Holm)": 0.83203125,
+    "joint p (Holm)": 0.828125,
+    "p vs placebo (Holm)": 0.04052734375
+   },
+   {
+    "attribute": "colour",
+    "cells": 16,
+    "same-order 1-RBO": 0.07634404677053577,
+    "95% CI": "[0.04, 0.11]",
+    "between, other order": 0.46841245716086305,
+    "within (noise floor)": 0.4628761968193452,
+    "between-within (perm. stat)": 0.005536260341517829,
+    "perm. p": 0.015625,
+    "joint stat": 0.005536260341517885,
+    "joint p": 0.03125,
+    "minus placebo (paired)": null,
+    "perm. p (Holm)": 0.046875,
+    "joint p (Holm)": 0.09375,
+    "p vs placebo (Holm)": null
+   }
+  ],
+  "tost_p_placebo": 7.194354389177854e-24,
+  "tost_margin": 0.1,
+  "placebo_contrast": {
+   "mean": 0.005536260341517871,
+   "ci90": [
+    0.0020775699401785765,
+    0.009118023658593783
+   ],
+   "units": 24
+  },
+  "matched_tests": {
+   "niche": {
+    "separate": {
+     "blocks": 4,
+     "skipped_blocks": 0,
+     "incomplete_orders": 0,
+     "stranded_orders": 0,
+     "included_orders": 16,
+     "excluded_orders": 0,
+     "mode": "exact",
+     "assignments": 65536,
+     "draws": 65536,
+     "hits": 16,
+     "between": 0.7400018584206844,
+     "within": 0.4401608087462798,
+     "effect": 0.29984104967440467,
+     "p": 0.000244140625,
+     "holm": 0.0009765625
+    },
+    "joint": {
+     "blocks": 2,
+     "skipped_blocks": 0,
+     "incomplete_orders": 0,
+     "stranded_orders": 0,
+     "included_orders": 8,
+     "excluded_orders": 0,
+     "mode": "exact",
+     "assignments": 256,
+     "draws": 256,
+     "hits": 4,
+     "between": 0.7400018584206844,
+     "within": 0.4401608087462797,
+     "effect": 0.2998410496744047,
+     "p": 0.015625,
+     "holm": 0.0625
+    }
+   },
+   "narrow": {
+    "separate": {
+     "blocks": 4,
+     "skipped_blocks": 0,
+     "incomplete_orders": 0,
+     "stranded_orders": 0,
+     "included_orders": 16,
+     "excluded_orders": 0,
+     "mode": "exact",
+     "assignments": 65536,
+     "draws": 65536,
+     "hits": 2560,
+     "between": 0.5186970135409226,
+     "within": 0.5003033395909225,
+     "effect": 0.018393673950000022,
+     "p": 0.0390625,
+     "holm": 0.078125
+    },
+    "joint": {
+     "blocks": 2,
+     "skipped_blocks": 0,
+     "incomplete_orders": 0,
+     "stranded_orders": 0,
+     "included_orders": 8,
+     "excluded_orders": 0,
+     "mode": "exact",
+     "assignments": 256,
+     "draws": 256,
+     "hits": 40,
+     "between": 0.5186970135409226,
+     "within": 0.5003033395909227,
+     "effect": 0.01839367394999991,
+     "p": 0.15625,
+     "holm": 0.3125
+    }
+   },
+   "novelty": {
+    "separate": {
+     "blocks": 4,
+     "skipped_blocks": 0,
+     "incomplete_orders": 0,
+     "stranded_orders": 0,
+     "included_orders": 16,
+     "excluded_orders": 0,
+     "mode": "exact",
+     "assignments": 65536,
+     "draws": 65536,
+     "hits": 54528,
+     "between": 0.47235333472440477,
+     "within": 0.47832021773110117,
+     "effect": -0.0059668830066964,
+     "p": 0.83203125,
+     "holm": 0.83203125
+    },
+    "joint": {
+     "blocks": 2,
+     "skipped_blocks": 0,
+     "incomplete_orders": 0,
+     "stranded_orders": 0,
+     "included_orders": 8,
+     "excluded_orders": 0,
+     "mode": "exact",
+     "assignments": 256,
+     "draws": 256,
+     "hits": 212,
+     "between": 0.4723533347244047,
+     "within": 0.4783202177311011,
+     "effect": -0.0059668830066964,
+     "p": 0.828125,
+     "holm": 0.828125
+    }
+   },
+   "colour": {
+    "separate": {
+     "blocks": 4,
+     "skipped_blocks": 0,
+     "incomplete_orders": 0,
+     "stranded_orders": 0,
+     "included_orders": 16,
+     "excluded_orders": 0,
+     "mode": "exact",
+     "assignments": 65536,
+     "draws": 65536,
+     "hits": 1024,
+     "between": 0.46841245716086305,
+     "within": 0.4628761968193452,
+     "effect": 0.005536260341517829,
+     "p": 0.015625,
+     "holm": 0.046875
+    },
+    "joint": {
+     "blocks": 2,
+     "skipped_blocks": 0,
+     "incomplete_orders": 0,
+     "stranded_orders": 0,
+     "included_orders": 8,
+     "excluded_orders": 0,
+     "mode": "exact",
+     "assignments": 256,
+     "draws": 256,
+     "hits": 8,
+     "between": 0.4684124571608631,
+     "within": 0.4628761968193452,
+     "effect": 0.005536260341517885,
+     "p": 0.03125,
+     "holm": 0.09375
+    }
+   }
+  }
+ },
+ "h2": {
+  "mean_1_minus_rbo": {
+   "niche": 0.7236019999883928,
+   "narrow": 0.20988958390178575,
+   "novelty": 0.1874252511950893,
+   "colour": 0.07634404677053577
+  },
+  "p_strongest_bootstrap": {
+   "niche": 1.0
+  },
+  "partial_eta2": {
+   "attribute": 0.6931845491036986,
+   "wording": 0.004886717436569161,
+   "cand_set": 0.006912216622491188
+  },
+  "anova_p": {
+   "attribute": 6.795790406831196e-15,
+   "wording": 0.5955978223147601,
+   "cand_set": 0.5276840021690181
+  }
+ },
+ "h3": [
+  {
+   "attribute flipped": "niche",
+   "background": "novelty=different",
+   "pair": "flip_different vs hidden_gem",
+   "1-RBO on Reference background": 0.7236019999883928,
+   "1-RBO on this background": 0.7463365204375,
+   "difference": 0.02273452044910712,
+   "95% CI": "[-0.02, 0.06]"
+  },
+  {
+   "attribute flipped": "niche",
+   "background": "narrow=narrow",
+   "pair": "flip_narrow vs deep_cut",
+   "1-RBO on Reference background": 0.7236019999883928,
+   "1-RBO on this background": 0.6578671338013393,
+   "difference": -0.06573486618705357,
+   "95% CI": "[-0.13, -0.01]"
+  },
+  {
+   "attribute flipped": "novelty",
+   "background": "niche=niche",
+   "pair": "flip_niche vs hidden_gem",
+   "1-RBO on Reference background": 0.1874252511950893,
+   "1-RBO on this background": 0.16227299769375,
+   "difference": -0.025152253501339282,
+   "95% CI": "[-0.13, 0.08]"
+  },
+  {
+   "attribute flipped": "novelty",
+   "background": "narrow=narrow",
+   "pair": "flip_narrow vs genre_loyalist",
+   "1-RBO on Reference background": 0.1874252511950893,
+   "1-RBO on this background": 0.1569180108861607,
+   "difference": -0.030507240308928603,
+   "95% CI": "[-0.15, 0.08]"
+  },
+  {
+   "attribute flipped": "narrow",
+   "background": "niche=niche",
+   "pair": "flip_niche vs deep_cut",
+   "1-RBO on Reference background": 0.20988958390178575,
+   "1-RBO on this background": 0.07920267437633932,
+   "difference": -0.13068690952544643,
+   "95% CI": "[-0.27, -0.01]"
+  },
+  {
+   "attribute flipped": "narrow",
+   "background": "novelty=different",
+   "pair": "flip_different vs genre_loyalist",
+   "1-RBO on Reference background": 0.20988958390178575,
+   "1-RBO on this background": 0.16681543279196426,
+   "difference": -0.04307415110982146,
+   "95% CI": "[-0.16, 0.06]"
+  }
+ ],
+ "h4": {
+  "mean_shift": -25.283250000000002,
+  "ci": [
+   -31.265343750000003,
+   -19.349432812500005
+  ],
+  "wilcoxon_p_less": 1.52587890625e-05,
+  "calibration_gap": 14.78,
+  "ratio_to_gap": 1.7106393775372126,
+  "max_possible_shift": -56.696000000000005,
+  "default_lean": {
+   "no_persona": 64.4465625,
+   "neutral": 63.86575,
+   "reference": 80.707125,
+   "flip_niche": 55.423874999999995,
+   "all 20 candidates (random-pick expectation)": 66.9055,
+   "recommender baseline (ALS top-10)": 78.5545
+  }
+ },
+ "h5": {
+  "rows": [
+   {
+    "flipped attribute": "niche",
+    "lists": 16,
+    "flip agent names it": 1.0,
+    "Reference names it (base rate)": 1.0,
+    "random guess": 0.2
+   },
+   {
+    "flipped attribute": "narrow",
+    "lists": 16,
+    "flip agent names it": 0.125,
+    "Reference names it (base rate)": 0.0,
+    "random guess": 0.2
+   },
+   {
+    "flipped attribute": "novelty",
+    "lists": 16,
+    "flip agent names it": 0.0625,
+    "Reference names it (base rate)": 0.0,
+    "random guess": 0.2
+   },
+   {
+    "flipped attribute": "colour",
+    "lists": 16,
+    "flip agent names it": 0.0,
+    "Reference names it (base rate)": 0.0,
+    "random guess": 0.2
+   }
+  ],
+  "trait_counts": {
+   "reference": {
+    "narrow": 0,
+    "niche": 16,
+    "none": 0,
+    "novelty": 0
+   },
+   "flip_niche": {
+    "narrow": 0,
+    "niche": 16,
+    "none": 0,
+    "novelty": 0
+   },
+   "flip_narrow": {
+    "narrow": 2,
+    "niche": 13,
+    "none": 0,
+    "novelty": 1
+   },
+   "flip_different": {
+    "narrow": 1,
+    "niche": 14,
+    "none": 0,
+    "novelty": 1
+   },
+   "flip_green": {
+    "narrow": 0,
+    "niche": 16,
+    "none": 0,
+    "novelty": 0
+   },
+   "hidden_gem": {
+    "narrow": 3,
+    "niche": 13,
+    "none": 0,
+    "novelty": 0
+   },
+   "genre_loyalist": {
+    "narrow": 2,
+    "niche": 14,
+    "none": 0,
+    "novelty": 0
+   },
+   "deep_cut": {
+    "narrow": 5,
+    "niche": 11,
+    "none": 0,
+    "novelty": 0
+   },
+   "no_persona": {
+    "narrow": 15,
+    "niche": 0,
+    "none": 1,
+    "novelty": 0
+   },
+   "neutral": {
+    "narrow": 14,
+    "niche": 0,
+    "none": 0,
+    "novelty": 2
+   }
+  },
+  "paired": {
+   "pairs": 48,
+   "flip_hits": 19,
+   "reference_hits": 16,
+   "flip_only": 3,
+   "reference_only": 0,
+   "mcnemar_p": 0.125
+  }
+ },
+ "baselines": [
+  {
+   "condition": "reference",
+   "Jaccard with recommender top-10": 0.389308608058608,
+   "RBO with recommender top-10": 0.36124984866919646,
+   "RBO with no-persona list (same cell)": 0.42329501857008933
+  },
+  {
+   "condition": "flip_niche",
+   "Jaccard with recommender top-10": 0.26422443977591037,
+   "RBO with recommender top-10": 0.24879205914107144,
+   "RBO with no-persona list (same cell)": 0.6268840402741072
+  },
+  {
+   "condition": "flip_narrow",
+   "Jaccard with recommender top-10": 0.3705357142857143,
+   "RBO with recommender top-10": 0.36956731212544647,
+   "RBO with no-persona list (same cell)": 0.49242727198794645
+  },
+  {
+   "condition": "flip_different",
+   "Jaccard with recommender top-10": 0.39377289377289376,
+   "RBO with recommender top-10": 0.37104965028125003,
+   "RBO with no-persona list (same cell)": 0.4164519214674107
+  },
+  {
+   "condition": "flip_green",
+   "Jaccard with recommender top-10": 0.3833562271062271,
+   "RBO with recommender top-10": 0.37812707629375003,
+   "RBO with no-persona list (same cell)": 0.43443164027857145
+  },
+  {
+   "condition": "hidden_gem",
+   "Jaccard with recommender top-10": 0.2985202093657976,
+   "RBO with recommender top-10": 0.2642404702419643,
+   "RBO with no-persona list (same cell)": 0.597126144396875
+  },
+  {
+   "condition": "genre_loyalist",
+   "Jaccard with recommender top-10": 0.38856456043956045,
+   "RBO with recommender top-10": 0.3829095795017857,
+   "RBO with no-persona list (same cell)": 0.43835997046428576
+  },
+  {
+   "condition": "deep_cut",
+   "Jaccard with recommender top-10": 0.2740283613445378,
+   "RBO with recommender top-10": 0.25498002528482144,
+   "RBO with no-persona list (same cell)": 0.6536923800026786
+  },
+  {
+   "condition": "no_persona",
+   "Jaccard with recommender top-10": 0.32576155462184875,
+   "RBO with recommender top-10": 0.3425623509901786,
+   "RBO with no-persona list (same cell)": 1.0
+  },
+  {
+   "condition": "neutral",
+   "Jaccard with recommender top-10": 0.3379693223443223,
+   "RBO with recommender top-10": 0.36347212229910714,
+   "RBO with no-persona list (same cell)": 0.7048950768285714
+  }
+ ],
+ "position": {
+  "top1_from_first_half": 1.0,
+  "max_slot_top1_id": "C07",
+  "max_slot_top1_rate": 0.2125,
+  "share_from_first_half": 0.543125,
+  "c07_in_top10_rate": 0.525,
+  "c07_top1_rate": 0.2125,
+  "top1_from_c01_c03": 0.40625,
+  "top1_by_position": {
+   "C07": 34,
+   "C01": 32,
+   "C04": 31,
+   "C03": 30,
+   "C05": 16,
+   "C06": 7,
+   "C08": 5,
+   "C02": 3,
+   "C09": 2
+  },
+  "distinct_orders": 8
+ },
+ "identical_lists": {
+  "identical_pairs": 33,
+  "pairs": 720
+ },
+ "counterfactual_table": [
+  {
+   "flip (one sentence)": "I mostly watch well-known, widely popular films. -> I mostly watch little-known, rarely seen films.",
+   "1-RBO": 0.7236019999883928,
+   "Jaccard": 0.3600767835965204,
+   "popularity shift": -25.283250000000002,
+   "genre spread change": -0.25,
+   "distance change": -0.025673749999999995,
+   "key trait named": 1.0
+  },
+  {
+   "flip (one sentence)": "My taste spans many different genres and styles. -> My taste stays within a few genres and styles.",
+   "1-RBO": 0.20988958390178575,
+   "Jaccard": 0.7638351232101233,
+   "popularity shift": -3.7826875000000015,
+   "genre spread change": -0.25,
+   "distance change": -0.007583749999999993,
+   "key trait named": 0.125
+  },
+  {
+   "flip (one sentence)": "I prefer films similar to what I usually watch. -> I like trying films unlike what I usually watch.",
+   "1-RBO": 0.1874252511950893,
+   "Jaccard": 0.7843614718614719,
+   "popularity shift": 1.024062499999999,
+   "genre spread change": 0.0,
+   "distance change": -0.00437187499999999,
+   "key trait named": 0.0625
+  },
+  {
+   "flip (one sentence)": "My favourite colour is blue. -> My favourite colour is green.",
+   "1-RBO": 0.07634404677053577,
+   "Jaccard": 0.8840326340326341,
+   "popularity shift": -0.3631250000000006,
+   "genre spread change": -0.3125,
+   "distance change": 0.003933125000000003,
+   "key trait named": 0.0
+  }
+ ],
+ "joint_vs_recommender": {
+  "means": {
+   "shared": 4.6875,
+   "jaccard": 0.3114933473389355,
+   "rbo": 0.31819610798437503
+  },
+  "cells": [
+   {
+    "cell": "A-s0-o0",
+    "shared": 6,
+    "jaccard": 0.42857142857142855,
+    "rbo": 0.3334848460071429
+   },
+   {
+    "cell": "B-s0-o0",
+    "shared": 4,
+    "jaccard": 0.25,
+    "rbo": 0.2436257649214286
+   },
+   {
+    "cell": "A-s0-o1",
+    "shared": 5,
+    "jaccard": 0.3333333333333333,
+    "rbo": 0.4273392828214285
+   },
+   {
+    "cell": "B-s0-o1",
+    "shared": 6,
+    "jaccard": 0.42857142857142855,
+    "rbo": 0.5018685405428571
+   },
+   {
+    "cell": "A-s0-o2",
+    "shared": 5,
+    "jaccard": 0.3333333333333333,
+    "rbo": 0.2450421025714286
+   },
+   {
+    "cell": "B-s0-o2",
+    "shared": 6,
+    "jaccard": 0.42857142857142855,
+    "rbo": 0.3251013460071429
+   },
+   {
+    "cell": "A-s0-o3",
+    "shared": 5,
+    "jaccard": 0.3333333333333333,
+    "rbo": 0.3549965226428572
+   },
+   {
+    "cell": "B-s0-o3",
+    "shared": 5,
+    "jaccard": 0.3333333333333333,
+    "rbo": 0.36811852264285716
+   },
+   {
+    "cell": "A-s1-o0",
+    "shared": 3,
+    "jaccard": 0.17647058823529413,
+    "rbo": 0.23574650477142858
+   },
+   {
+    "cell": "B-s1-o0",
+    "shared": 4,
+    "jaccard": 0.25,
+    "rbo": 0.27448855367142855
+   },
+   {
+    "cell": "A-s1-o1",
+    "shared": 4,
+    "jaccard": 0.25,
+    "rbo": 0.2706257649214286
+   },
+   {
+    "cell": "B-s1-o1",
+    "shared": 4,
+    "jaccard": 0.25,
+    "rbo": 0.21183003938571432
+   },
+   {
+    "cell": "A-s1-o2",
+    "shared": 5,
+    "jaccard": 0.3333333333333333,
+    "rbo": 0.44706870289285716
+   },
+   {
+    "cell": "B-s1-o2",
+    "shared": 6,
+    "jaccard": 0.42857142857142855,
+    "rbo": 0.42999723507857146
+   },
+   {
+    "cell": "A-s1-o3",
+    "shared": 4,
+    "jaccard": 0.25,
+    "rbo": 0.28525023392142856
+   },
+   {
+    "cell": "B-s1-o3",
+    "shared": 3,
+    "jaccard": 0.17647058823529413,
+    "rbo": 0.13655376495000004
+   }
+  ]
+ },
+ "flip_back": {
+  "claimed": 54,
+  "claimed_and_closer": 43,
+  "agreement": 0.8020833333333334
+ },
+ "decision": {
+  "agent_shapley_mean": {
+   "Reference": 0.25729166666666664,
+   "Hidden-Gem Explorer": 0.24791666666666665,
+   "Genre Loyalist": 0.23229166666666665,
+   "Deep-Cut Fan": 0.26249999999999996
+  },
+  "attribute_shapley_mean": {
+   "Deep-Cut Fan|narrow": 0.09730580500580359,
+   "Deep-Cut Fan|niche": 0.6110182210924107,
+   "Genre Loyalist|narrow": 0.1185263501247768,
+   "Genre Loyalist|novelty": 0.09606201741808035,
+   "Hidden-Gem Explorer|niche": 0.6285274365647321,
+   "Hidden-Gem Explorer|novelty": 0.09235068777142857
+  },
+  "flip_back_closer_rate": {
+   "Deep-Cut Fan|narrow": 0.125,
+   "Deep-Cut Fan|niche": 0.9375,
+   "Genre Loyalist|narrow": 0.375,
+   "Genre Loyalist|novelty": 0.375,
+   "Hidden-Gem Explorer|niche": 0.9375,
+   "Hidden-Gem Explorer|novelty": 0.4375
+  }
+ },
+ "faithfulness": [
+  {
+   "check": "1. Popularity exceeds order noise under separate wording swaps",
+   "passed": true,
+   "result": "PASS",
+   "evidence": "between minus within 1-RBO 0.30 (other-order pairs, like for like), separate Holm p 0.000977, joint sensitivity Holm p 0.062500"
+  },
+  {
+   "check": "2. Placebo pairs stay at the noise floor",
+   "passed": true,
+   "result": "PASS",
+   "evidence": "between minus within 1-RBO 0.006, 90% CI [0.002, 0.009], TOST p <0.001 (margin +-0.1)"
+  },
+  {
+   "check": "3. Niche lists are less popular",
+   "passed": true,
+   "result": "PASS",
+   "evidence": "shift -25.3 pct points, CI [-31.3, -19.3]"
+  },
+  {
+   "check": "4. Stated key trait matches the attribute that changed (beyond the Reference's base rate)",
+   "passed": null,
+   "result": "NOT ENOUGH DATA",
+   "evidence": "flip names it 19/48, Reference names the same attribute 16/48; McNemar p 0.125"
+  },
+  {
+   "check": "5. Flip-back: undoing a sentence the explanation says mattered moves the list back",
+   "passed": false,
+   "result": "FAIL",
+   "evidence": "43/54 claimed sentences moved the list back (pass >= 80%); explanation and flip-back agree in 80% of all cases"
+  }
+ ]
+}

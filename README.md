@@ -14,7 +14,8 @@ their lists, and every explanation is backed by counterfactual runs.
 [Run ALS](#run-als) · [Original content experiment](PILOT.md)
 
 The original 160 calls used content-based selection. The ALS extension includes two
-trained candidate sets. Its agent experiment starts with an empty run log.
+trained candidate sets. Its 160 agent calls are in [results/pilot_als](results/pilot_als/summary.md);
+see the [half-page summary](PILOT_SUMMARY.md).
 
 ## Project Goal
 
@@ -193,6 +194,11 @@ Method references include [Hu, Koren and Volinsky (2008)](https://doi.org/10.110
 the [implicit CPU solver](https://benfred.github.io/implicit/api/models/cpu/als.html)
 and [GroupLens MovieLens 1M](https://grouplens.org/datasets/movielens/1m/).
 
+## MovieLens 32M data preparation
+
+`python -m pilot.data32m` downloads ml-32m, trains ALS and writes 10 experiment lists and one
+dry-run list to `results/data_ml32m/`. The lists are not connected to the agent runner yet.
+
 ## Original pilot
 
 A small version of the full design above, on MovieLens 1M with the 4B development model on CPU:
@@ -234,8 +240,7 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 
 The [original pilot](PILOT.md) recorded 160 valid content-based calls on 14 December 2026.
 Its niche sentence reduced popularity by 13.7 percentile points. The ALS candidate
-sets were generated separately on 16 December. The agent effects for those sets
-remain to be measured. The proposed MovieLens 32M study is a separate experiment.
+sets were generated separately on 16 December, and their 160 agent calls ran on 26 December. The proposed MovieLens 32M study is a separate experiment.
 
 ## Team
 

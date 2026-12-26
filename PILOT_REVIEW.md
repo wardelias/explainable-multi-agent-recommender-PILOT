@@ -34,10 +34,12 @@ For user 336, *Sleepy Hollow (1999)* occupied C07 in orders 1 and 2. It ranked f
 
 ## Four grids
 
+The V2 grid was run after this review was written. Its counts below about pending records predate that run.
+
 | Grid | Candidates and tie-breaker | Protocol | Run folder | Saved agent runs |
 | --- | --- | --- | --- | ---: |
 | V1 | Content | original | `results/pilot/` | 160 |
-| V2 | ALS | original | `results/pilot_als/` | 0 |
+| V2 | ALS | original | `results/pilot_als/` | 160 |
 | V3 | Content | balanced | `results/pilot_balanced/` | 0 |
 | V4 | ALS | balanced | `results/pilot_als_balanced/` | 0 |
 
