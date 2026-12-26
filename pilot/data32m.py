@@ -76,6 +76,14 @@ def embed(movies: pd.DataFrame):
     return model.encode(texts, batch_size=256, normalize_embeddings=True, show_progress_bar=True)
 
 
+def liked_genres(ratings: pd.DataFrame, movies: pd.DataFrame, user) -> dict:
+    """How often each genre appears among the films the user rated 4 or higher."""
+    liked = ratings[(ratings.user_id == user) & (ratings.rating >= C.HISTORY_MIN_RATING)]
+    genres = movies.loc[liked.movie_id, "genres"].explode()
+    counts = genres[genres != "(no genres listed)"].value_counts()
+    return dict(sorted(((g, int(n)) for g, n in counts.items()), key=lambda kv: (-kv[1], kv[0])))
+
+
 def prepare(folder, n_lists: int = N_LISTS, n_dry_run: int = N_DRY_RUN,
             min_ratings: int = MIN_RATINGS, embed_fn=embed) -> dict:
     from pilot.als import fit_scores
@@ -92,6 +100,7 @@ def prepare(folder, n_lists: int = N_LISTS, n_dry_run: int = N_DRY_RUN,
         s["role"] = "experiment" if i < n_lists else "dry_run"
         s["quartile"] = str(users.loc[user, "quartile"])
         s["mainstreaminess"] = round(float(users.loc[user, "mainstreaminess"]), 2)
+        s["liked_genres"] = liked_genres(ratings, movies, user)
         sets.append(s)
     return {
         "recommender": "als", "dataset": "ml-32m", "als": params,

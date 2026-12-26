@@ -1,0 +1,231 @@
+"""Main experiment on MovieLens 32M: the agents re-rank the saved candidate lists.
+
+    python -m pilot.run32m --dry-run       # the separate trial user first: 108 calls
+    python -m pilot.run32m                 # the ten experiment users: 1,080 calls
+    python -m pilot.run32m --determinism   # repeat 18 finished calls and compare
+
+Stop at any time and run the same command again: finished calls are skipped.
+In Colab, add --out /content/drive/MyDrive/main32m so answers survive a disconnect.
+
+Design (work plan): 16 personas (4 attributes x 2 levels) + 2 controls = 18 conditions,
+10 users, 3 candidate orders, 2 wordings. Differences from the 1M pilot prompt: the
+user's favourite genres, no example IDs in the format line, tidier film titles.
+"""
+
+import argparse
+import datetime as dt
+import itertools
+import json
+import re
+import statistics
+import time
+from pathlib import Path
+
+from pilot import config as C
+from pilot.agent import rank, shuffled_order
+from pilot.data32m import OUT_PATH
+from pilot.experiment import fingerprint, validate_sets
+from pilot.prompts import build_messages, candidate_id
+from pilot.tracking import RunStore
+
+RESULTS_DIR = C.ROOT / "results" / "main_ml32m"
+N_ORDERS = 3
+TOP_GENRES = 3
+TAGS = {"experiment": "main_ml32m", "recommender": "als", "prompt_version": "v3_genres",
+        "order_strategy": "random_v1", "order_seed": C.ORDER_SEED, "n_orders": N_ORDERS}
+
+# "mainstream-broad-similar-blue" ... "niche-narrow-different-green", then the two controls.
+CONDITIONS = {
+    **{"-".join(values): dict(zip(C.SLOTS, values))
+       for values in itertools.product(*(C.ATTRIBUTES[slot] for slot in C.SLOTS))},
+    "no_persona": None,
+    "neutral": "neutral",
+}
+
+ARTICLE = r"(The|A|An|Les|La|Le|L'|Il|El|Das|Der|Die)"
+
+
+def tidy_title(title: str) -> str:
+    """'Hunt, The (Jagten) (2012)' -> 'The Hunt (Jagten) (2012)', also inside the brackets.
+
+    pilot.data.readable_title only handles titles without a second name. The saved
+    candidate file is left as it is; this applies to the prompt text.
+    """
+    def move(name, article):
+        return article + ("" if article.endswith("'") else " ") + name
+
+    title = re.sub(r"\((a\.k\.a\. )?([^()]*), " + ARTICLE + r"\)",
+                   lambda m: f"({m[1] or ''}{move(m[2], m[3])})", title)
+    return re.sub(r"^([^(]*?), " + ARTICLE + r"(?= \()", lambda m: move(m[1], m[2]), title)
+
+
+def favourite_genres(cset: dict) -> list[str]:
+    """The user's most frequent genres among liked films. IMAX is a format, not a genre."""
+    ranked = sorted(cset["liked_genres"].items(), key=lambda kv: (-kv[1], kv[0]))
+    return [genre for genre, _ in ranked if genre != "IMAX"][:TOP_GENRES]
+
+
+def taste_sentences(condition: str) -> list[str] | None:
+    spec = CONDITIONS[condition]
+    if spec is None:
+        return None
+    if spec == "neutral":
+        return list(C.NEUTRAL_SENTENCES)
+    return [C.ATTRIBUTES[slot][spec[slot]] for slot in C.SLOTS]
+
+
+def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str) -> dict:
+    """Within one (user, order, wording) only the persona block differs between conditions."""
+    order = shuffled_order(len(cset["candidates"]), set_idx, order_idx, TAGS["order_strategy"],
+                           n_orders=N_ORDERS)
+    shown = [{**cset["candidates"][i], "title": tidy_title(cset["candidates"][i]["title"])} for i in order]
+    history = [{**h, "title": tidy_title(h["title"])} for h in cset["history"]]
+    ids = [candidate_id(i) for i in range(1, len(shown) + 1)]
+    return {
+        "messages": build_messages(history, taste_sentences(condition), shown, wording,
+                                   "v2_no_example", favourite_genres(cset)),
+        "ids": ids,
+        "id_to_movie": {cid: c["movie_id"] for cid, c in zip(ids, shown)},
+        "order": [c["movie_id"] for c in shown],
+    }
+
+
+def load_sets(path: Path = OUT_PATH) -> dict:
+    if not path.exists():
+        raise SystemExit(f"{path} is missing. Run python -m pilot.data32m first.")
+    sets = json.loads(path.read_text(encoding="utf-8"))
+    validate_sets(sets, "als")
+    if sets.get("dataset") != "ml-32m" or not all("liked_genres" in s for s in sets["sets"]):
+        raise SystemExit(f"{path} is not a MovieLens 32M candidate file with liked_genres")
+    return sets
+
+
+def grid(sets: dict, role: str = "experiment"):
+    """Wording A first, so one full wording exists early."""
+    users = [i for i, s in enumerate(sets["sets"]) if s["role"] == role]
+    for wording in C.WORDINGS:
+        for set_idx in users:
+            for order_idx in range(N_ORDERS):
+                for condition in CONDITIONS:
+                    yield condition, set_idx, order_idx, wording
+
+
+def run_id(condition, set_idx, order_idx, wording) -> str:
+    return f"{wording}-s{set_idx}-o{order_idx}-{condition}"
+
+
+class Store(RunStore):
+    """The pilot's append-only JSONL store, checked against this experiment's prompts."""
+
+    def __init__(self, path: Path, sets: dict):
+        self.path, self.sets = path, sets
+        self.tags = {**TAGS, "candidate_sha256": fingerprint(sets)}
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+    def _validate(self, record: dict) -> None:
+        if any(record.get(k) != v for k, v in self.tags.items()):
+            raise ValueError(f"{self.path} was written with different candidates or settings")
+        cell = tuple(record[k] for k in ("condition", "set_idx", "order_idx", "wording"))
+        expected = make_request(cell[0], self.sets["sets"][cell[1]], *cell[1:])
+        if (record["run_id"] != run_id(*cell) or record["order"] != expected["order"]
+                or record["prompt"] != expected["messages"][1]["content"]):
+            raise ValueError(f"{self.path}: {record['run_id']} does not match the current prompts")
+
+
+def run_one(llm, sets: dict, condition, set_idx, order_idx, wording) -> dict:
+    cset = sets["sets"][set_idx]
+    req = make_request(condition, cset, set_idx, order_idx, wording)
+    start = time.perf_counter()
+    res = rank(llm, req["messages"], req["ids"])
+    out = res["output"] or {}
+    ranking_ids = out.get("ranking")
+    spec = CONDITIONS[condition]
+    return {
+        "run_id": run_id(condition, set_idx, order_idx, wording),
+        "condition": condition,
+        "levels": spec if isinstance(spec, dict) else None,
+        "set_idx": set_idx,
+        "user_id": cset["user_id"],
+        "order_idx": order_idx,
+        "wording": wording,
+        "order": req["order"],  # movie ids in the order shown (C01..C20)
+        "valid": res["valid"],
+        "ranking_ids": ranking_ids,
+        "ranking": [req["id_to_movie"][x] for x in ranking_ids] if ranking_ids else None,
+        "rationale": out.get("rationale"),
+        "key_trait": out.get("key_trait"),
+        "n_attempts": len(res["attempts"]),
+        "attempts": res["attempts"],
+        "prompt": req["messages"][1]["content"],
+        "seconds_total": round(time.perf_counter() - start, 2),
+        "model_id": llm.model_id,
+        "constrained": llm.constrained,
+        "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def run(args, make_llm) -> None:
+    sets = load_sets()
+    role = "dry_run" if args.dry_run else "experiment"
+    name = "dry_run" if args.dry_run else "runs"
+    main_store = Store(args.out / f"{name}.jsonl", sets)
+    finished = main_store.records()
+    cells = list(grid(sets, role))
+
+    if args.determinism:
+        by_id = {r["run_id"]: r for r in finished}
+        first_user = cells[0][1]
+        cells = [t for t in cells if t[1:] == (first_user, 0, "A") and run_id(*t) in by_id]
+        if len(cells) < len(CONDITIONS):
+            raise SystemExit(f"Finish the first {len(CONDITIONS)} calls in {main_store.path} first")
+        store = Store(args.out / f"{name}_determinism.jsonl", sets)
+    else:
+        store = main_store
+
+    previous = store.records() if args.determinism else finished
+    if any(r["model_id"] != args.model for r in finished + previous):
+        raise SystemExit(f"A different model produced the existing answers in {args.out}")
+    done = {r["run_id"] for r in previous}
+    todo = [t for t in cells if run_id(*t) not in done][: args.limit]
+    n_done = sum(run_id(*t) in done for t in cells)
+    print(f"{role}: {n_done} of {len(cells)} already done, {len(todo)} to run", flush=True)
+
+    if todo:
+        llm = make_llm(args.model)
+        started = time.perf_counter()
+        for i, cell in enumerate(todo, start=1):
+            record = store.append(run_one(llm, sets, *cell))
+            per_call = (time.perf_counter() - started) / i
+            print(f"[{i}/{len(todo)}] {record['run_id']:<40} valid={record['valid']} "
+                  f"{record['seconds_total']:.0f}s | ETA {per_call * (len(todo) - i) / 60:.0f} min", flush=True)
+
+    records = store.records()
+    if not records:
+        return
+    typical = statistics.median(r["seconds_total"] for r in records)
+    total = len(list(grid(sets)))
+    print(f"valid answers: {sum(r['valid'] for r in records)}/{len(records)} | median {typical:.1f}s per call "
+          f"-> about {typical * total / 3600:.1f} hours for all {total:,} calls")
+    if args.determinism:
+        same = [r["ranking"] == by_id[r["run_id"]]["ranking"] for r in records]
+        print(f"determinism: {sum(same)}/{len(same)} repeated calls gave the identical top-10")
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--dry-run", action="store_true", help="use the separate trial user")
+    ap.add_argument("--determinism", action="store_true", help="repeat finished calls and compare")
+    ap.add_argument("--limit", type=int, default=None, help="stop after this many new calls")
+    ap.add_argument("--model", default=C.MODEL_ID)
+    ap.add_argument("--out", type=Path, default=RESULTS_DIR, help="folder for the answers")
+
+    def make_llm(model_id):
+        from pilot.llm import LocalLLM  # heavy import only when actually running
+
+        return LocalLLM(model_id)
+
+    run(ap.parse_args(argv), make_llm)
+
+
+if __name__ == "__main__":
+    main()

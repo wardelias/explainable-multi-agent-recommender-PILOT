@@ -197,7 +197,29 @@ and [GroupLens MovieLens 1M](https://grouplens.org/datasets/movielens/1m/).
 ## MovieLens 32M data preparation
 
 `python -m pilot.data32m` downloads ml-32m, trains ALS and writes 10 experiment lists and one
-dry-run list to `results/data_ml32m/`. The lists are not connected to the agent runner yet.
+dry-run list to `results/data_ml32m/`, with each user's genre counts. The saved lists are
+committed, so the step below does not need the download.
+
+### Run the agents on the 32M lists
+
+In Colab with a T4 GPU, from the project folder:
+
+```bash
+pip install -r requirements.txt
+python -m pilot.run32m --dry-run                  # separate trial user: 108 calls
+python -m pilot.run32m --dry-run --determinism    # repeat 18 of them and compare
+python -m pilot.run32m                            # ten users: 1,080 calls
+```
+
+The grid follows the work plan: 16 personas (4 attributes x 2 levels) and 2 controls, 10 users,
+3 candidate orders, 2 wordings. Answers are written to `results/main_ml32m/` as they arrive, and
+the same command resumes after a stop. A Colab disconnect deletes local files, so mount Google
+Drive and add `--out /content/drive/MyDrive/main32m` for long runs.
+
+Compared with the 1M pilot, the shared part of the prompt adds the user's top 3 genres among
+films rated 4 or higher (IMAX left out), the format line has no example IDs, and titles such as
+`Hunt, The (Jagten)` read `The Hunt (Jagten)`. Analysis of these runs is not written yet, and
+they are saved as JSON lines only (no MLflow).
 
 ## Original pilot
 
