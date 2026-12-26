@@ -94,3 +94,62 @@ def build_graph(llm, sets: dict, stored: dict | None, protocol="original"):
     g.add_node("explain", explain)
     g.add_edge("decide", "explain")
     g.add_edge("explain", END)
+    return g.compile()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    C.add_grid_args(ap)
+    ap.add_argument("--replay", action="store_true")
+    ap.add_argument("--set", type=int, default=0)
+    ap.add_argument("--order", type=int, default=0)
+    ap.add_argument("--wording", default="A")
+    args = ap.parse_args()
+
+    directory = C.results_dir(args.recommender, args.protocol)
+    sets = load_sets(args.recommender)
+    grid = {r["run_id"]: r for r in RunStore(directory / "runs.jsonl", sets, args.protocol).records()}
+    required = ["flip_niche", "flip_narrow", "flip_different"]
+    if args.replay:
+        required.extend(C.DEMO_AGENTS)
+    for condition in required:
+        name = run_id(condition, args.set, args.order, args.wording)
+        if not grid.get(name, {}).get("valid"):
+            raise SystemExit(f"Missing valid {name}. Run python -m pilot.run --recommender {args.recommender} --protocol {args.protocol} first.")
+    stored, llm = None, None
+    if args.replay:
+        stored = grid
+    else:
+        from pilot.llm import LocalLLM
+
+        sample = grid[run_id("flip_niche", args.set, args.order, args.wording)]
+        llm = LocalLLM(sample["model_id"], constrained=sample["constrained"])
+    graph = build_graph(llm, sets, stored, args.protocol)
+    state = graph.invoke({"set_idx": args.set, "order_idx": args.order, "wording": args.wording,
+                          "agent_outputs": {}})
+
+    # same answers as in the grid? (greedy decoding -> they should be)
+    for cond, out in state["agent_outputs"].items():
+        rec = grid.get(run_id(cond, args.set, args.order, args.wording))
+        out["same_as_grid"] = bool(rec and rec["ranking"] == out["ranking"])
+
+    cset = sets["sets"][args.set]
+    result = {
+        **C.protocol_tags(args.protocol),
+        "recommender": args.recommender, "candidate_sha256": fingerprint(sets),
+        "cell": {"set_idx": args.set, "order_idx": args.order, "wording": args.wording,
+                 "user_id": cset["user_id"]},
+        "history": cset["history"], "candidates": cset["candidates"],
+        "agents": state["agent_outputs"], "decision": state["decision"],
+        "explanation": state["explanation"],
+        "graph_mermaid": graph.get_graph().draw_mermaid(),
+    }
+    path = directory / "demo_run.json"
+    path.write_text(json.dumps(result, indent=1, ensure_ascii=False, default=list), encoding="utf-8")
+    print(state["explanation"])
+    print("\nsame top-10 as in the grid:", {c: o["same_as_grid"] for c, o in state["agent_outputs"].items()})
+    print(f"wrote {path}")
+
+
+if __name__ == "__main__":
+    main()

@@ -94,3 +94,31 @@ def build(recommender="content", protocol="original"):
     with gr.Blocks(title="Explainable multi-agent recommender - pilot") as demo:
         gr.Markdown(f"# Explainable multi-agent recommender ({recommender}, {protocol})\n"
                     "Four persona agents re-rank the same 20 candidates **independently**; a Borda count "
+                    "in code combines their lists; the explanation is a template filled with numbers "
+                    "from counterfactual runs (no LLM).")
+        cell = gr.Dropdown(cells, value=cells[0], label="Run cell (wording-set-order)")
+        header = gr.Markdown()
+        with gr.Accordion("Personas (the only part of the prompt that differs)", open=False):
+            personas = gr.Markdown()
+        gr.Markdown("### Each agent's top-10")
+        agents = gr.Dataframe(interactive=False, wrap=True,
+                              column_widths=["7%", "23.25%", "23.25%", "23.25%", "23.25%"])
+        gr.Markdown("### Joint top-10 (Borda) and 3 alternatives")
+        joint = gr.Dataframe(interactive=False, wrap=True)
+        with gr.Row():
+            shap = gr.Dataframe(label="Shapley value per agent (adds up to 1)", interactive=False, scale=1)
+            attr = gr.Dataframe(label="Shapley over persona sentences: how the agent's 1-RBO from the "
+                                      "Reference, and its popularity shift, split over its flipped sentences",
+                                interactive=False, scale=2)
+        text = gr.Textbox(label="What the user sees (template explanation)", lines=26, max_lines=60)
+        gr.Markdown("### Faithfulness checks\n" + faithfulness_md(recommender, protocol))
+        outputs = [header, personas, agents, joint, shap, attr, text]
+        cell.change(lambda c: show(c, sets, store), cell, outputs)
+        demo.load(lambda c: show(c, sets, store), cell, outputs)
+    return demo
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    C.add_grid_args(parser)
+    build(**vars(parser.parse_args())).launch()
