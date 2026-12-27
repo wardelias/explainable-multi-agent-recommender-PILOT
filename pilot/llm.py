@@ -1,9 +1,9 @@
 """Serving (board frame 1): one local Hugging Face model shared by every agent.
 
 Board settings kept: JSON schema, temperature 0 (greedy decoding), thinking off.
-The board serves Qwen3.5-9B with vLLM; the pilot runs the 4B dev model with
-plain transformers on CPU, and uses Outlines for the JSON schema (the board's
-"vLLM or Outlines + Pydantic").
+Both models run with plain transformers, and Outlines enforces the JSON schema (the
+board's "vLLM or Outlines plus Pydantic"): the 4B dev model on a CPU or one T4, the 9B
+model of the final runs split over all GPUs of the machine. vLLM would only be faster.
 
 With greedy decoding the same prompt always gives the same answer, so between
 two runs of the same persona the ONLY thing that changes is the candidate

@@ -14,5 +14,6 @@ data/
 results/pilot/mlflow/
 results/pilot_als/mlflow/
 results/pilot_*/mlflow/
+results/main_ml32m/mlflow/
 mlruns/
 .gradio/

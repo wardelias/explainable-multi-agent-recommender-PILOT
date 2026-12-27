@@ -2,24 +2,30 @@
 
 import argparse
 import json
+import sys
+from types import SimpleNamespace
 
 import pytest
 
+from pilot import config as C
 from pilot import run32m as R
 
 
 class FakeLLM:
-    model_id = "fake"
     constrained = True
 
+    def __init__(self, model_id="fake"):
+        self.model_id, self.asked = model_id, []
+
     def generate(self, messages, schema=None, max_new_tokens=200):
+        self.asked.append((schema["properties"]["rationale"]["maxLength"], max_new_tokens))
         ids = schema["properties"]["ranking"]["items"]["enum"]
         text = json.dumps({"ranking": ids[:10], "rationale": "stand-in", "key_trait": "none"})
         return {"text": text, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0.0, "constrained": True}
 
 
 def args(out, **changes):
-    values = dict(dry_run=False, determinism=False, limit=None, model="fake", out=out)
+    values = vars(R.arguments(["--model", "fake", "--out", str(out), "--no-mlflow"]))
     return argparse.Namespace(**{**values, **changes})
 
 
@@ -88,3 +94,67 @@ def test_a_second_model_is_refused(tmp_path):
     R.run(args(tmp_path, limit=1), lambda model: FakeLLM())
     with pytest.raises(SystemExit):
         R.run(args(tmp_path, model="other"), lambda model: FakeLLM())
+
+
+def test_the_trial_asks_the_4b_model_and_the_experiment_the_9b(tmp_path):
+    asked = []
+    for dry_run in (True, False):
+        R.run(args(tmp_path, dry_run=dry_run, model=None, limit=1), lambda model: asked.append(model) or FakeLLM(model))
+    assert asked == ["Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B"]
+
+
+def test_the_9b_model_is_not_started_on_one_small_gpu(monkeypatch):
+    def gpus(n):
+        return SimpleNamespace(cuda=SimpleNamespace(
+            device_count=lambda: n, get_device_properties=lambda i: SimpleNamespace(total_memory=16.1e9)))
+
+    monkeypatch.setitem(sys.modules, "pilot.llm", SimpleNamespace(LocalLLM=lambda model: f"loaded {model}"))
+    monkeypatch.setitem(sys.modules, "torch", gpus(1))
+    assert R.load_model(C.MODEL_ID) == f"loaded {C.MODEL_ID}"
+    with pytest.raises(SystemExit, match="T4 x2"):
+        R.load_model(C.FINAL_MODEL_ID)
+    monkeypatch.setitem(sys.modules, "torch", gpus(2))
+    assert R.load_model(C.FINAL_MODEL_ID) == f"loaded {C.FINAL_MODEL_ID}"
+
+
+def test_agents_may_write_a_longer_rationale_than_in_the_pilot(tmp_path):
+    from pilot.agent import rank
+
+    llm = FakeLLM()
+    R.run(args(tmp_path, limit=1), lambda model: llm)
+    rank(llm, [{"role": "user", "content": "x"}], [f"C{i:02d}" for i in range(1, 21)])
+    assert llm.asked == [(400, 300), (200, 200)]  # the saved 1M answers were made with 200
+    record = json.loads((tmp_path / "runs.jsonl").read_text(encoding="utf-8"))
+    assert record["rationale_chars"] == 400 and record["max_new_tokens"] == 300
+
+
+def test_a_time_limit_stops_cleanly_and_the_next_run_continues(tmp_path, capsys):
+    R.run(args(tmp_path, dry_run=True, hours=1e-12), lambda model: FakeLLM())
+    assert "107 calls left" in capsys.readouterr().out
+    R.run(args(tmp_path, dry_run=True, hours=5), lambda model: FakeLLM())
+    out = capsys.readouterr().out
+    assert "1 of 108 already done, 107 to run" in out and "calls left" not in out
+
+
+def test_answers_from_before_the_longer_rationale_still_count(tmp_path):
+    """A trial started with the first version of this runner has no rationale settings in its records."""
+    R.run(args(tmp_path, dry_run=True, limit=3), lambda model: FakeLLM())
+    path = tmp_path / "dry_run.jsonl"
+    old = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    path.write_text("".join(json.dumps({k: v for k, v in r.items() if k not in ("rationale_chars", "max_new_tokens")}) + "\n"
+                            for r in old), encoding="utf-8")
+    R.run(args(tmp_path, dry_run=True), lambda model: FakeLLM())
+    assert len(path.read_text(encoding="utf-8").splitlines()) == 108
+
+
+def test_four_rotated_orders_need_two_changed_lines(tmp_path, monkeypatch):
+    """The board's other proposal: every film then visits each quarter of the list once."""
+    monkeypatch.setattr(R, "N_ORDERS", 4)
+    monkeypatch.setattr(R, "TAGS", {**R.TAGS, "order_strategy": "cyclic_v2", "n_orders": 4})
+    sets = R.load_sets()
+    assert len(list(R.grid(sets))) == 1440
+    for set_idx, cset in enumerate(sets["sets"]):
+        orders = [R.make_request("neutral", cset, set_idx, o, "A")["order"] for o in range(4)]
+        assert all({order.index(film["movie_id"]) // 5 for order in orders} == {0, 1, 2, 3} for film in cset["candidates"])
+    R.run(args(tmp_path, dry_run=True), lambda model: FakeLLM())
+    assert len((tmp_path / "dry_run.jsonl").read_text(encoding="utf-8").splitlines()) == 144

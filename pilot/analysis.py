@@ -22,17 +22,15 @@ import pandas as pd
 
 from pilot import config as C
 from pilot.experiment import fingerprint, load_sets
-from pilot.explain import condition_with_flips, explain_cell
+from pilot.explain import condition_with_flips, explain_cell, flip_back
 from pilot.matched import matched_test, pair_distances
 from pilot.metrics import jaccard, list_metrics, pair_metrics, rbo
-from pilot.personas import differing_slots
 from pilot.tracking import RunStore
 
 RNG_SEED = 2024
 N_PERM = 200_000
 N_BOOT = 5_000
 TOST_MARGIN = 0.10
-CLAIM_THRESHOLD = 0.10  # an explanation "claims" a sentence mattered if its Shapley part of 1-RBO >= 0.10
 # TOST_MARGIN: the placebo counts as "at the noise floor" if between-minus-within 1-RBO is within +-0.10
 SLOT_METRIC = {  # manipulation check: which list metric each sentence should move, and which way
     "niche": ("mean_pop_pct", "down"),
@@ -651,14 +649,7 @@ def analyse(recommender: str = "content", protocol: str = "original") -> tuple[s
             for slot, v in a["disagreement_shapley"].items():
                 attr_rows.append({"agent": C.DEMO_AGENTS[agent], "sentence": slot, "part of 1-RBO": v,
                                   "part of pop shift (pct points)": a["pop_shift_shapley"][slot]})
-            # flip-back: undo one of the agent's flipped sentences -> list moves toward the Reference?
-            for slot in differing_slots("reference", agent):
-                rest = frozenset(set(differing_slots("reference", agent)) - {slot})
-                back = condition_with_flips(rest)
-                d_agent = 1 - rbo(lists[cell]["reference"], lists[cell][agent])
-                d_back = 1 - rbo(lists[cell]["reference"], lists[cell][back])
-                flipback.append({"agent": C.DEMO_AGENTS[agent], "undo": slot, "closer": d_back < d_agent,
-                                 "claimed": a["disagreement_shapley"][slot] >= CLAIM_THRESHOLD})
+        flipback += flip_back(lists[cell], e)
     if expl_rows:
         joint_means = pd.DataFrame(joint_pairs)[["shared", "jaccard", "rbo"]].mean().to_dict()
         out["joint_vs_recommender"] = {"means": joint_means, "cells": joint_pairs}

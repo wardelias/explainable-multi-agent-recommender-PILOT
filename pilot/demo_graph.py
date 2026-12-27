@@ -31,7 +31,7 @@ from pilot.experiment import fingerprint, load_sets
 from pilot.explain import explain_cell, render_text
 from pilot.personas import taste_sentences
 from pilot.run import run_id
-from pilot.tracking import RunStore
+from pilot.tracking import RunStore, trace_graph
 
 
 class DemoState(TypedDict):
@@ -104,6 +104,7 @@ def main():
     ap.add_argument("--set", type=int, default=0)
     ap.add_argument("--order", type=int, default=0)
     ap.add_argument("--wording", default="A")
+    ap.add_argument("--no-mlflow", action="store_true")
     args = ap.parse_args()
 
     directory = C.results_dir(args.recommender, args.protocol)
@@ -124,6 +125,8 @@ def main():
 
         sample = grid[run_id("flip_niche", args.set, args.order, args.wording)]
         llm = LocalLLM(sample["model_id"], constrained=sample["constrained"])
+    if not args.no_mlflow:
+        trace_graph(llm, directory / "mlflow")
     graph = build_graph(llm, sets, stored, args.protocol)
     state = graph.invoke({"set_idx": args.set, "order_idx": args.order, "wording": args.wording,
                           "agent_outputs": {}})

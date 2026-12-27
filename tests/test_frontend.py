@@ -1,7 +1,6 @@
 """The web page counts votes in JavaScript. These tests run that code in Node and compare
 every repeat, every subset of agents and every changed sentence with the Python modules."""
 
-import argparse
 import itertools
 import json
 import re
@@ -156,7 +155,7 @@ def test_32m_answers_join_the_page_when_they_exist(data, tmp_path):
             text = json.dumps({"ranking": ids, "rationale": "stand-in", "key_trait": "none"})
             return {"text": text, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0.0, "constrained": True}
 
-    run32m.run(argparse.Namespace(dry_run=True, determinism=False, limit=None, model="fake", out=tmp_path),
+    run32m.run(run32m.arguments(["--dry-run", "--model", "fake", "--out", str(tmp_path), "--no-mlflow"]),
                lambda model: FakeLLM())
     source = F.source_32m(tmp_path)
     assert [len(u["answers"]) for u in source["users"]] == [6]

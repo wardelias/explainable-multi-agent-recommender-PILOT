@@ -123,13 +123,13 @@ def main() -> None:
 
     write_design(sets, not args.free, args.model, args.protocol)
     llm = LocalLLM(args.model, constrained=not args.free)
-    logger = None if args.no_mlflow or args.determinism else MLflowLogger(directory / "mlflow")
+    logger = None if args.no_mlflow else MLflowLogger(directory / "mlflow")
     started = time.perf_counter()
     for i, (condition, set_idx, order_idx, wording) in enumerate(todo, start=1):
         record = run_one(llm, condition, sets["sets"][set_idx], set_idx, order_idx, wording, args.protocol)
         record = store.append(record)
         if logger:
-            logger.log(record)
+            logger.log(record, repeat=args.determinism)
         per_call = (time.perf_counter() - started) / i
         print(
             f"[{i}/{len(todo)}] {record['run_id']:<26} valid={record['valid']} "
