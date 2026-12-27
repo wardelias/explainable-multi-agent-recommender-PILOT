@@ -34,6 +34,8 @@ class LocalLLM:
             model_id, dtype=pick_dtype(), device_map="auto"
         )
         self.model.eval()
+        self.hardware = (torch.cuda.get_device_name(0) if torch.cuda.is_available()
+                         else f"CPU, {torch.get_num_threads()} threads")
         self._generators: dict[str, object] = {}
         self._outlines_model = None
         # One model, several agents: LangGraph may call agents in parallel threads,

@@ -366,6 +366,10 @@ The **Gradio** app shows, for any run cell: the history, the four personas, each
 the joint top-10 with Borda points and 3 alternatives, the Shapley values, the template
 explanation and the faithfulness checks. It reads stored runs, so it needs no model.
 
+*Added on 26 December:* these tables are now the app's second tab. The first tab is a web page for
+users, `docs/index.html`, which also opens without Gradio. It covers the content and ALS grids. See
+the [README](README.md#see-the-pilot).
+
 ## 5. Results
 
 All numbers come from `results/pilot/summary.md`, which `python -m pilot.analysis` regenerates

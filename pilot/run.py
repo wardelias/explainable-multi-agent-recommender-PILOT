@@ -62,6 +62,7 @@ def run_one(llm, condition, cset, set_idx, order_idx, wording, protocol="origina
         "seconds_total": round(time.perf_counter() - start, 2),
         "model_id": llm.model_id,
         "constrained": llm.constrained,
+        "hardware": getattr(llm, "hardware", None),
         "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
     }
 

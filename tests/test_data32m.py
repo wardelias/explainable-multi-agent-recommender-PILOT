@@ -21,7 +21,7 @@ def folder(tmp_path):
         tmp_path / "ratings.csv", index=False)
     pd.DataFrame({"movieId": range(1, n_films + 1),
                   "title": [f"Film {i}, The (1999)" for i in range(1, n_films + 1)],
-                  "genres": ["Drama|Comedy"] * n_films}).to_csv(tmp_path / "movies.csv", index=False)
+                  "genres": ["Drama|Comedy", "Drama", "(no genres listed)", "Action"] * (n_films // 4)}).to_csv(tmp_path / "movies.csv", index=False)
     return tmp_path
 
 
@@ -45,3 +45,7 @@ def test_lists_are_balanced_unseen_and_reproducible(folder):
         assert not set(ids) & set(ratings[ratings.userId == s["user_id"]].movieId)
         assert all(c["n_ratings"] >= 20 for c in s["candidates"])
         assert s["candidates"][0]["title"].startswith("The Film")
+        counts = list(s["liked_genres"].values())
+        assert counts == sorted(counts, reverse=True)
+        assert set(s["liked_genres"]) == {"Drama", "Comedy", "Action"}
+        assert s["liked_genres"]["Drama"] >= s["liked_genres"]["Comedy"]
