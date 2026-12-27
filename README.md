@@ -139,6 +139,7 @@ py -3.12 -m venv .venv
 ```
 
 On Linux, WSL or macOS use `python3 -m venv .venv` and `source .venv/bin/activate`.
+With [uv](https://docs.astral.sh/uv/), `uv venv` and `uv pip install -r requirements.txt` do the same.
 For a CPU-only machine see the first lines of [requirements.txt](requirements.txt)
 before installing. Qwen downloads on first use if absent from the local cache.
 
@@ -222,31 +223,48 @@ committed, so the step below does not need the download.
 
 ### Run the agents on the 32M lists
 
-The easiest way is the notebook: [open it in Colab](https://colab.research.google.com/github/wardelias/explainable-multi-agent-recommender-PILOT/blob/main/notebooks/run_32m.ipynb)
-and choose **Runtime > Run all**. It runs the trial, or the full experiment with the answers
-kept in Google Drive. The same steps by hand, on a machine with a GPU:
+For the trial, [open the notebook in Colab](https://colab.research.google.com/github/wardelias/explainable-multi-agent-recommender-PILOT/blob/main/notebooks/run_32m.ipynb)
+and choose **Runtime > Run all**. The full experiment uses Qwen3.5-9B, which needs about 20 GB of
+GPU memory. That does not fit on Colab's free T4, so the notebook also explains how to run it on
+Kaggle with two T4s. The same steps by hand, on a machine with a GPU:
 
 ```bash
 pip install -r requirements.txt
-python -m pilot.run32m --dry-run                  # separate trial user: 108 calls
+python -m pilot.run32m --dry-run                  # separate trial user: 108 calls, Qwen3.5-4B
 python -m pilot.run32m --dry-run --determinism    # repeat 18 of them and compare
 python -m pilot.analysis32m --dry-run             # describe the trial user
-python -m pilot.run32m                            # ten users: 1,080 calls
+python -m pilot.run32m                            # ten users: 1,080 calls, Qwen3.5-9B
+python -m pilot.run32m --determinism              # repeat 18 of them and compare
 python -m pilot.analysis32m                       # test the hypotheses over the ten users
 ```
 
-The grid follows the work plan: 16 personas (4 attributes x 2 levels) and 2 controls, 10 users,
-3 candidate orders, 2 wordings. Answers are written to `results/main_ml32m/` as they arrive, and
-the same command resumes after a stop. A Colab disconnect deletes local files, so mount Google
-Drive and add `--out /content/drive/MyDrive/main32m` for long runs.
+The grid follows the project board and the work plan: 16 personas (4 attributes x 2 levels) and
+2 controls, 10 users, 3 candidate orders, 2 wordings. Each answer is saved to
+`results/main_ml32m/` as a JSON line when it arrives and logged in MLflow, and the same command
+resumes after a stop. The MLflow store works only on the computer that made it. On another one,
+`python -m pilot.run32m --rebuild-mlflow` fills it from the JSON lines. A Colab disconnect
+deletes local files, so mount Google Drive and add `--out /content/drive/MyDrive/main32m` for
+long runs.
 
-Compared with the 1M pilot, the shared part of the prompt adds the user's top 3 genres among
-films rated 4 or higher (IMAX left out), the format line has no example IDs, and titles such as
-`Hunt, The (Jagten)` read `The Hunt (Jagten)`. These runs are saved as JSON lines only (no MLflow).
+**What changed since the 1M pilot.** Four proposals from the pilot are in: the format line has no
+example IDs, an agent may write 400 characters of rationale instead of 200, each sentence is
+judged against the placebo, and interactions are reported. The shared part of the prompt also
+names the user's top 3 genres among films rated 4 or higher (IMAX left out), as the work plan
+asks. Titles such as `Hunt, The (Jagten)` read `The Hunt (Jagten)`.
+
+**Still open.**
+
+- Film orders. The experiment frame of the board and the work plan say three shuffled orders, and
+  the code does that. The pilot frame proposes four rotated orders, which means 1,440 calls. That
+  is a change of two lines in `pilot/run32m.py`.
+- Speed. The models run with Transformers and Outlines. The board names vLLM for the batch runs,
+  which would be faster and is not built yet. The 9B model has not been timed.
 
 [The analysis](pilot/analysis32m.py) was written before any 32M answer existed, so its tests
 were not chosen after seeing results. The user is the unit: each effect is averaged inside a
-user first, then tested over the ten users with an exact sign-flip test and Holm correction.
+user first, then tested over the ten users with an exact paired permutation test and Holm
+correction. It writes `summary.md` and `counterfactuals.csv`, the counterfactual table of the
+board: one row for every two lists that differ in one sentence.
 
 **Data licence.** The candidate lists are derived from MovieLens 32M and shared under that
 dataset's conditions: research use, no commercial use without permission, and no suggestion
@@ -283,14 +301,14 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 | `pilot/personas.py`, `pilot/prompts.py` | Persona builder and the two board prompt wordings |
 | `pilot/schema.py` | The `AgentOutput` contract: JSON schema + Pydantic validator |
 | `pilot/llm.py`, `pilot/agent.py` | The shared model (Outlines-constrained JSON, greedy) and an agent with up to 2 retries |
-| `pilot/run.py`, `pilot/tracking.py` | Experiment loop; JSONL results store + MLflow logging |
+| `pilot/run.py`, `pilot/tracking.py` | Experiment loop; JSONL results store, MLflow logging, LangGraph traces |
 | `pilot/metrics.py` | Jaccard@10, RBO, popularity, genre spread, distance from history |
 | `pilot/decision.py`, `pilot/explain.py` | Borda, Shapley over agents and over persona sentences, template explanation |
 | `pilot/analysis.py` | Manipulation checks, noise floor, H1-H5, counterfactual table, faithfulness checks |
 | `pilot/demo_graph.py`, `pilot/app.py` | LangGraph demo pipeline and Gradio UI |
 | `pilot/frontend.py`, `pilot/frontend.html` | Builds the web page `docs/index.html` from the saved answers |
 | `pilot/data32m.py`, `pilot/run32m.py`, `pilot/analysis32m.py` | MovieLens 32M: candidate lists, agent runs, analysis |
-| `notebooks/run_32m.ipynb` | The 32M runs in Colab with one click |
+| `notebooks/run_32m.ipynb` | The 32M runs: the trial in Colab, the full experiment on Kaggle |
 | `pilot/v1/` | The first, most basic pilot (mainstream vs niche, 3 orders), kept for reference |
 
 ## Project Status
@@ -299,8 +317,9 @@ The [original pilot](PILOT.md) recorded 160 valid content-based calls on 14 Dece
 Its niche sentence reduced popularity by 13.7 percentile points. The ALS candidate
 sets were generated separately on 16 December, and their 160 agent calls ran on 26 December.
 
-The MovieLens 32M experiment is ready to run: the candidate lists, the runner and the analysis
-are in place. No model has answered on those lists yet. The next step is the trial run.
+For the MovieLens 32M experiment the candidate lists, the runner and the analysis are in place.
+No model has answered on those lists yet. The next step is the trial run. After it the team fixes
+the final conditions (see "Still open" above).
 
 ## Team
 

@@ -1,15 +1,21 @@
 """Main experiment on MovieLens 32M: the agents re-rank the saved candidate lists.
 
-    python -m pilot.run32m --dry-run       # the separate trial user first: 108 calls
-    python -m pilot.run32m                 # the ten experiment users: 1,080 calls
+    python -m pilot.run32m --dry-run       # the separate trial user first: 108 calls, Qwen3.5-4B
+    python -m pilot.run32m                 # the ten experiment users: 1,080 calls, Qwen3.5-9B
     python -m pilot.run32m --determinism   # repeat 18 finished calls and compare
 
 Stop at any time and run the same command again: finished calls are skipped.
 In Colab, add --out /content/drive/MyDrive/main32m so answers survive a disconnect.
+Kaggle ends a session after 12 hours: --hours 11 stops in time.
 
-Design (work plan): 16 personas (4 attributes x 2 levels) + 2 controls = 18 conditions,
-10 users, 3 candidate orders, 2 wordings. Differences from the 1M pilot prompt: the
-user's favourite genres, no example IDs in the format line, tidier film titles.
+Design (board frame 2 and work plan): 16 personas (4 attributes x 2 levels) + 2 controls
+= 18 conditions, 10 users, 3 candidate orders, 2 wordings. Differences from the 1M pilot:
+the prompt names the user's favourite genres, shows no example IDs and has tidier film
+titles, and an agent may write a longer rationale.
+
+Every call is saved as one JSON line and logged in MLflow (results/main_ml32m/mlflow).
+The MLflow store holds absolute paths, so on another computer fill it from the JSON lines:
+    python -m pilot.run32m --rebuild-mlflow
 """
 
 import argparse
@@ -26,11 +32,14 @@ from pilot.agent import rank, shuffled_order
 from pilot.data32m import OUT_PATH
 from pilot.experiment import fingerprint, validate_sets
 from pilot.prompts import build_messages, candidate_id
-from pilot.tracking import RunStore
+from pilot.tracking import MLflowLogger, RunStore
 
 RESULTS_DIR = C.ROOT / "results" / "main_ml32m"
-N_ORDERS = 3
+MLFLOW_DIR = RESULTS_DIR / "mlflow"
+N_ORDERS = 3  # for four rotated orders (a proposal on the board): 4 here and "cyclic_v2" below
 TOP_GENRES = 3
+RATIONALE_CHARS = 400  # the pilot's limit of 200 cut nearly every rationale in mid-sentence
+MAX_NEW_TOKENS = 300
 TAGS = {"experiment": "main_ml32m", "recommender": "als", "prompt_version": "v3_genres",
         "order_strategy": "random_v1", "order_seed": C.ORDER_SEED, "n_orders": N_ORDERS}
 
@@ -136,7 +145,7 @@ def run_one(llm, sets: dict, condition, set_idx, order_idx, wording) -> dict:
     cset = sets["sets"][set_idx]
     req = make_request(condition, cset, set_idx, order_idx, wording)
     start = time.perf_counter()
-    res = rank(llm, req["messages"], req["ids"])
+    res = rank(llm, req["messages"], req["ids"], rationale_chars=RATIONALE_CHARS, max_new_tokens=MAX_NEW_TOKENS)
     out = res["output"] or {}
     ranking_ids = out.get("ranking")
     spec = CONDITIONS[condition]
@@ -158,6 +167,8 @@ def run_one(llm, sets: dict, condition, set_idx, order_idx, wording) -> dict:
         "attempts": res["attempts"],
         "prompt": req["messages"][1]["content"],
         "seconds_total": round(time.perf_counter() - start, 2),
+        "rationale_chars": RATIONALE_CHARS,
+        "max_new_tokens": MAX_NEW_TOKENS,
         "model_id": llm.model_id,
         "constrained": llm.constrained,
         "hardware": getattr(llm, "hardware", None),
@@ -165,8 +176,21 @@ def run_one(llm, sets: dict, condition, set_idx, order_idx, wording) -> dict:
     }
 
 
+def rebuild_mlflow(out: Path) -> None:
+    """Fill the MLflow store from the saved answers in this folder."""
+    sets, logger, n = load_sets(), MLflowLogger(MLFLOW_DIR, "main-ml32m"), 0
+    for name in ("dry_run", "runs"):
+        for ending, repeat in (("", False), ("_determinism", True)):
+            for record in Store(out / f"{name}{ending}.jsonl", sets).records():
+                logger.log(record, repeat)
+                n += 1
+    if logger.ok:
+        print(f"{n} calls are in {MLFLOW_DIR}")
+
+
 def run(args, make_llm) -> None:
     sets = load_sets()
+    model = args.model or (C.MODEL_ID if args.dry_run else C.FINAL_MODEL_ID)
     role = "dry_run" if args.dry_run else "experiment"
     name = "dry_run" if args.dry_run else "runs"
     main_store = Store(args.out / f"{name}.jsonl", sets)
@@ -184,7 +208,7 @@ def run(args, make_llm) -> None:
         store = main_store
 
     previous = store.records() if args.determinism else finished
-    if any(r["model_id"] != args.model for r in finished + previous):
+    if any(r["model_id"] != model for r in finished + previous):
         raise SystemExit(f"A different model produced the existing answers in {args.out}")
     done = {r["run_id"] for r in previous}
     todo = [t for t in cells if run_id(*t) not in done][: args.limit]
@@ -192,13 +216,20 @@ def run(args, make_llm) -> None:
     print(f"{role}: {n_done} of {len(cells)} already done, {len(todo)} to run", flush=True)
 
     if todo:
-        llm = make_llm(args.model)
+        llm = make_llm(model)
+        logger = None if args.no_mlflow else MLflowLogger(MLFLOW_DIR, "main-ml32m")
         started = time.perf_counter()
         for i, cell in enumerate(todo, start=1):
             record = store.append(run_one(llm, sets, *cell))
-            per_call = (time.perf_counter() - started) / i
+            if logger:
+                logger.log(record, repeat=args.determinism)
+            elapsed = time.perf_counter() - started
             print(f"[{i}/{len(todo)}] {record['run_id']:<40} valid={record['valid']} "
-                  f"{record['seconds_total']:.0f}s | ETA {per_call * (len(todo) - i) / 60:.0f} min", flush=True)
+                  f"{record['seconds_total']:.0f}s | ETA {elapsed / i * (len(todo) - i) / 60:.0f} min", flush=True)
+            if args.hours and elapsed > args.hours * 3600 and i < len(todo):
+                print(f"Stopped after {args.hours:g} hours with {len(todo) - i} calls left. "
+                      "Run the same command again to continue.")
+                break
 
     records = store.records()
     if not records:
@@ -206,26 +237,44 @@ def run(args, make_llm) -> None:
     typical = statistics.median(r["seconds_total"] for r in records)
     total = len(list(grid(sets)))
     print(f"valid answers: {sum(r['valid'] for r in records)}/{len(records)} | median {typical:.1f}s per call "
-          f"-> about {typical * total / 3600:.1f} hours for all {total:,} calls")
+          f"with {model.split('/')[-1]}"
+          + ("" if args.dry_run else f" -> about {typical * total / 3600:.1f} hours for all {total:,} calls"))
     if args.determinism:
         same = [r["ranking"] == by_id[r["run_id"]]["ranking"] for r in records]
         print(f"determinism: {sum(same)}/{len(same)} repeated calls gave the identical top-10")
 
 
-def main(argv=None) -> None:
+def load_model(model_id: str):
+    import torch
+
+    memory = sum(torch.cuda.get_device_properties(i).total_memory for i in range(torch.cuda.device_count())) / 1e9
+    if model_id == C.FINAL_MODEL_ID and memory < 20:
+        raise SystemExit(f"{model_id} needs about 20 GB of GPU memory and this machine has {memory:.0f} GB. "
+                         "Use Kaggle with GPU T4 x2, or a GPU with 24 GB.")
+    from pilot.llm import LocalLLM  # heavy import only when actually running
+
+    return LocalLLM(model_id)
+
+
+def arguments(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="use the separate trial user")
     ap.add_argument("--determinism", action="store_true", help="repeat finished calls and compare")
     ap.add_argument("--limit", type=int, default=None, help="stop after this many new calls")
-    ap.add_argument("--model", default=C.MODEL_ID)
+    ap.add_argument("--hours", type=float, default=None, help="stop after this many hours")
+    ap.add_argument("--model", default=None, help="default: Qwen3.5-4B for the trial user, 9B for the experiment")
     ap.add_argument("--out", type=Path, default=RESULTS_DIR, help="folder for the answers")
+    ap.add_argument("--no-mlflow", action="store_true", help="save JSON lines only")
+    ap.add_argument("--rebuild-mlflow", action="store_true", help="fill the MLflow store from the saved answers, then stop")
+    return ap.parse_args(argv)
 
-    def make_llm(model_id):
-        from pilot.llm import LocalLLM  # heavy import only when actually running
 
-        return LocalLLM(model_id)
-
-    run(ap.parse_args(argv), make_llm)
+def main() -> None:
+    args = arguments()
+    if args.rebuild_mlflow:
+        rebuild_mlflow(args.out)
+    else:
+        run(args, load_model)
 
 
 if __name__ == "__main__":

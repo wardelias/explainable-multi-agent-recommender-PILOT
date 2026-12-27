@@ -267,6 +267,9 @@ and order, prompt, raw output, parse status, latency, tokens). The MLflow store 
 paths, so it is git-ignored; `python -m pilot.tracking` rebuilds it from the JSONL on any machine,
 and `mlflow ui --backend-store-uri sqlite:///results/pilot/mlflow/mlflow.db` opens it.
 
+*Added on 27 December:* the determinism re-run is logged too, and the LangGraph demo leaves a trace
+of every node and model call in the experiment `demo-graph` of the same store.
+
 ### 4.8 Metrics (`pilot/metrics.py`)
 
 Per list (the board's "metrics per list"):
@@ -385,7 +388,7 @@ overlap at all, the top counts most).
 | Determinism (same prompt again) | 10 / 10 identical top-10 lists |
 | Prompt / output length | about 710 / 115 tokens |
 | Time per call (4-core CPU, bf16) | mean 68 s, median 66 s; the grid took about 3 h |
-| Rationale | always hit the 200-character cap; 151 / 160 end mid-sentence (not used by the explanation, see section 7) |
+| Rationale | 159 / 160 hit the 200-character cap; 151 / 160 end mid-sentence (not used by the explanation, see section 7) |
 
 The schema-constrained decoding is why there were no parse failures: the model cannot produce an
 unknown ID, a duplicate or a list that is not 10 long. The CPU is slow mainly because Qwen3.5's
@@ -605,6 +608,10 @@ config module). It is fixed and the result is in 5.4.
 
 ✅ = in the pilot as on the board/brief · 🟡 = in the pilot in a smaller or substitute form (why given) · ❌ = not in the pilot (planned for the full project)
 
+*Added on 27 December:* this checklist describes the content-based pilot of 14 December. ALS,
+MovieLens 32M, all 18 conditions and the 9B model came later, see the
+[README](README.md#movielens-32m-data-preparation).
+
 ### Board, frame 1: System
 
 | Board element | Pilot | Where |
@@ -700,7 +707,7 @@ config module). It is fixed and the result is in 5.4.
   long-tail halves, or the niche and narrow effects stay entangled.
 * **Order and slot are confounded.** 8 distinct orders cannot separate a position effect from the
   film that sits in that position.
-* **Rationale cap.** `maxLength` 200 cut every rationale (151 / 160 mid-sentence). It does not
+* **Rationale cap.** `maxLength` 200 cut nearly every rationale (151 / 160 end mid-sentence). It does not
   affect the lists or the explanation, which uses only runs, but the stated reasons in H5 are then
   only the `key_trait` field.
 * **Flip-back on the bar.** Check 5 passed at exactly 80%. One or two cells the other way and it
@@ -729,6 +736,9 @@ config module). It is fixed and the result is in 5.4.
    save about a third of the output tokens.
 7. **Move to the GPU stack** (vLLM, Qwen3.5-9B, MovieLens 32M, ALS) and run the board's 1,080
    calls. Then the Gradio app goes on a Hugging Face Space for the 10-15 person user study.
+
+*Added on 27 December:* proposals 1, 3, 4, 5 and 6 are in the 32M code. Of 2, the number and
+rotation of the orders is still open. Of 7, vLLM and the Hugging Face Space are not built yet.
 
 ## 8. How to reproduce
 

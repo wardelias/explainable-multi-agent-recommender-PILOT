@@ -47,13 +47,14 @@ def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wordi
     }
 
 
-def rank(llm, messages: list[dict], ids: list[str], max_retries: int = C.MAX_RETRIES) -> dict:
+def rank(llm, messages: list[dict], ids: list[str], max_retries: int = C.MAX_RETRIES,
+         rationale_chars: int = C.RATIONALE_MAX_CHARS, max_new_tokens: int = C.MAX_NEW_TOKENS) -> dict:
     """Ask the model, validate, and retry with the error message (temperature 0)."""
-    schema = json_schema(ids)
+    schema = json_schema(ids, rationale_chars)
     convo = list(messages)
     attempts = []
     for _ in range(max_retries + 1):
-        out = llm.generate(convo, schema=schema, max_new_tokens=C.MAX_NEW_TOKENS)
+        out = llm.generate(convo, schema=schema, max_new_tokens=max_new_tokens)
         parsed, error = validate(out["text"], ids)
         attempts.append({**out, "error": error})
         if parsed is not None:

@@ -51,9 +51,10 @@ def add_grid_args(parser) -> None:
 
 
 # ---------------------------------------------------------------- model
-# Board: "vLLM Qwen3.5-9B ... (4B for dev)". The pilot is the dev setting,
+# Board: "Qwen3.5-4B for dev, 9B for final runs". The pilot is the dev setting,
 # run with plain transformers on CPU. Same model for every agent.
 MODEL_ID = "Qwen/Qwen3.5-4B"
+FINAL_MODEL_ID = "Qwen/Qwen3.5-9B"  # the ten users of pilot.run32m
 EMBED_MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"  # "film embeddings"
 MAX_NEW_TOKENS = 200
 RATIONALE_MAX_CHARS = 200  # "one or two sentences"; also keeps CPU calls short

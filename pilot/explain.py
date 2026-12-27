@@ -18,6 +18,7 @@ from pilot.decision import agent_shapley, borda, leave_one_out, shapley
 from pilot.metrics import mean_pop_pct, rbo
 from pilot.personas import differing_slots
 
+CLAIM_THRESHOLD = 0.10  # an explanation "claims" a sentence when its part of 1 - RBO is at least this
 SLOT_LABEL = {
     "niche": "popularity sentence (mainstream -> niche)",
     "narrow": "breadth sentence (broad -> narrow)",
@@ -48,6 +49,23 @@ def attribute_shapley(lists: dict[str, list], target: str, metric) -> dict:
 
 def disagreement(a, b):
     return 1 - rbo(a, b)
+
+
+def flip_back(lists: dict[str, list], expl: dict) -> list[dict]:
+    """Undo one of an agent's flipped sentences: does its list move back toward the Reference?
+
+    That run exists in the grid. `claimed` = the explanation gives the sentence a part of at
+    least CLAIM_THRESHOLD of the distance, so undoing it should matter.
+    """
+    rows = []
+    for agent, split in expl["attribute_shapley"].items():
+        flipped = differing_slots("reference", agent)
+        for slot in flipped:
+            undone = lists[condition_with_flips(frozenset(flipped) - {slot})]
+            rows.append({"agent": C.DEMO_AGENTS[agent], "undo": slot,
+                         "closer": disagreement(lists["reference"], undone) < disagreement(lists["reference"], lists[agent]),
+                         "claimed": split["disagreement_shapley"][slot] >= CLAIM_THRESHOLD})
+    return rows
 
 
 def explain_cell(lists: dict[str, list], films: dict, k: int = 10) -> dict:

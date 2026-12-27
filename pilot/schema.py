@@ -42,7 +42,7 @@ class AgentOutput(BaseModel):
         return ranking
 
 
-def json_schema(ids: list[str]) -> dict:
+def json_schema(ids: list[str], rationale_chars: int = C.RATIONALE_MAX_CHARS) -> dict:
     return {
         "type": "object",
         "properties": {
@@ -52,7 +52,7 @@ def json_schema(ids: list[str]) -> dict:
                 "minItems": TOP_K,
                 "maxItems": TOP_K,
             },
-            "rationale": {"type": "string", "maxLength": C.RATIONALE_MAX_CHARS},
+            "rationale": {"type": "string", "maxLength": rationale_chars},
             "key_trait": {"type": "string", "enum": list(C.KEY_TRAITS)},
         },
         "required": ["ranking", "rationale", "key_trait"],  # ranking first, rationale after

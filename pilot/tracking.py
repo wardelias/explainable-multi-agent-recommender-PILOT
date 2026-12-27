@@ -6,13 +6,17 @@ Two stores, same content:
     truth: it is committed, and the analysis reads only this file.
   * results/pilot/mlflow/    - an MLflow tracking store (sqlite + artifacts) for
     browsing calls in the MLflow UI. It holds absolute paths, so it is git-ignored;
-    rebuild it on any machine with `python -m pilot.tracking`.
+    rebuild it on any machine with `python -m pilot.tracking`. The LangGraph demo adds
+    its traces under the experiment "demo-graph".
+
+The 32M experiment uses the same logger: see `python -m pilot.run32m --rebuild-mlflow`.
 
 Browse:  mlflow ui --backend-store-uri sqlite:///results/pilot/mlflow/mlflow.db
 """
 
 import argparse
 import json
+import logging
 import warnings
 from pathlib import Path
 
@@ -21,6 +25,8 @@ from pilot.experiment import fingerprint, load_sets
 
 MLFLOW_DIR = C.OUT_DIR / "mlflow"
 EXPERIMENT = "persona-pilot"
+SETTINGS = ("experiment", "protocol", "order_strategy", "prompt_version", "order_seed", "n_orders",
+            "rationale_chars", "max_new_tokens", "hardware")
 
 
 class RunStore:
@@ -90,32 +96,48 @@ class RunStore:
         return record
 
 
+def open_store(directory: Path, experiment: str):
+    """Point MLflow at the store in this folder and return the module."""
+    import mlflow
+
+    logging.getLogger("mlflow").setLevel(logging.WARNING)  # keep its setup messages out of the run's progress lines
+    directory = directory.resolve()  # artifact addresses must be absolute
+    directory.mkdir(parents=True, exist_ok=True)
+    mlflow.set_tracking_uri(f"sqlite:///{directory / 'mlflow.db'}")
+    if mlflow.get_experiment_by_name(experiment) is None:
+        mlflow.create_experiment(experiment, artifact_location=(directory / "artifacts").as_uri())
+    mlflow.set_experiment(experiment)
+    return mlflow
+
+
 class MLflowLogger:
-    """Logs one MLflow run per agent call. Never lets a logging error stop the experiment."""
+    """Logs one MLflow run per agent call. A logging error never stops the experiment.
+
+    A call that is already in the store is skipped, so logging the same answers again is safe.
+    """
 
     def __init__(self, directory: Path = MLFLOW_DIR, experiment: str = EXPERIMENT):
         self.ok = False
         try:
-            import mlflow
-
-            directory.mkdir(parents=True, exist_ok=True)
-            mlflow.set_tracking_uri(f"sqlite:///{directory / 'mlflow.db'}")
-            if mlflow.get_experiment_by_name(experiment) is None:
-                mlflow.create_experiment(experiment, artifact_location=(directory / "artifacts").as_uri())
-            mlflow.set_experiment(experiment)
-            self.mlflow = mlflow
+            self.mlflow = open_store(directory, experiment)
+            complete = self.mlflow.search_runs(filter_string="attributes.status = 'FINISHED'", output_format="list")
+            self.logged = {run.info.run_name for run in complete}
             self.ok = True
         except Exception as e:  # pragma: no cover - optional dependency / environment
             warnings.warn(f"MLflow disabled: {e}")
 
-    def log(self, r: dict) -> None:
-        if not self.ok:
+    def log(self, r: dict, repeat: bool = False) -> None:
+        """repeat = the call belongs to the determinism check, which asks a finished call again."""
+        name = r["run_id"] + (" (repeat)" if repeat else "")
+        if not self.ok or name in self.logged:
             return
         try:
             m = self.mlflow
-            with m.start_run(run_name=r["run_id"]):
+            with m.start_run(run_name=name):
                 m.log_params({
-                    **C.protocol_tags(r.get("protocol", "original")),
+                    # the first 160 answers were saved before the settings were part of each record
+                    **({} if "prompt_version" in r else C.protocol_tags("original")),
+                    **{k: r[k] for k in SETTINGS if r.get(k) is not None},
                     "recommender": r.get("recommender", "content"),
                     "candidate_sha256": r.get("candidate_sha256", "legacy"),
                     "condition": r["condition"], "wording": r["wording"],
@@ -124,7 +146,7 @@ class MLflowLogger:
                     **{f"attr_{k}": v for k, v in (r["levels"] or {}).items()},
                 })
                 m.set_tags({"parse_status": "valid" if r["valid"] else "invalid",
-                            "key_trait": r["key_trait"] or ""})
+                            "key_trait": r["key_trait"] or "", "repeat": str(repeat).lower()})
                 m.log_metrics({
                     "latency_s": r["seconds_total"], "n_attempts": r["n_attempts"],
                     "valid": float(r["valid"]),
@@ -135,18 +157,34 @@ class MLflowLogger:
                 m.log_text("\n\n---- retry ----\n\n".join(a["text"] for a in r["attempts"]), "raw_output.txt")
                 m.log_dict({"candidate_order": r["order"], "ranking": r["ranking"],
                             "ranking_ids": r["ranking_ids"], "rationale": r["rationale"]}, "output.json")
-        except Exception as e:  # pragma: no cover
-            warnings.warn(f"MLflow logging failed for {r['run_id']}: {e}")
+            self.logged.add(name)
+        except Exception as e:
+            self.ok = False  # one warning, not one per call: the answer itself is in the JSON lines
+            warnings.warn(f"MLflow logging stopped at {name}: {e}. The answers are still saved as JSON lines. "
+                          "Rebuild the MLflow store from them later.")
 
 
-def rebuild(jsonl: Path | None = None, recommender: str = "content", protocol: str = "original") -> None:
-    """Re-create the MLflow store from the committed JSONL file."""
-    directory = C.results_dir(recommender, protocol)
-    records = RunStore(jsonl or directory / "runs.jsonl", load_sets(recommender), protocol).records()
-    logger = MLflowLogger(directory / "mlflow")
-    for r in records:
-        logger.log(r)
-    print(f"logged {len(records)} runs to {directory / 'mlflow'}")
+def trace_graph(llm, directory: Path) -> None:
+    """Record the LangGraph demo: every node, and the prompt, raw output and time of each model call."""
+    try:
+        mlflow = open_store(directory, "demo-graph")
+        mlflow.langchain.autolog()
+        if llm is not None:
+            llm.generate = mlflow.trace(llm.generate, name="model call", span_type="LLM")
+    except Exception as e:  # pragma: no cover - optional dependency / environment
+        warnings.warn(f"MLflow disabled: {e}")
+
+
+def rebuild(recommender: str = "content", protocol: str = "original") -> None:
+    """Fill the MLflow store from the saved answers (main grid and determinism check)."""
+    directory, sets = C.results_dir(recommender, protocol), load_sets(recommender)
+    logger, n = MLflowLogger(directory / "mlflow"), 0
+    for name, repeat in (("runs", False), ("determinism", True)):
+        for r in RunStore(directory / f"{name}.jsonl", sets, protocol).records():
+            logger.log(r, repeat)
+            n += 1
+    if logger.ok:
+        print(f"{n} calls are in {directory / 'mlflow'}")
 
 
 if __name__ == "__main__":
