@@ -2,12 +2,14 @@
 
     python -m pilot.analysis32m              # ten users  -> results/main_ml32m/summary.md
     python -m pilot.analysis32m --dry-run    # trial user -> results/main_ml32m/dry_run_summary.md
+    ... --ids letters                        # the answers to films labelled A to T instead of C01 to C20
 
 It also writes counterfactuals.csv, the board's counterfactual table: one row for every two
 lists that differ in one sentence only ("flip X, and the result changes by Y").
 
 This file was written before any 32M answer existed, so its tests were not chosen after
-looking at results. It follows the board (frame 2, and the proposals of the pilot in frame 4)
+looking at results. (After the first trial only section 10, on prompt positions, was extended.)
+It follows the board (frame 2, and the proposals of the pilot in frame 4)
 and the approach report, with one rule added by PILOT_REVIEW.md: the user is the unit. Each
 number is first averaged inside a user, over the eight backgrounds (the other three sentences),
 the wordings and the candidate orders. Tests and intervals then use one value per user:
@@ -36,6 +38,7 @@ from pilot.analysis import TOST_MARGIN, _json_ready, holm, tost
 from pilot.explain import explain_cell, flip_back
 from pilot.matched import pair_distances
 from pilot.metrics import dist_from_history, genre_spread, jaccard, mean_pop_pct, rbo
+from pilot.prompts import candidate_id
 
 SEED = 2024
 N_BOOT = 10_000
@@ -360,9 +363,10 @@ def analyse(records: list[dict], sets: dict, repeats: list[dict] = ()) -> dict:
     out["regression"] = regression(lists, films)
 
     # Where in the prompt do the picks come from?
-    slots = [r["order"].index(m) for r in records if r["valid"] for m in r["ranking"]]
-    firsts = [r["order"].index(r["ranking"][0]) for r in records if r["valid"]]
-    out["position"] = {"picks_from_first_half": mean(s < 10 for s in slots), "first_from_first_half": mean(s < 10 for s in firsts)}
+    slots = [r["order"].index(m) + 1 for r in records if r["valid"] for m in r["ranking"]]
+    firsts = Counter(r["order"].index(r["ranking"][0]) + 1 for r in records if r["valid"])
+    out["position"] = {"picks_1_to_9": mean(s <= 9 for s in slots), "first_1_to_9": mean(s <= 9 for s in firsts.elements()),
+                       "first_by_place": {s: firsts[s] for s in range(1, 21)}}
     return out
 
 
@@ -379,7 +383,7 @@ def fmt_ci(ci, digits=2) -> str:
     return "–" if np.isnan(ci[0]) else f"{ci[0]:.{digits}f} to {ci[1]:.{digits}f}"
 
 
-def report(out: dict, title: str, table_file: str = "counterfactuals.csv") -> str:
+def report(out: dict, title: str, table_file: str = "counterfactuals.csv", ids: str = "numbers") -> str:
     h, n = out["health"], out["health"]["users"]
     planned, pairs = out["planned"], sorted(set(out["pairs"].values()))
     md = [f"# {title}", "", f"{n} user{'s' if n > 1 else ''}, {h['calls']:,} of {h['planned_calls']:,} calls to {', '.join(h['models'])}, {h['valid']:,} valid answers, "
@@ -467,15 +471,19 @@ def report(out: dict, title: str, table_file: str = "counterfactuals.csv") -> st
            "| Check | Result | Evidence |", "|---|---|---|"]
     md += [f"| {check} | {'not tested' if ok is None else 'pass' if ok else 'fail'} | {evidence} |" for check, ok, evidence in out["faithfulness"]]
 
-    label = lambda term: " × ".join(NAMES[s].split(" (")[0] for s in term.split(":"))  # noqa: E731
+    term_name = lambda term: " × ".join(NAMES[s].split(" (")[0] for s in term.split(":"))  # noqa: E731
     md += ["", "## 9. How big is each effect? (regression)", "",
            "Partial eta squared: the share of the variation between lists that a sentence, or a pair of sentences together, explains once "
            "the other terms, the user and the wording are taken out. Lists of one user are related, so these are sizes, not tests.", "",
            "| Term | Popularity | Genres | Distance from history |", "|---|---:|---:|---:|"]
-    md += [f"| {label(term)} | " + " | ".join(fmt(out["regression"][s][term]) for s in MEASURES) + " |" for term in out["regression"]["niche"]]
+    md += [f"| {term_name(term)} | " + " | ".join(fmt(out["regression"][s][term]) for s in MEASURES) + " |" for term in out["regression"]["niche"]]
+    pos, label = out["position"], lambda a, b: f"{candidate_id(a, ids)} to {candidate_id(b, ids)}"  # noqa: E731
     md += ["", "## 10. Position in the prompt", "",
-           f"The first ten films shown supplied {out['position']['picks_from_first_half']:.0%} of all picks and "
-           f"{out['position']['first_from_first_half']:.0%} of first places. Without position bias both would be 50%.", ""]
+           "Films are shown in shuffled orders, so without an effect of the position or the ID each group would get its share of the films.", "",
+           "| Shown at place | Share of the films | Share of all picks | Share of first places |", "|---|---:|---:|---:|",
+           f"| 1 to 9 ({label(1, 9)}) | 45% | {pos['picks_1_to_9']:.0%} | {pos['first_1_to_9']:.0%} |",
+           f"| 10 to 20 ({label(10, 20)}) | 55% | {1 - pos['picks_1_to_9']:.0%} | {1 - pos['first_1_to_9']:.0%} |", "",
+           f"First places by film ID: {', '.join(f'{candidate_id(s, ids)} {n}' for s, n in pos['first_by_place'].items() if n)}.", ""]
     return "\n".join(md)
 
 
@@ -492,16 +500,18 @@ def readable(table: pd.DataFrame, sets: dict) -> pd.DataFrame:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="the trial user instead of the ten users")
+    ap.add_argument("--ids", choices=run32m.PROMPT_VERSIONS, default="numbers", help="the answers to films labelled C01-C20 or A-T")
     ap.add_argument("--out", type=Path, default=run32m.RESULTS_DIR, help="folder with the answers")
     args = ap.parse_args(argv)
     sets = run32m.load_sets()
-    name, prefix = ("dry_run", "dry_run_") if args.dry_run else ("runs", "")
-    records = run32m.Store(args.out / f"{name}.jsonl", sets).records()
-    repeats = run32m.Store(args.out / f"{name}_determinism.jsonl", sets).records()
+    records, repeats = (run32m.Store(run32m.answers_file(args.out, args.dry_run, args.ids, repeat), sets, args.ids).records()
+                        for repeat in (False, True))
+    prefix = ("dry_run_" if args.dry_run else "") + ("letters_" if args.ids == "letters" else "")
     out = analyse(records, sets, repeats)
     table = readable(out.pop("counterfactuals"), sets)
     table_file = f"{prefix}counterfactuals.csv"
-    text = report(out, "Trial run on MovieLens 32M" if args.dry_run else "Main experiment on MovieLens 32M", table_file)
+    title = ("Trial run" if args.dry_run else "Main experiment") + " on MovieLens 32M"
+    text = report(out, title + (", films labelled A to T" if args.ids == "letters" else ""), table_file, args.ids)
     table.to_csv(args.out / table_file, index=False)
     (args.out / f"{prefix}summary.md").write_text(text, encoding="utf-8")
     (args.out / f"{prefix}analysis.json").write_text(json.dumps(_json_ready(out), indent=1, allow_nan=False), encoding="utf-8")

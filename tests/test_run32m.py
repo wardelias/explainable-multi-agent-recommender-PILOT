@@ -158,3 +158,31 @@ def test_four_rotated_orders_need_two_changed_lines(tmp_path, monkeypatch):
         assert all({order.index(film["movie_id"]) // 5 for order in orders} == {0, 1, 2, 3} for film in cset["candidates"])
     R.run(args(tmp_path, dry_run=True), lambda model: FakeLLM())
     assert len((tmp_path / "dry_run.jsonl").read_text(encoding="utf-8").splitlines()) == 144
+
+
+def test_letter_ids_change_the_labels_and_nothing_else():
+    sets = R.load_sets()
+    for wording in C.WORDINGS:
+        numbers, letters = (R.make_request("neutral", sets["sets"][0], 0, 1, wording, ids) for ids in ("numbers", "letters"))
+        assert letters["ids"] == list("ABCDEFGHIJKLMNOPQRST") and letters["order"] == numbers["order"]
+        assert [letters["id_to_movie"][x] for x in letters["ids"]] == letters["order"]
+        text = letters["messages"][1]["content"]
+        for number, letter in zip(numbers["ids"], letters["ids"]):
+            text = text.replace(f"\n{letter}. ", f"\n{number}. ")
+        assert text == numbers["messages"][1]["content"] != letters["messages"][1]["content"]
+
+
+def test_the_two_trials_are_kept_apart(tmp_path):
+    sets = R.load_sets()
+    for ids in ("numbers", "letters"):
+        R.run(args(tmp_path, dry_run=True, ids=ids), lambda model: FakeLLM())
+        R.run(args(tmp_path, dry_run=True, ids=ids, determinism=True), lambda model: FakeLLM())
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "dry_run.jsonl", "dry_run_determinism.jsonl", "dry_run_letters.jsonl", "dry_run_letters_determinism.jsonl"]
+    numbers, letters = (R.Store(R.answers_file(tmp_path, True, ids), sets, ids).records() for ids in ("numbers", "letters"))
+    assert [r["run_id"] + "-letters" for r in numbers] == [r["run_id"] for r in letters] and len(letters) == 108
+    assert [r["order"] for r in numbers] == [r["order"] for r in letters]
+    assert {r["prompt_version"] for r in letters} == {"v4_letters"} and letters[0]["ranking_ids"] == list("ABCDEFGHIJ")
+    for ids, other in (("numbers", "letters"), ("letters", "numbers")):
+        with pytest.raises(ValueError):
+            R.Store(R.answers_file(tmp_path, True, ids), sets, other).records()
