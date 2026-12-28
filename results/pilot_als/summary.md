@@ -7,6 +7,7 @@ The original protocol is selected. Candidates and Borda tie-breaking use ALS. Th
 * 160 model calls, 160 valid answers (0 needed a retry), constrained decoding: [True].
 * Latency per call: mean 18 s, median 16 s (hardware not recorded in this log).
 * Run cells (candidate set x order x wording): 16, of which 16 have all 10 conditions.
+* Determinism re-run: 10/10 calls gave exactly the same top-10 as in the grid.
 
 ## 1. Manipulation checks (does each sentence move its own metric?)
 

@@ -16,7 +16,9 @@
   "complete_cells": 16,
   "constrained": [
    true
-  ]
+  ],
+  "determinism_identical": 10,
+  "determinism_total": 10
  },
  "list_metrics_by_condition": [
   {
@@ -667,14 +669,14 @@
    "niche": 1.0
   },
   "partial_eta2": {
-   "attribute": 0.6931845491036986,
-   "wording": 0.004886717436569161,
-   "cand_set": 0.006912216622491188
+   "attribute": 0.6931845491036979,
+   "wording": 0.004886717436569037,
+   "cand_set": 0.0069122166224910905
   },
   "anova_p": {
-   "attribute": 6.795790406831196e-15,
-   "wording": 0.5955978223147601,
-   "cand_set": 0.5276840021690181
+   "attribute": 6.795790406831535e-15,
+   "wording": 0.5955978223147651,
+   "cand_set": 0.527684002169021
   }
  },
  "h3": [

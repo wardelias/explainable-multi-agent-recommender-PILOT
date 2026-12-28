@@ -18,29 +18,33 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
-def pick_dtype() -> torch.dtype:
-    if torch.cuda.is_available():
-        # free Colab/Kaggle T4 has no bf16 -> fp16 there
-        return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    return torch.bfloat16  # CPU: half the memory of fp32
-
-
 class LocalLLM:
-    def __init__(self, model_id: str, constrained: bool = True):
+    """dtype: bf16 is the format Qwen was trained in, and all answers so far were made with it. A T4 has
+    no bf16 hardware and only emulates it, so "float16" may be faster there (run32m --float16 tests it)."""
+
+    def __init__(self, model_id: str, constrained: bool = True, dtype: str = "bfloat16"):
         self.model_id = model_id
         self.constrained = constrained
+        self.dtype = dtype
         self.tokenizer = AutoTokenizer.from_pretrained(model_id)
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_id, dtype=pick_dtype(), device_map="auto"
+            model_id, dtype=getattr(torch, dtype), device_map="auto"
         )
         self.model.eval()
-        self.hardware = (torch.cuda.get_device_name(0) if torch.cuda.is_available()
+        self.model.get_output_embeddings().register_forward_hook(self._check_scores)
+        gpus = torch.cuda.device_count()
+        self.hardware = (f"{gpus} x " * (gpus > 1) + torch.cuda.get_device_name(0) if gpus
                          else f"CPU, {torch.get_num_threads()} threads")
         self._generators: dict[str, object] = {}
         self._outlines_model = None
         # One model, several agents: LangGraph may call agents in parallel threads,
         # so generation is serialised (results do not depend on call order).
         self.lock = threading.Lock()
+
+    def _check_scores(self, module, inputs, scores) -> None:
+        """fp16 numbers can overflow. The JSON schema would still turn that into a valid list, so stop."""
+        if not torch.isfinite(scores).all():
+            raise RuntimeError(f"The scores of {self.model_id} are not finite in {self.dtype}. Use bfloat16.")
 
     def prompt_text(self, messages: list[dict]) -> str:
         return self.tokenizer.apply_chat_template(

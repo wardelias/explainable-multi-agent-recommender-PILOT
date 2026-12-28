@@ -47,8 +47,7 @@ def saved(recommender):
 
 
 def test_the_committed_page_is_current(data):
-    if (run32m.RESULTS_DIR / "dry_run.jsonl").exists() or (run32m.RESULTS_DIR / "runs.jsonl").exists():
-        data = F.page_data()
+    data = F.page_data()  # with the newest 32M run
     assert F.OUT_PATH.read_text(encoding="utf-8") == F.render(data), "run python -m pilot.frontend"
 
 
@@ -144,7 +143,7 @@ def test_the_page_shows_the_exact_prompts(data, tmp_path):
 
 @needs_node
 def test_32m_answers_join_the_page_when_they_exist(data, tmp_path):
-    assert F.source_32m(tmp_path) is None
+    assert F.source_32m(tmp_path / "nothing-here") is None and not (tmp_path / "nothing-here").exists()
 
     class FakeLLM:
         model_id, constrained = "fake", True
@@ -155,22 +154,22 @@ def test_32m_answers_join_the_page_when_they_exist(data, tmp_path):
             text = json.dumps({"ranking": ids, "rationale": "stand-in", "key_trait": "none"})
             return {"text": text, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0.0, "constrained": True}
 
-    run32m.run(run32m.arguments(["--dry-run", "--model", "fake", "--out", str(tmp_path), "--no-mlflow"]),
-               lambda model: FakeLLM())
-    source = F.source_32m(tmp_path)
-    assert [len(u["answers"]) for u in source["users"]] == [6]
+    for run, repeats in (("trial1", 6), ("trial2", 6), ("trial3", 8)):  # the newest run shows, but never the letters
+        run32m.run(run32m.arguments([run, "--model", "fake", "--out", str(tmp_path), "--no-mlflow"]), lambda model: FakeLLM())
+        source = F.source_32m(tmp_path)
+        assert [len(u["answers"]) for u in source["users"]] == [repeats]
     codes = {"".join(bits) for bits in itertools.product("01", repeat=4)}
     assert all(set(cell) == codes | {"order", "none", "neutral"} for cell in source["users"][0]["answers"].values())
 
     prompts = run_js(PROMPTS_JS, {**data, "sources": [source]}, tmp_path)
-    records = [json.loads(line) for line in (tmp_path / "dry_run.jsonl").read_text(encoding="utf-8").splitlines()]
+    records = [json.loads(line) for line in (tmp_path / "trial3.jsonl").read_text(encoding="utf-8").splitlines()]
     checked = 0
     for r in records:
         if r["levels"]:
             key = f"ml32m-0-{r['wording']}{r['order_idx']}-{F.persona_code(r['levels'])}"
             assert prompts[key] == r["prompt"]
             checked += 1
-    assert checked == 96
+    assert checked == 128
 
 
 def test_titles_cannot_break_out_of_the_page(data):

@@ -1,26 +1,27 @@
 """Main experiment on MovieLens 32M: the agents re-rank the saved candidate lists.
 
-    python -m pilot.run32m --dry-run       # the separate trial user first: 108 calls, Qwen3.5-4B
-    python -m pilot.run32m                 # the ten experiment users: 1,080 calls, Qwen3.5-9B
-    python -m pilot.run32m --determinism   # repeat 18 finished calls and compare
+    python -m pilot.run32m trial3                     # last trial, with the experiment's settings: 144 calls
+    python -m pilot.run32m experiment                 # the ten experiment users: 1,440 calls
+    python -m pilot.run32m experiment --determinism   # repeat 18 finished calls and compare
+    python -m pilot.run32m trial3 --float16           # repeat them in fp16: faster, and the same lists?
 
 Stop at any time and run the same command again: finished calls are skipped.
+Kaggle ends a session after 12 hours: --hours 10.5 stops in time.
 In Colab, add --out /content/drive/MyDrive/main32m so answers survive a disconnect.
-Kaggle ends a session after 12 hours: --hours 11 stops in time.
 
 Design (board frame 2 and work plan): 16 personas (4 attributes x 2 levels) + 2 controls
-= 18 conditions, 10 users, 3 candidate orders, 2 wordings. Differences from the 1M pilot:
+= 18 conditions, 10 users, 4 rotated film orders, 2 wordings. Differences from the 1M pilot:
 the prompt names the user's favourite genres, shows no example IDs and has tidier film
 titles, and an agent may write a longer rationale.
 
---ids letters labels the films A to T instead of C01 to C20. With numbers the first place
-always went to a film from the top of the shown list (pilot/compare_ids.py says why), so a
-second trial with letters comes before the experiment. Its answers go to separate files
-(dry_run_letters.jsonl). python -m pilot.compare_ids compares the two trials.
+RUNS holds the settings of the experiment and of the three trials before it. In the first two
+trials, as in the pilot, first place always went to one of the first nine films in the shown
+list, with the labels C01 to C20 as well as A to T. So the experiment shows each list in four
+rotated orders: every film is in the top quarter once, and in each other quarter once.
 
 Every call is saved as one JSON line and logged in MLflow (results/main_ml32m/mlflow).
 The MLflow store holds absolute paths, so on another computer fill it from the JSON lines:
-    python -m pilot.run32m --rebuild-mlflow
+    python -m pilot.run32m experiment --rebuild-mlflow
 """
 
 import argparse
@@ -31,6 +32,7 @@ import re
 import statistics
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from pilot import config as C
 from pilot.agent import rank, shuffled_order
@@ -41,13 +43,27 @@ from pilot.tracking import MLflowLogger, RunStore
 
 RESULTS_DIR = C.ROOT / "results" / "main_ml32m"
 MLFLOW_DIR = RESULTS_DIR / "mlflow"
-N_ORDERS = 3  # for four rotated orders (a proposal on the board): 4 here and "cyclic_v2" below
 TOP_GENRES = 3
 PROMPT_VERSIONS = {"numbers": "v3_genres", "letters": "v4_letters"}  # how the films are labelled
 RATIONALE_CHARS = 400  # the pilot's limit of 200 cut nearly every rationale in mid-sentence
 MAX_NEW_TOKENS = 300
-TAGS = {"experiment": "main_ml32m", "recommender": "als",
-        "order_strategy": "random_v1", "order_seed": C.ORDER_SEED, "n_orders": N_ORDERS}
+
+
+class Run(NamedTuple):
+    users: str  # "dry_run" = the separate trial user, "experiment" = the ten users
+    model: str
+    ids: str  # "numbers" = C01 to C20, "letters" = A to T
+    orders: str  # "random_v1" = shuffled again each time, "cyclic_v2" = shuffled once, then rotated
+    n_orders: int
+
+
+REPEATS = ("determinism", "float16")  # 18 finished calls again: in the same way, or in fp16 instead of bf16
+RUNS = {
+    "trial1": Run("dry_run", C.MODEL_ID, "numbers", "random_v1", 3),
+    "trial2": Run("dry_run", C.MODEL_ID, "letters", "random_v1", 3),
+    "trial3": Run("dry_run", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4),
+    "experiment": Run("experiment", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4),
+}
 
 # "mainstream-broad-similar-blue" ... "niche-narrow-different-green", then the two controls.
 CONDITIONS = {
@@ -89,16 +105,16 @@ def taste_sentences(condition: str) -> list[str] | None:
     return [C.ATTRIBUTES[slot][spec[slot]] for slot in C.SLOTS]
 
 
-def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str, ids: str = "numbers") -> dict:
+def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str, run: str = "experiment") -> dict:
     """Within one (user, order, wording) only the persona block differs between conditions."""
-    order = shuffled_order(len(cset["candidates"]), set_idx, order_idx, TAGS["order_strategy"],
-                           n_orders=N_ORDERS)
+    how = RUNS[run]
+    order = shuffled_order(len(cset["candidates"]), set_idx, order_idx, how.orders, n_orders=how.n_orders)
     shown = [{**cset["candidates"][i], "title": tidy_title(cset["candidates"][i]["title"])} for i in order]
     history = [{**h, "title": tidy_title(h["title"])} for h in cset["history"]]
-    labels = [candidate_id(i, ids) for i in range(1, len(shown) + 1)]
+    labels = [candidate_id(i, how.ids) for i in range(1, len(shown) + 1)]
     return {
         "messages": build_messages(history, taste_sentences(condition), shown, wording,
-                                   "v2_no_example", favourite_genres(cset), ids),
+                                   "v2_no_example", favourite_genres(cset), how.ids),
         "ids": labels,
         "id_to_movie": {label: c["movie_id"] for label, c in zip(labels, shown)},
         "order": [c["movie_id"] for c in shown],
@@ -115,54 +131,52 @@ def load_sets(path: Path = OUT_PATH) -> dict:
     return sets
 
 
-def grid(sets: dict, role: str = "experiment"):
+def grid(sets: dict, run: str = "experiment"):
     """Wording A first, so one full wording exists early."""
-    users = [i for i, s in enumerate(sets["sets"]) if s["role"] == role]
+    users = [i for i, s in enumerate(sets["sets"]) if s["role"] == RUNS[run].users]
     for wording in C.WORDINGS:
         for set_idx in users:
-            for order_idx in range(N_ORDERS):
+            for order_idx in range(RUNS[run].n_orders):
                 for condition in CONDITIONS:
                     yield condition, set_idx, order_idx, wording
 
 
-def run_id(condition, set_idx, order_idx, wording, ids="numbers") -> str:
-    return f"{wording}-s{set_idx}-o{order_idx}-{condition}" + ("-letters" if ids == "letters" else "")
-
-
-def answers_file(folder: Path, dry_run: bool, ids: str = "numbers", repeat: bool = False) -> Path:
-    """dry_run.jsonl or runs.jsonl, with _letters and _determinism where they apply."""
-    return folder / (("dry_run" if dry_run else "runs") + ("_letters" if ids == "letters" else "")
-                     + ("_determinism" if repeat else "") + ".jsonl")
+def run_id(condition, set_idx, order_idx, wording, run="experiment") -> str:
+    return f"{wording}-s{set_idx}-o{order_idx}-{condition}" + ("-letters" if RUNS[run].ids == "letters" else "")
 
 
 class Store(RunStore):
-    """The pilot's append-only JSONL store, checked against this experiment's prompts."""
+    """The pilot's append-only JSONL store, checked against this experiment's prompts.
 
-    def __init__(self, path: Path, sets: dict, ids: str = "numbers"):
-        self.path, self.sets, self.ids = path, sets, ids
-        self.tags = {**TAGS, "prompt_version": PROMPT_VERSIONS[ids], "candidate_sha256": fingerprint(sets)}
-        path.parent.mkdir(parents=True, exist_ok=True)
+    One file per run (trial3.jsonl), and one for each kind of repeated calls (trial3_determinism.jsonl).
+    """
+
+    def __init__(self, folder: Path, run: str, sets: dict, repeat: str = ""):
+        self.path, self.run, self.sets = folder / f"{'_'.join(filter(None, (run, repeat)))}.jsonl", run, sets
+        self.tags = {"experiment": "main_ml32m", "recommender": "als", "order_strategy": RUNS[run].orders,
+                     "order_seed": C.ORDER_SEED, "n_orders": RUNS[run].n_orders,
+                     "prompt_version": PROMPT_VERSIONS[RUNS[run].ids], "candidate_sha256": fingerprint(sets)}
 
     def _validate(self, record: dict) -> None:
         if any(record.get(k) != v for k, v in self.tags.items()):
             raise ValueError(f"{self.path} was written with different candidates or settings")
         cell = tuple(record[k] for k in ("condition", "set_idx", "order_idx", "wording"))
-        expected = make_request(cell[0], self.sets["sets"][cell[1]], *cell[1:], self.ids)
-        if (record["run_id"] != run_id(*cell, self.ids) or record["order"] != expected["order"]
+        expected = make_request(cell[0], self.sets["sets"][cell[1]], *cell[1:], self.run)
+        if (record["run_id"] != run_id(*cell, self.run) or record["order"] != expected["order"]
                 or record["prompt"] != expected["messages"][1]["content"]):
             raise ValueError(f"{self.path}: {record['run_id']} does not match the current prompts")
 
 
-def run_one(llm, sets: dict, condition, set_idx, order_idx, wording, ids="numbers") -> dict:
+def run_one(llm, sets: dict, run: str, condition, set_idx, order_idx, wording) -> dict:
     cset = sets["sets"][set_idx]
-    req = make_request(condition, cset, set_idx, order_idx, wording, ids)
+    req = make_request(condition, cset, set_idx, order_idx, wording, run)
     start = time.perf_counter()
     res = rank(llm, req["messages"], req["ids"], rationale_chars=RATIONALE_CHARS, max_new_tokens=MAX_NEW_TOKENS)
     out = res["output"] or {}
     ranking_ids = out.get("ranking")
     spec = CONDITIONS[condition]
     return {
-        "run_id": run_id(condition, set_idx, order_idx, wording, ids),
+        "run_id": run_id(condition, set_idx, order_idx, wording, run),
         "condition": condition,
         "levels": spec if isinstance(spec, dict) else None,
         "set_idx": set_idx,
@@ -184,55 +198,61 @@ def run_one(llm, sets: dict, condition, set_idx, order_idx, wording, ids="number
         "model_id": llm.model_id,
         "constrained": llm.constrained,
         "hardware": getattr(llm, "hardware", None),
+        "dtype": getattr(llm, "dtype", None),
         "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
     }
 
 
-def rebuild_mlflow(out: Path) -> None:
+def mlflow_logger(run: str, repeat: str = "") -> MLflowLogger:
+    return MLflowLogger(MLFLOW_DIR, f"ml32m-{run}" + ("-float16" if repeat == "float16" else ""))
+
+
+def rebuild_mlflow(folder: Path, run: str) -> None:
     """Fill the MLflow store from the saved answers in this folder."""
-    sets, logger, n = load_sets(), MLflowLogger(MLFLOW_DIR, "main-ml32m"), 0
-    for dry_run, ids, repeat in itertools.product((True, False), PROMPT_VERSIONS, (False, True)):
-        for record in Store(answers_file(out, dry_run, ids, repeat), sets, ids).records():
-            logger.log(record, repeat)
-            n += 1
-    if logger.ok:
-        print(f"{n} calls are in {MLFLOW_DIR}")
+    sets, n = load_sets(), 0
+    for repeat in ("", *REPEATS):
+        records = Store(folder, run, sets, repeat).records()
+        logger = mlflow_logger(run, repeat) if records else None
+        for record in records:
+            logger.log(record, bool(repeat))
+            n += logger.ok
+    print(f"{n} calls are in {MLFLOW_DIR}")
 
 
 def run(args, make_llm) -> None:
+    args.out.mkdir(parents=True, exist_ok=True)
     sets = load_sets()
-    model = args.model or (C.MODEL_ID if args.dry_run else C.FINAL_MODEL_ID)
-    role = "dry_run" if args.dry_run else "experiment"
-    main_store = Store(answers_file(args.out, args.dry_run, args.ids), sets, args.ids)
-    finished = main_store.records()
-    cells = list(grid(sets, role))
+    model = args.model or RUNS[args.run].model
+    store = Store(args.out, args.run, sets)
+    finished = previous = store.records()
+    cells = list(grid(sets, args.run))
+    repeat = "determinism" if args.determinism else "float16" if args.float16 else ""
 
-    if args.determinism:
+    if repeat:
         by_id = {r["run_id"]: r for r in finished}
         first_user = cells[0][1]
-        cells = [t for t in cells if t[1:] == (first_user, 0, "A") and run_id(*t, args.ids) in by_id]
+        cells = [t for t in cells if t[1:] == (first_user, 0, "A") and run_id(*t, args.run) in by_id]
         if len(cells) < len(CONDITIONS):
-            raise SystemExit(f"Finish the first {len(CONDITIONS)} calls in {main_store.path} first")
-        store = Store(answers_file(args.out, args.dry_run, args.ids, repeat=True), sets, args.ids)
-    else:
-        store = main_store
+            raise SystemExit(f"Finish the first {len(CONDITIONS)} calls in {store.path} first")
+        store = Store(args.out, args.run, sets, repeat)
+        previous = store.records()
 
-    previous = store.records() if args.determinism else finished
     if any(r["model_id"] != model for r in finished + previous):
         raise SystemExit(f"A different model produced the existing answers in {args.out}")
     done = {r["run_id"] for r in previous}
-    todo = [t for t in cells if run_id(*t, args.ids) not in done][: args.limit]
-    n_done = sum(run_id(*t, args.ids) in done for t in cells)
-    print(f"{role}: {n_done} of {len(cells)} already done, {len(todo)} to run", flush=True)
+    todo = [t for t in cells if run_id(*t, args.run) not in done][: args.limit]
+    n_done = sum(run_id(*t, args.run) in done for t in cells)
+    print(f"{args.run}{f', repeated calls ({repeat})' if repeat else ''}: "
+          f"{n_done} of {len(cells)} already done, {len(todo)} to run", flush=True)
 
     if todo:
-        llm = make_llm(model)
-        logger = None if args.no_mlflow else MLflowLogger(MLFLOW_DIR, "main-ml32m")
+        llm = make_llm(model, "float16") if args.float16 else make_llm(model)
+        logger = None if args.no_mlflow else mlflow_logger(args.run, repeat)
         started = time.perf_counter()
         for i, cell in enumerate(todo, start=1):
-            record = store.append(run_one(llm, sets, *cell, args.ids))
+            record = store.append(run_one(llm, sets, args.run, *cell))
             if logger:
-                logger.log(record, repeat=args.determinism)
+                logger.log(record, bool(repeat))
             elapsed = time.perf_counter() - started
             print(f"[{i}/{len(todo)}] {record['run_id']:<40} valid={record['valid']} "
                   f"{record['seconds_total']:.0f}s | ETA {elapsed / i * (len(todo) - i) / 60:.0f} min", flush=True)
@@ -248,13 +268,14 @@ def run(args, make_llm) -> None:
     total = len(list(grid(sets)))
     print(f"valid answers: {sum(r['valid'] for r in records)}/{len(records)} | median {typical:.1f}s per call "
           f"with {model.split('/')[-1]}"
-          + ("" if args.dry_run else f" -> about {typical * total / 3600:.1f} hours for all {total:,} calls"))
-    if args.determinism:
-        same = [r["ranking"] == by_id[r["run_id"]]["ranking"] for r in records]
-        print(f"determinism: {sum(same)}/{len(same)} repeated calls gave the identical top-10")
+          + (f" -> about {typical * total / 3600:.1f} hours for the {total:,} calls of the experiment"
+             if model == RUNS["experiment"].model else ""))
+    if repeat:
+        same = [r["valid"] and r["ranking"] == by_id[r["run_id"]]["ranking"] for r in records]
+        print(f"{repeat}: {sum(same)}/{len(same)} repeated calls gave the identical top-10")
 
 
-def load_model(model_id: str):
+def load_model(model_id: str, dtype: str = "bfloat16"):
     import torch
 
     memory = sum(torch.cuda.get_device_properties(i).total_memory for i in range(torch.cuda.device_count())) / 1e9
@@ -263,17 +284,18 @@ def load_model(model_id: str):
                          "Use Kaggle with GPU T4 x2, or a GPU with 24 GB.")
     from pilot.llm import LocalLLM  # heavy import only when actually running
 
-    return LocalLLM(model_id)
+    return LocalLLM(model_id, dtype=dtype)
 
 
 def arguments(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--dry-run", action="store_true", help="use the separate trial user")
-    ap.add_argument("--determinism", action="store_true", help="repeat finished calls and compare")
-    ap.add_argument("--ids", choices=PROMPT_VERSIONS, default="numbers", help="label the films C01-C20 or A-T")
+    ap.add_argument("run", choices=RUNS, help="a trial with the separate trial user, or the experiment")
+    again = ap.add_mutually_exclusive_group()
+    again.add_argument("--determinism", action="store_true", help="repeat 18 finished calls and compare")
+    again.add_argument("--float16", action="store_true", help="repeat them with fp16 numbers instead of bf16")
     ap.add_argument("--limit", type=int, default=None, help="stop after this many new calls")
     ap.add_argument("--hours", type=float, default=None, help="stop after this many hours")
-    ap.add_argument("--model", default=None, help="default: Qwen3.5-4B for the trial user, 9B for the experiment")
+    ap.add_argument("--model", default=None, help="another model than the one in RUNS")
     ap.add_argument("--out", type=Path, default=RESULTS_DIR, help="folder for the answers")
     ap.add_argument("--no-mlflow", action="store_true", help="save JSON lines only")
     ap.add_argument("--rebuild-mlflow", action="store_true", help="fill the MLflow store from the saved answers, then stop")
@@ -283,7 +305,7 @@ def arguments(argv=None) -> argparse.Namespace:
 def main() -> None:
     args = arguments()
     if args.rebuild_mlflow:
-        rebuild_mlflow(args.out)
+        rebuild_mlflow(args.out, args.run)
     else:
         run(args, load_model)
 

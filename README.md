@@ -223,39 +223,53 @@ committed, so the step below does not need the download.
 
 ### Run the agents on the 32M lists
 
-For the second trial, [open the notebook in Colab](https://colab.research.google.com/github/wardelias/explainable-multi-agent-recommender-PILOT/blob/main/notebooks/run_32m.ipynb)
-and choose **Runtime > Run all**. The full experiment uses Qwen3.5-9B, which needs about 20 GB of
-GPU memory. That does not fit on Colab's free T4, so the notebook also explains how to run it on
-Kaggle with two T4s. The same steps by hand, on a machine with a GPU:
+| Run | Users | Model | Film labels | Film orders | Calls |
+|---|---|---|---|---|---:|
+| `trial1`, 27 December | trial user | Qwen3.5-4B | C01 to C20 | 3 shuffled | 108 |
+| `trial2`, 28 December | trial user | Qwen3.5-4B | A to T | 3 shuffled | 108 |
+| `trial3`, next | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 144 |
+| `experiment` | ten users | Qwen3.5-9B | C01 to C20 | 4 rotated | 1,440 |
+
+Every run has 16 personas (4 attributes x 2 levels), 2 controls and 2 wordings. The 9B model needs
+about 20 GB of GPU memory, which does not fit on Colab's free T4. So
+[the notebook](notebooks/run_32m.ipynb) runs on Kaggle with two T4s and explains how
+([open it in Kaggle](https://www.kaggle.com/kernels/welcome?src=https://github.com/wardelias/explainable-multi-agent-recommender-PILOT/blob/main/notebooks/run_32m.ipynb)).
+The same steps by hand, on a machine with a GPU:
 
 ```bash
 pip install -r requirements.txt
-python -m pilot.run32m --dry-run                  # separate trial user: 108 calls, Qwen3.5-4B
-python -m pilot.run32m --dry-run --determinism    # repeat 18 of them and compare
-python -m pilot.analysis32m --dry-run             # describe the trial user
-# second trial: the same three commands with --ids letters, then
-python -m pilot.compare_ids                       # C01-C20 against A-T
-python -m pilot.run32m                            # ten users: 1,080 calls, Qwen3.5-9B
-python -m pilot.run32m --determinism              # repeat 18 of them and compare
-python -m pilot.analysis32m                       # test the hypotheses over the ten users
+python -m pilot.run32m trial3                     # 144 calls
+python -m pilot.run32m trial3 --determinism       # repeat 18 of them and compare
+python -m pilot.run32m trial3 --float16           # repeat them with fp16 numbers instead of bf16
+python -m pilot.analysis32m trial3                # describe the trial user
+python -m pilot.run32m experiment                 # 1,440 calls
+python -m pilot.run32m experiment --determinism
+python -m pilot.analysis32m experiment            # test the hypotheses over the ten users
 ```
 
-The grid follows the project board and the work plan: 16 personas (4 attributes x 2 levels) and
-2 controls, 10 users, 3 candidate orders, 2 wordings. Each answer is saved to
-`results/main_ml32m/` as a JSON line when it arrives and logged in MLflow, and the same command
-resumes after a stop. The MLflow store works only on the computer that made it. On another one,
-`python -m pilot.run32m --rebuild-mlflow` fills it from the JSON lines. A Colab disconnect
-deletes local files, so mount Google Drive and add `--out /content/drive/MyDrive/main32m` for
-long runs.
+Each answer is saved to `results/main_ml32m/` as a JSON line when it arrives and logged in MLflow,
+and the same command resumes after a stop. The MLflow store works only on the computer that made
+it. On another one, `python -m pilot.run32m trial3 --rebuild-mlflow` fills it from the JSON lines.
 
-**The first trial** ran on 27 December. All 108 answers were valid, 18 of 18 repeated calls gave
-the identical list, and a call took 24 seconds on a T4. It also showed a problem. First place
-always went to one of the first ten films in the shown list. In the 320 pilot answers it was
-always C01 to C09 and never C10. The model writes an ID digit by digit, so the first digit chooses
-between groups of films and not between films. The second trial labels the films A to T, which are
-single tokens. [Gangi Reddy et al. (2024)](https://aclanthology.org/2024.emnlp-main.491) use
-letters for the same reason. `pilot/compare_ids.py` compares the two trials and holds the rule for
-choosing the IDs, written before the second trial.
+**What the first two trials showed.** All 216 answers were valid, 36 of 36 repeated calls gave the
+identical list, and a call took 24 seconds on a T4. But first place always went to one of the first
+nine films in the shown list, as in all 320 pilot answers. A film that won in one film order never
+won in another order that put it at places 10 to 20 (0 of 91 times). At places 1 to 9 it won again
+264 of 341 times. The second trial tested whether the labels C01 to C20 cause this, by labelling the
+films A to T. They do not: the result was the same, so the labels stay as on the board
+([comparison](results/main_ml32m/ids_comparison.md)). The place in the list decides who comes first.
+It hardly affects which ten films are chosen: each quarter of the list supplies 21% to 29% of them.
+[Hou et al. (2024)](https://doi.org/10.1007/978-3-031-56060-6_24) report the same kind of position
+bias for language models that rank films, and reduce it by asking several times with the candidates
+in different orders and merging the lists.
+
+**What changed because of that.**
+
+- The film orders are rotated, as the pilot frame of the board proposed: four orders in which every
+  film is once in each quarter of the list. This replaces the three shuffled orders of the
+  experiment frame and the work plan, and means 1,440 calls instead of 1,080.
+- The analysis repeats its main test with 1 - Jaccard, which asks only which ten films are chosen.
+- A list that is shown to a user should add up the points over all four orders.
 
 **What changed since the 1M pilot.** Four proposals from the pilot are in: the format line has no
 example IDs, an agent may write 400 characters of rationale instead of 200, each sentence is
@@ -265,18 +279,17 @@ asks. Titles such as `Hunt, The (Jagten)` read `The Hunt (Jagten)`.
 
 **Still open.**
 
-- Film IDs. C01 to C20 as on the board, or A to T. The second trial decides.
-- Film orders. The experiment frame of the board and the work plan say three shuffled orders, and
-  the code does that. The pilot frame proposes four rotated orders, which means 1,440 calls. That
-  is a change of two lines in `pilot/run32m.py`.
-- Speed. The models run with Transformers and Outlines. The board names vLLM for the batch runs,
-  which would be faster and is not built yet. The 9B model has not been timed.
+- Speed. The 9B model has not been timed. All answers so far were made with bf16 numbers, which a T4
+  only emulates. The third trial repeats 18 calls with fp16 to see whether that is faster and gives
+  the same lists. The models run with Transformers and Outlines. The board names vLLM for the batch
+  runs, which would be faster and is not built yet.
+- The 9B model may depend less on the place in the list, or more. The third trial shows it.
 
 [The analysis](pilot/analysis32m.py) was written before any 32M answer existed, so its tests
-were not chosen after seeing results. Only its description of prompt positions was extended after
-the first trial. The user is the unit: each effect is averaged inside a
-user first, then tested over the ten users with an exact paired permutation test and Holm
-correction. It writes `summary.md` and `counterfactuals.csv`, the counterfactual table of the
+were not chosen after seeing results. The changes above came after the first two trials and before
+the experiment. The user is the unit: each effect is averaged inside a user first, then tested over
+the ten users with an exact paired permutation test and Holm correction. It writes
+`experiment_summary.md` and `experiment_counterfactuals.csv`, the counterfactual table of the
 board: one row for every two lists that differ in one sentence.
 
 **Data licence.** The candidate lists are derived from MovieLens 32M and shared under that
@@ -320,7 +333,7 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 | `pilot/analysis.py` | Manipulation checks, noise floor, H1-H5, counterfactual table, faithfulness checks |
 | `pilot/demo_graph.py`, `pilot/app.py` | LangGraph demo pipeline and Gradio UI |
 | `pilot/frontend.py`, `pilot/frontend.html` | Builds the web page `docs/index.html` from the saved answers |
-| `pilot/data32m.py`, `pilot/run32m.py`, `pilot/analysis32m.py` | MovieLens 32M: candidate lists, agent runs, analysis |
+| `pilot/data32m.py`, `pilot/run32m.py`, `pilot/analysis32m.py`, `pilot/compare_ids.py` | MovieLens 32M: candidate lists, agent runs, analysis, comparison of the film labels |
 | `pilot/compare_ids.py` | Compares the two 32M trials: films labelled C01 to C20 or A to T |
 | `notebooks/run_32m.ipynb` | The 32M runs: the trials in Colab, the full experiment on Kaggle |
 | `pilot/v1/` | The first, most basic pilot (mainstream vs niche, 3 orders), kept for reference |

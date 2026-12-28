@@ -1,14 +1,16 @@
 """Analysis of the MovieLens 32M runs.
 
-    python -m pilot.analysis32m              # ten users  -> results/main_ml32m/summary.md
-    python -m pilot.analysis32m --dry-run    # trial user -> results/main_ml32m/dry_run_summary.md
-    ... --ids letters                        # the answers to films labelled A to T instead of C01 to C20
+    python -m pilot.analysis32m experiment    # ten users  -> results/main_ml32m/experiment_summary.md
+    python -m pilot.analysis32m trial3        # trial user -> results/main_ml32m/trial3_summary.md
 
-It also writes counterfactuals.csv, the board's counterfactual table: one row for every two
-lists that differ in one sentence only ("flip X, and the result changes by Y").
+It also writes experiment_counterfactuals.csv, the board's counterfactual table: one row for every
+two lists that differ in one sentence only ("flip X, and the result changes by Y").
 
 This file was written before any 32M answer existed, so its tests were not chosen after
-looking at results. (After the first trial only section 10, on prompt positions, was extended.)
+looking at results. Two things were added after the first two trials, and before the experiment,
+because first place always went to a film near the top of the shown list: section 10 now counts by
+quarter of the list, and section 2 repeats its test with 1 - Jaccard, which asks only which ten
+films are chosen and not in what order.
 It follows the board (frame 2, and the proposals of the pilot in frame 4)
 and the approach report, with one rule added by PILOT_REVIEW.md: the user is the unit. Each
 number is first averaged inside a user, over the eight backgrounds (the other three sentences),
@@ -35,8 +37,8 @@ import pandas as pd
 from pilot import config as C
 from pilot import run32m
 from pilot.analysis import TOST_MARGIN, _json_ready, holm, tost
+from pilot.decision import joint_top
 from pilot.explain import explain_cell, flip_back
-from pilot.matched import pair_distances
 from pilot.metrics import dist_from_history, genre_spread, jaccard, mean_pop_pct, rbo
 from pilot.prompts import candidate_id
 
@@ -74,6 +76,10 @@ def distance(a: list, b: list) -> float:
     return 1 - rbo(a, b)
 
 
+def other_films(a: list, b: list) -> float:
+    return 1 - jaccard(a, b)
+
+
 def counterfactuals(lists: dict, films: list) -> pd.DataFrame:
     """The board's counterfactual table: all pairs of lists that differ in one sentence, same film order."""
     rows = []
@@ -102,7 +108,7 @@ def mean(values) -> float:
     return float(np.mean(values)) if values else float("nan")
 
 
-def beyond_order(slot: int, backgrounds=None):
+def beyond_order(slot: int, backgrounds=None, gap=distance):
     """Between-personas distance minus same-persona distance, both across two film orders."""
     def value(cells, _):
         out = []
@@ -110,9 +116,9 @@ def beyond_order(slot: int, backgrounds=None):
             orders = sorted(o for o, w2 in cells if w2 == w)
             for a, b in backgrounds or pairs_for(slot):
                 for i, j in itertools.combinations(orders, 2):
-                    if all(c in cells[o, w] for c in (a, b) for o in (i, j)):
-                        between, within = pair_distances(cells[i, w], cells[j, w], a, b)
-                        out.append(between - within)
+                    x, y = cells[i, w], cells[j, w]
+                    if all(c in cell for c in (a, b) for cell in (x, y)):
+                        out.append((gap(x[a], y[b]) + gap(x[b], y[a]) - gap(x[a], y[a]) - gap(x[b], y[b])) / 2)
         return mean(out)
     return value
 
@@ -185,20 +191,20 @@ def regression(lists: dict, films: list) -> dict:
 
 
 # ------------------------------------------------------------------ the analysis
-def analyse(records: list[dict], sets: dict, repeats: list[dict] = ()) -> dict:
+def analyse(records: list[dict], sets: dict, run: str = "experiment", repeats: list[dict] = (), fp16: list[dict] = ()) -> dict:
     films = [{f["movie_id"]: f for f in s["candidates"]} for s in sets["sets"]]
     lists: dict = {}
     for r in records:
         if r["valid"]:
             lists.setdefault((r["set_idx"], r["order_idx"], r["wording"]), {})[code_of(r)] = r["ranking"]
     if not lists:
-        raise SystemExit("No valid answers yet. Run python -m pilot.run32m first.")
-    users = sorted({s for s, _, _ in lists})
+        raise SystemExit(f"No valid answers yet. Run python -m pilot.run32m {run} first.")
+    users, n_orders = sorted({s for s, _, _ in lists}), run32m.RUNS[run].n_orders
     seconds = [r["seconds_total"] for r in records]
     limit = lambda r: r.get("rationale_chars", C.RATIONALE_MAX_CHARS)  # noqa: E731
     by_id = {r["run_id"]: r for r in records}
     out: dict = {"health": {
-        "calls": len(records), "planned_calls": len(list(run32m.grid(sets, sets["sets"][users[0]]["role"]))),
+        "calls": len(records), "planned_calls": len(list(run32m.grid(sets, run))),
         "valid": sum(r["valid"] for r in records),
         "needed_retry": sum(r["n_attempts"] > 1 for r in records), "users": len(users),
         "median_s": float(np.median(seconds)), "p95_s": float(np.percentile(seconds, 95)),
@@ -206,7 +212,15 @@ def analyse(records: list[dict], sets: dict, repeats: list[dict] = ()) -> dict:
         "hardware": sorted({r["hardware"] for r in records if r.get("hardware")}),
         "rationale_limit": sorted({limit(r) for r in records}),
         "rationales_at_limit": sum(len(r["rationale"] or "") >= limit(r) for r in records),
-        "repeated": len(repeats), "repeated_same": sum(r["ranking"] == by_id[r["run_id"]]["ranking"] for r in repeats)}}
+        "repeated": len(repeats), "repeated_same": sum(r["valid"] and r["ranking"] == by_id[r["run_id"]]["ranking"] for r in repeats)}}
+    if fp16:  # the same questions with fp16 numbers instead of bf16
+        pairs = [(r, by_id[r["run_id"]]) for r in fp16]
+        both = [(a["ranking"], b["ranking"]) for a, b in pairs if a["valid"] and b["valid"]]
+        out["health"]["float16"] = {
+            "calls": len(pairs), "valid": sum(r["valid"] for r in fp16), "same": sum(a == b for a, b in both),
+            "films_kept": mean(len(set(a) & set(b)) for a, b in both),
+            "median_s": float(np.median([a["seconds_total"] for a, _ in pairs])),
+            "median_s_before": float(np.median([b["seconds_total"] for _, b in pairs]))}
 
     table = counterfactuals(lists, films)
     if table.empty:
@@ -233,14 +247,19 @@ def analyse(records: list[dict], sets: dict, repeats: list[dict] = ()) -> dict:
         effects[slot] = {**summary(extra), "p": sign_flip_p(extra)}
     add_holm(effects)
     out["effects"] = effects
+    out["films_only"] = {}
+    for i, slot in enumerate(C.SLOTS):
+        extra = user_means(lists, beyond_order(i, gap=other_films))
+        out["films_only"][slot] = {**summary(extra), "p": sign_flip_p(extra)}
+    add_holm(out["films_only"])
     out["placebo_equivalence_p"] = equivalence_p(np.array(effects["colour"]["per_user"]))
     same_persona = {u: [distance(lists[u, i, w][c], lists[u, j, w][c]) for w in C.WORDINGS
-                        for i, j in itertools.combinations(range(run32m.N_ORDERS), 2)
+                        for i, j in itertools.combinations(range(n_orders), 2)
                         for c in CODES if c in lists.get((u, i, w), {}) and c in lists.get((u, j, w), {})] for u in users}
     out["order_noise"] = mean(mean(d) for d in same_persona.values())
     out["order_noise_pairs"] = sum(len(d) for d in same_persona.values())
-    out["planned"] = {"pairs": 8 * len(C.WORDINGS) * run32m.N_ORDERS * len(users),
-                      "order_noise_pairs": 16 * len(C.WORDINGS) * math.comb(run32m.N_ORDERS, 2) * len(users)}
+    out["planned"] = {"pairs": 8 * len(C.WORDINGS) * n_orders * len(users),
+                      "order_noise_pairs": 16 * len(C.WORDINGS) * math.comb(n_orders, 2) * len(users)}
 
     # ... and more than the placebo does, at the same film order?
     near = {slot: per_user("distance", rows) for slot, rows in flips.items()}
@@ -259,7 +278,7 @@ def analyse(records: list[dict], sets: dict, repeats: list[dict] = ()) -> dict:
         "extra_distance": {slot: {w: float(np.mean(user_means({k: v for k, v in lists.items() if k[2] == w}, beyond_order(i))))
                                   for w in sorted({w for _, _, w in lists})} for i, slot in enumerate(C.SLOTS)},
         "same_persona": mean(user_means(lists, lambda cells, _: mean(
-            distance(cells[o, "A"][c], cells[o, "B"][c]) for o in range(run32m.N_ORDERS)
+            distance(cells[o, "A"][c], cells[o, "B"][c]) for o in range(n_orders)
             for c in CODES if c in cells.get((o, "A"), {}) and c in cells.get((o, "B"), {}))))}
 
     # What one flip does to a list, on average.
@@ -337,7 +356,15 @@ def analyse(records: list[dict], sets: dict, repeats: list[dict] = ()) -> dict:
                 shared.append({"list": name, "recommender": len(top & set(films10)) if films10 else np.nan,
                                "no_persona": len(default & set(films10)) if default and films10 else np.nan})
     claimed = [row["closer"] for row in undone if row["claimed"]]
+    # The list to show to a user: the agents' points added up over all film orders (proposal 2 of the pilot).
+    votes: dict = {}
+    for (u, o, w), cell in lists.items():
+        votes.setdefault((u, w), {}).update({(EXPLAINED[c], o): v for c, v in cell.items() if EXPLAINED.get(c) in C.DEMO_AGENTS})
+    pooled = {(u, w): joint_top(v, {m: f["als_score"] for m, f in films[u].items()}) for (u, w), v in votes.items()}
+    keeps = lambda found: mean(len(set(a) & set(found[*key[:-1], "B"]))  # noqa: E731
+                               for key, a in found.items() if key[-1] == "A" and (*key[:-1], "B") in found)
     out["joint"] = {
+        "kept_in_other_wording": {"one order": keeps(joint), "all orders": keeps(pooled)},
         "repeats": len(joint),
         "shared": pd.DataFrame(shared).groupby("list", sort=False).mean().to_dict(orient="index") if shared else {},
         "shared_after_reorder": mean(len(set(joint[a]) & set(joint[b]))
@@ -363,10 +390,10 @@ def analyse(records: list[dict], sets: dict, repeats: list[dict] = ()) -> dict:
     out["regression"] = regression(lists, films)
 
     # Where in the prompt do the picks come from?
-    slots = [r["order"].index(m) + 1 for r in records if r["valid"] for m in r["ranking"]]
-    firsts = Counter(r["order"].index(r["ranking"][0]) + 1 for r in records if r["valid"])
-    out["position"] = {"picks_1_to_9": mean(s <= 9 for s in slots), "first_1_to_9": mean(s <= 9 for s in firsts.elements()),
-                       "first_by_place": {s: firsts[s] for s in range(1, 21)}}
+    places = [[r["order"].index(m) + 1 for m in r["ranking"]] for r in records if r["valid"]]
+    quarters = lambda xs: [mean(5 * q < x <= 5 * q + 5 for x in xs) for q in range(4)]  # noqa: E731
+    out["position"] = {"picks": quarters([x for xs in places for x in xs]), "first": quarters([xs[0] for xs in places]),
+                       "first_by_place": {x: sum(xs[0] == x for xs in places) for x in range(1, 21)}}
     return out
 
 
@@ -383,15 +410,19 @@ def fmt_ci(ci, digits=2) -> str:
     return "–" if np.isnan(ci[0]) else f"{ci[0]:.{digits}f} to {ci[1]:.{digits}f}"
 
 
-def report(out: dict, title: str, table_file: str = "counterfactuals.csv", ids: str = "numbers") -> str:
+def report(out: dict, title: str, run: str = "experiment") -> str:
     h, n = out["health"], out["health"]["users"]
     planned, pairs = out["planned"], sorted(set(out["pairs"].values()))
     md = [f"# {title}", "", f"{n} user{'s' if n > 1 else ''}, {h['calls']:,} of {h['planned_calls']:,} calls to {', '.join(h['models'])}, {h['valid']:,} valid answers, "
           f"{h['needed_retry']} needed a retry. Median {h['median_s']:.1f} s per call, 95% under {h['p95_s']:.1f} s"
           + (f" ({', '.join(h['hardware'])})" if h["hardware"] else "") + ". "
-          f"{h['rationales_at_limit']} rationales reached the limit of {' or '.join(map(str, h['rationale_limit']))} characters.",
+          f"{h['rationales_at_limit']} rationale{'s' * (h['rationales_at_limit'] != 1)} reached the limit of {' or '.join(map(str, h['rationale_limit']))} characters.",
           f"Repeating {h['repeated']} calls gave the identical list {h['repeated_same']} times." if h["repeated"] else
           "The repeat check has not been run.", ""]
+    if fp := h.get("float16"):
+        md += [f"With fp16 numbers instead of bf16, the same {fp['calls']} questions took a median of {fp['median_s']:.1f} s instead of "
+               f"{fp['median_s_before']:.1f} s. {fp['valid']} answers were valid, {fp['same']} lists were identical, and "
+               f"{fmt(fp['films_kept'], 1)} of 10 films stayed on average.", ""]
     if h["calls"] < h["planned_calls"]:
         md += ["**The run is not finished, so these numbers will still change.**", ""]
     if n < 5:
@@ -407,9 +438,12 @@ def report(out: dict, title: str, table_file: str = "counterfactuals.csv", ids: 
     md += ["", "## 2. Which sentences change the list? (H1, H2)", "",
            "**Against order noise.** Extra distance: 1 - RBO between two personas that differ in one sentence, minus 1 - RBO of one "
            f"persona with itself, both at different film orders. The order noise itself is {fmt(out['order_noise'])} "
-           f"({out['order_noise_pairs']} pairs, {planned['order_noise_pairs']} planned).", "",
-           "| Sentence | Extra distance | 95% interval | p (Holm) |", "|---|---:|---:|---:|"]
-    md += [f"| {NAMES[s]} | {fmt(e['mean'], 3)} | {fmt_ci(e['ci'], 3)} | {fmt_p(e['p_holm'])} |"
+           f"({out['order_noise_pairs']} pairs, {planned['order_noise_pairs']} planned). The last two columns repeat the test with "
+           "1 - Jaccard, which asks only which ten films are chosen. A film's place in the prompt affects its rank (section 10), "
+           "so a result that holds both ways is safer.", "",
+           "| Sentence | Extra distance | 95% interval | p (Holm) | With 1 - Jaccard | p (Holm) |", "|---|---:|---:|---:|---:|---:|"]
+    md += [f"| {NAMES[s]} | {fmt(e['mean'], 3)} | {fmt_ci(e['ci'], 3)} | {fmt_p(e['p_holm'])} "
+           f"| {fmt(out['films_only'][s]['mean'], 3)} | {fmt_p(out['films_only'][s]['p_holm'])} |"
            for s, e in sorted(out["effects"].items(), key=lambda kv: -kv[1]["mean"])]
     md += ["", f"The placebo counts as no effect if it stays within ±{TOST_MARGIN:.2f}. Equivalence test p: "
            f"{fmt_p(out['placebo_equivalence_p'])} (below 0.05 means equivalent).", "",
@@ -455,7 +489,7 @@ def report(out: dict, title: str, table_file: str = "counterfactuals.csv", ids: 
 
     md += ["", "## 6. Counterfactual table: flip one sentence, and the list changes by this much", "",
            f"Average over {' to '.join(map(str, pairs[:1] + pairs[1:][-1:]))} pairs of lists per sentence ({planned['pairs']} planned), same film order. "
-           f"Every single pair is in `{table_file}`.", "",
+           f"Every single pair is in `{run}_counterfactuals.csv`.", "",
            "| Flipped sentence | Films kept of 10 | Jaccard@10 | 1 - RBO | Popularity | Genres | Distance from history |", "|---|---:|---:|---:|---:|---:|---:|"]
     md += [f"| {C.ATTRIBUTES[s][C.REFERENCE[s]]} → {next(v for k, v in C.ATTRIBUTES[s].items() if k != C.REFERENCE[s])} | {fmt(m['films_kept'], 1)} | {fmt(m['jaccard'])} | {fmt(m['distance'])} "
            f"| {fmt(m['change_niche'], 1)} | {fmt(m['change_narrow'])} | {fmt(m['change_novelty'], 3)} |" for s, m in out["flip_means"].items()]
@@ -467,6 +501,11 @@ def report(out: dict, title: str, table_file: str = "counterfactuals.csv", ids: 
     md += [f"| {name} | {fmt(row['recommender'], 1)} | {fmt(row['no_persona'], 1) if name != 'No persona' else '–'} |" for name, row in j["shared"].items()]
     md += ["", f"The joint list keeps {fmt(j['shared_after_reorder'], 1)} of 10 films when only the film order changes. "
            f"Credit for it (Shapley, adds up to 1): {', '.join(f'{a} {fmt(v)}' for a, v in j['credit'].items())}.", "",
+           "When only the wording changes, a joint list from one film order keeps "
+           f"{fmt(j['kept_in_other_wording']['one order'], 1)} of 10 films. With the points added up over all film orders it keeps "
+           f"{fmt(j['kept_in_other_wording']['all orders'], 1)}."
+           + (" Show that one to a user: the orders are rotated, so no film gains from its place in the prompt."
+              if run32m.RUNS[run].orders == "cyclic_v2" else ""), "",
            "## 8. Can the explanations be trusted?", "",
            "| Check | Result | Evidence |", "|---|---|---|"]
     md += [f"| {check} | {'not tested' if ok is None else 'pass' if ok else 'fail'} | {evidence} |" for check, ok, evidence in out["faithfulness"]]
@@ -477,13 +516,15 @@ def report(out: dict, title: str, table_file: str = "counterfactuals.csv", ids: 
            "the other terms, the user and the wording are taken out. Lists of one user are related, so these are sizes, not tests.", "",
            "| Term | Popularity | Genres | Distance from history |", "|---|---:|---:|---:|"]
     md += [f"| {term_name(term)} | " + " | ".join(fmt(out["regression"][s][term]) for s in MEASURES) + " |" for term in out["regression"]["niche"]]
-    pos, label = out["position"], lambda a, b: f"{candidate_id(a, ids)} to {candidate_id(b, ids)}"  # noqa: E731
-    md += ["", "## 10. Position in the prompt", "",
-           "Films are shown in shuffled orders, so without an effect of the position or the ID each group would get its share of the films.", "",
-           "| Shown at place | Share of the films | Share of all picks | Share of first places |", "|---|---:|---:|---:|",
-           f"| 1 to 9 ({label(1, 9)}) | 45% | {pos['picks_1_to_9']:.0%} | {pos['first_1_to_9']:.0%} |",
-           f"| 10 to 20 ({label(10, 20)}) | 55% | {1 - pos['picks_1_to_9']:.0%} | {1 - pos['first_1_to_9']:.0%} |", "",
-           f"First places by film ID: {', '.join(f'{candidate_id(s, ids)} {n}' for s, n in pos['first_by_place'].items() if n)}.", ""]
+    pos, how = out["position"], run32m.RUNS[run]
+    md += ["", "## 10. Place in the prompt", "",
+           "Each film is shown once in each quarter of the list. If its place had no effect, each quarter would get 25%, "
+           "whichever films the model likes." if how.orders == "cyclic_v2" else
+           "Each quarter of the list holds 25% of the films. The orders are shuffled, so with one user the shares also depend on "
+           "where the favourites of the model happen to stand.", "",
+           "| Shown at place | Share of all picks | Share of first places |", "|---|---:|---:|"]
+    md += [f"| {5 * q + 1} to {5 * q + 5} | {pos['picks'][q]:.0%} | {pos['first'][q]:.0%} |" for q in range(4)]
+    md += ["", f"First places by film ID: {', '.join(f'{candidate_id(x, how.ids)} {n}' for x, n in pos['first_by_place'].items() if n)}.", ""]
     return "\n".join(md)
 
 
@@ -499,22 +540,18 @@ def readable(table: pd.DataFrame, sets: dict) -> pd.DataFrame:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--dry-run", action="store_true", help="the trial user instead of the ten users")
-    ap.add_argument("--ids", choices=run32m.PROMPT_VERSIONS, default="numbers", help="the answers to films labelled C01-C20 or A-T")
+    ap.add_argument("run", choices=run32m.RUNS, help="a trial, or the experiment")
     ap.add_argument("--out", type=Path, default=run32m.RESULTS_DIR, help="folder with the answers")
     args = ap.parse_args(argv)
-    sets = run32m.load_sets()
-    records, repeats = (run32m.Store(run32m.answers_file(args.out, args.dry_run, args.ids, repeat), sets, args.ids).records()
-                        for repeat in (False, True))
-    prefix = ("dry_run_" if args.dry_run else "") + ("letters_" if args.ids == "letters" else "")
-    out = analyse(records, sets, repeats)
+    sets, how = run32m.load_sets(), run32m.RUNS[args.run]
+    records, repeats, fp16 = (run32m.Store(args.out, args.run, sets, repeat).records() for repeat in ("", *run32m.REPEATS))
+    out = analyse(records, sets, args.run, repeats, fp16)
     table = readable(out.pop("counterfactuals"), sets)
-    table_file = f"{prefix}counterfactuals.csv"
-    title = ("Trial run" if args.dry_run else "Main experiment") + " on MovieLens 32M"
-    text = report(out, title + (", films labelled A to T" if args.ids == "letters" else ""), table_file, args.ids)
-    table.to_csv(args.out / table_file, index=False)
-    (args.out / f"{prefix}summary.md").write_text(text, encoding="utf-8")
-    (args.out / f"{prefix}analysis.json").write_text(json.dumps(_json_ready(out), indent=1, allow_nan=False), encoding="utf-8")
+    title = "Main experiment" if args.run == "experiment" else f"Trial {args.run[-1]}"
+    text = report(out, f"{title} on MovieLens 32M" + (", films labelled A to T" if how.ids == "letters" else ""), args.run)
+    table.to_csv(args.out / f"{args.run}_counterfactuals.csv", index=False)
+    (args.out / f"{args.run}_summary.md").write_text(text, encoding="utf-8")
+    (args.out / f"{args.run}_analysis.json").write_text(json.dumps(_json_ready(out), indent=1, allow_nan=False), encoding="utf-8")
     print(text)
 
 

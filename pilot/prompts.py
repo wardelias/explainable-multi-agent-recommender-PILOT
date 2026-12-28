@@ -41,12 +41,7 @@ KEY_TRAIT_LINE = (
 
 
 def candidate_id(position: int, ids: str = "numbers") -> str:
-    """C01 to C20 as on the board, or A to T.
-
-    A two-digit ID is written digit by digit, so the first digit picks a group (C01-C09, C10-C19 or
-    C20) before any film is picked. In all 320 pilot answers the first group won first place. A letter
-    is one token, so all films compete at once (Gangi Reddy et al. 2024, FIRST, use letters for this).
-    """
+    """C01 to C20 as on the board, or A to T for the second 32M trial (see pilot/compare_ids.py)."""
     return chr(ord("A") + position - 1) if ids == "letters" else f"C{position:02d}"
 
 
