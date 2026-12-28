@@ -56,6 +56,17 @@ def test_every_32m_call_is_logged_with_the_boards_fields(tmp_path, monkeypatch, 
     assert "38 calls are in" in capsys.readouterr().out
 
 
+def test_both_trials_are_in_the_store(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "MLFLOW_DIR", tmp_path / "mlflow")
+    for ids in ("numbers", "letters"):
+        R.run(R.arguments(["--dry-run", "--ids", ids, "--model", "fake", "--out", str(tmp_path), "--limit", "2"]), lambda model: FakeLLM())
+    versions = [r.data.params["prompt_version"] for r in runs(tmp_path / "mlflow", "main-ml32m")]
+    assert sorted(versions) == ["v3_genres"] * 2 + ["v4_letters"] * 2
+    monkeypatch.setattr(R, "MLFLOW_DIR", tmp_path / "elsewhere")
+    R.rebuild_mlflow(tmp_path)
+    assert len(runs(tmp_path / "elsewhere", "main-ml32m")) == 4
+
+
 def test_the_first_pilot_answers_keep_their_settings(tmp_path):
     """They were saved before the settings became part of each record."""
     logger = MLflowLogger(tmp_path, "t")

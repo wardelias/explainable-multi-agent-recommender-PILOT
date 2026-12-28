@@ -247,7 +247,8 @@ def test_sign_flip_matches_counting_by_hand():
     assert math.isnan(A.sign_flip_p(values[:4]))
 
 
-def test_command_line_writes_both_reports(tmp_path):
+@pytest.mark.parametrize("ids, prefix, labels", [("numbers", "dry_run_", "C01 to C09"), ("letters", "dry_run_letters_", "A to I")])
+def test_command_line_writes_the_report_and_the_table(tmp_path, ids, prefix, labels):
     class FakeLLM:
         model_id, constrained, hardware = "fake", True, "stand-in"
 
@@ -257,11 +258,12 @@ def test_command_line_writes_both_reports(tmp_path):
             return {"text": text, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0.0, "constrained": True}
 
     for extra in ([], ["--determinism"]):
-        run32m.run(run32m.arguments(["--dry-run", "--model", "fake", "--out", str(tmp_path), "--no-mlflow", *extra]),
+        run32m.run(run32m.arguments(["--dry-run", "--ids", ids, "--model", "fake", "--out", str(tmp_path), "--no-mlflow", *extra]),
                    lambda model: FakeLLM())
-    A.main(["--dry-run", "--out", str(tmp_path)])
-    text = (tmp_path / "dry_run_summary.md").read_text(encoding="utf-8")
+    A.main(["--dry-run", "--ids", ids, "--out", str(tmp_path)])
+    text = (tmp_path / f"{prefix}summary.md").read_text(encoding="utf-8")
+    assert f"| 1 to 9 ({labels}) | 45% |" in text and f"First places by film ID: {labels.split()[0]} " in text
     assert "Repeating 18 calls gave the identical list 18 times" in text and "(stand-in)" in text
-    json.loads((tmp_path / "dry_run_analysis.json").read_text(encoding="utf-8"))
-    table = pd.read_csv(tmp_path / "dry_run_counterfactuals.csv")
+    json.loads((tmp_path / f"{prefix}analysis.json").read_text(encoding="utf-8"))
+    table = pd.read_csv(tmp_path / f"{prefix}counterfactuals.csv")
     assert len(table) == 4 * 48 and set(table.user_id) == {129880} and not table.isna().any().any()

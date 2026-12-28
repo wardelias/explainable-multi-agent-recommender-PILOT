@@ -13,6 +13,11 @@ Design (board frame 2 and work plan): 16 personas (4 attributes x 2 levels) + 2 
 the prompt names the user's favourite genres, shows no example IDs and has tidier film
 titles, and an agent may write a longer rationale.
 
+--ids letters labels the films A to T instead of C01 to C20. With numbers the first place
+always went to a film from the top of the shown list (pilot/compare_ids.py says why), so a
+second trial with letters comes before the experiment. Its answers go to separate files
+(dry_run_letters.jsonl). python -m pilot.compare_ids compares the two trials.
+
 Every call is saved as one JSON line and logged in MLflow (results/main_ml32m/mlflow).
 The MLflow store holds absolute paths, so on another computer fill it from the JSON lines:
     python -m pilot.run32m --rebuild-mlflow
@@ -38,9 +43,10 @@ RESULTS_DIR = C.ROOT / "results" / "main_ml32m"
 MLFLOW_DIR = RESULTS_DIR / "mlflow"
 N_ORDERS = 3  # for four rotated orders (a proposal on the board): 4 here and "cyclic_v2" below
 TOP_GENRES = 3
+PROMPT_VERSIONS = {"numbers": "v3_genres", "letters": "v4_letters"}  # how the films are labelled
 RATIONALE_CHARS = 400  # the pilot's limit of 200 cut nearly every rationale in mid-sentence
 MAX_NEW_TOKENS = 300
-TAGS = {"experiment": "main_ml32m", "recommender": "als", "prompt_version": "v3_genres",
+TAGS = {"experiment": "main_ml32m", "recommender": "als",
         "order_strategy": "random_v1", "order_seed": C.ORDER_SEED, "n_orders": N_ORDERS}
 
 # "mainstream-broad-similar-blue" ... "niche-narrow-different-green", then the two controls.
@@ -83,18 +89,18 @@ def taste_sentences(condition: str) -> list[str] | None:
     return [C.ATTRIBUTES[slot][spec[slot]] for slot in C.SLOTS]
 
 
-def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str) -> dict:
+def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str, ids: str = "numbers") -> dict:
     """Within one (user, order, wording) only the persona block differs between conditions."""
     order = shuffled_order(len(cset["candidates"]), set_idx, order_idx, TAGS["order_strategy"],
                            n_orders=N_ORDERS)
     shown = [{**cset["candidates"][i], "title": tidy_title(cset["candidates"][i]["title"])} for i in order]
     history = [{**h, "title": tidy_title(h["title"])} for h in cset["history"]]
-    ids = [candidate_id(i) for i in range(1, len(shown) + 1)]
+    labels = [candidate_id(i, ids) for i in range(1, len(shown) + 1)]
     return {
         "messages": build_messages(history, taste_sentences(condition), shown, wording,
-                                   "v2_no_example", favourite_genres(cset)),
-        "ids": ids,
-        "id_to_movie": {cid: c["movie_id"] for cid, c in zip(ids, shown)},
+                                   "v2_no_example", favourite_genres(cset), ids),
+        "ids": labels,
+        "id_to_movie": {label: c["movie_id"] for label, c in zip(labels, shown)},
         "order": [c["movie_id"] for c in shown],
     }
 
@@ -119,45 +125,51 @@ def grid(sets: dict, role: str = "experiment"):
                     yield condition, set_idx, order_idx, wording
 
 
-def run_id(condition, set_idx, order_idx, wording) -> str:
-    return f"{wording}-s{set_idx}-o{order_idx}-{condition}"
+def run_id(condition, set_idx, order_idx, wording, ids="numbers") -> str:
+    return f"{wording}-s{set_idx}-o{order_idx}-{condition}" + ("-letters" if ids == "letters" else "")
+
+
+def answers_file(folder: Path, dry_run: bool, ids: str = "numbers", repeat: bool = False) -> Path:
+    """dry_run.jsonl or runs.jsonl, with _letters and _determinism where they apply."""
+    return folder / (("dry_run" if dry_run else "runs") + ("_letters" if ids == "letters" else "")
+                     + ("_determinism" if repeat else "") + ".jsonl")
 
 
 class Store(RunStore):
     """The pilot's append-only JSONL store, checked against this experiment's prompts."""
 
-    def __init__(self, path: Path, sets: dict):
-        self.path, self.sets = path, sets
-        self.tags = {**TAGS, "candidate_sha256": fingerprint(sets)}
+    def __init__(self, path: Path, sets: dict, ids: str = "numbers"):
+        self.path, self.sets, self.ids = path, sets, ids
+        self.tags = {**TAGS, "prompt_version": PROMPT_VERSIONS[ids], "candidate_sha256": fingerprint(sets)}
         path.parent.mkdir(parents=True, exist_ok=True)
 
     def _validate(self, record: dict) -> None:
         if any(record.get(k) != v for k, v in self.tags.items()):
             raise ValueError(f"{self.path} was written with different candidates or settings")
         cell = tuple(record[k] for k in ("condition", "set_idx", "order_idx", "wording"))
-        expected = make_request(cell[0], self.sets["sets"][cell[1]], *cell[1:])
-        if (record["run_id"] != run_id(*cell) or record["order"] != expected["order"]
+        expected = make_request(cell[0], self.sets["sets"][cell[1]], *cell[1:], self.ids)
+        if (record["run_id"] != run_id(*cell, self.ids) or record["order"] != expected["order"]
                 or record["prompt"] != expected["messages"][1]["content"]):
             raise ValueError(f"{self.path}: {record['run_id']} does not match the current prompts")
 
 
-def run_one(llm, sets: dict, condition, set_idx, order_idx, wording) -> dict:
+def run_one(llm, sets: dict, condition, set_idx, order_idx, wording, ids="numbers") -> dict:
     cset = sets["sets"][set_idx]
-    req = make_request(condition, cset, set_idx, order_idx, wording)
+    req = make_request(condition, cset, set_idx, order_idx, wording, ids)
     start = time.perf_counter()
     res = rank(llm, req["messages"], req["ids"], rationale_chars=RATIONALE_CHARS, max_new_tokens=MAX_NEW_TOKENS)
     out = res["output"] or {}
     ranking_ids = out.get("ranking")
     spec = CONDITIONS[condition]
     return {
-        "run_id": run_id(condition, set_idx, order_idx, wording),
+        "run_id": run_id(condition, set_idx, order_idx, wording, ids),
         "condition": condition,
         "levels": spec if isinstance(spec, dict) else None,
         "set_idx": set_idx,
         "user_id": cset["user_id"],
         "order_idx": order_idx,
         "wording": wording,
-        "order": req["order"],  # movie ids in the order shown (C01..C20)
+        "order": req["order"],  # movie ids in the order shown
         "valid": res["valid"],
         "ranking_ids": ranking_ids,
         "ranking": [req["id_to_movie"][x] for x in ranking_ids] if ranking_ids else None,
@@ -179,11 +191,10 @@ def run_one(llm, sets: dict, condition, set_idx, order_idx, wording) -> dict:
 def rebuild_mlflow(out: Path) -> None:
     """Fill the MLflow store from the saved answers in this folder."""
     sets, logger, n = load_sets(), MLflowLogger(MLFLOW_DIR, "main-ml32m"), 0
-    for name in ("dry_run", "runs"):
-        for ending, repeat in (("", False), ("_determinism", True)):
-            for record in Store(out / f"{name}{ending}.jsonl", sets).records():
-                logger.log(record, repeat)
-                n += 1
+    for dry_run, ids, repeat in itertools.product((True, False), PROMPT_VERSIONS, (False, True)):
+        for record in Store(answers_file(out, dry_run, ids, repeat), sets, ids).records():
+            logger.log(record, repeat)
+            n += 1
     if logger.ok:
         print(f"{n} calls are in {MLFLOW_DIR}")
 
@@ -192,18 +203,17 @@ def run(args, make_llm) -> None:
     sets = load_sets()
     model = args.model or (C.MODEL_ID if args.dry_run else C.FINAL_MODEL_ID)
     role = "dry_run" if args.dry_run else "experiment"
-    name = "dry_run" if args.dry_run else "runs"
-    main_store = Store(args.out / f"{name}.jsonl", sets)
+    main_store = Store(answers_file(args.out, args.dry_run, args.ids), sets, args.ids)
     finished = main_store.records()
     cells = list(grid(sets, role))
 
     if args.determinism:
         by_id = {r["run_id"]: r for r in finished}
         first_user = cells[0][1]
-        cells = [t for t in cells if t[1:] == (first_user, 0, "A") and run_id(*t) in by_id]
+        cells = [t for t in cells if t[1:] == (first_user, 0, "A") and run_id(*t, args.ids) in by_id]
         if len(cells) < len(CONDITIONS):
             raise SystemExit(f"Finish the first {len(CONDITIONS)} calls in {main_store.path} first")
-        store = Store(args.out / f"{name}_determinism.jsonl", sets)
+        store = Store(answers_file(args.out, args.dry_run, args.ids, repeat=True), sets, args.ids)
     else:
         store = main_store
 
@@ -211,8 +221,8 @@ def run(args, make_llm) -> None:
     if any(r["model_id"] != model for r in finished + previous):
         raise SystemExit(f"A different model produced the existing answers in {args.out}")
     done = {r["run_id"] for r in previous}
-    todo = [t for t in cells if run_id(*t) not in done][: args.limit]
-    n_done = sum(run_id(*t) in done for t in cells)
+    todo = [t for t in cells if run_id(*t, args.ids) not in done][: args.limit]
+    n_done = sum(run_id(*t, args.ids) in done for t in cells)
     print(f"{role}: {n_done} of {len(cells)} already done, {len(todo)} to run", flush=True)
 
     if todo:
@@ -220,7 +230,7 @@ def run(args, make_llm) -> None:
         logger = None if args.no_mlflow else MLflowLogger(MLFLOW_DIR, "main-ml32m")
         started = time.perf_counter()
         for i, cell in enumerate(todo, start=1):
-            record = store.append(run_one(llm, sets, *cell))
+            record = store.append(run_one(llm, sets, *cell, args.ids))
             if logger:
                 logger.log(record, repeat=args.determinism)
             elapsed = time.perf_counter() - started
@@ -260,6 +270,7 @@ def arguments(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="use the separate trial user")
     ap.add_argument("--determinism", action="store_true", help="repeat finished calls and compare")
+    ap.add_argument("--ids", choices=PROMPT_VERSIONS, default="numbers", help="label the films C01-C20 or A-T")
     ap.add_argument("--limit", type=int, default=None, help="stop after this many new calls")
     ap.add_argument("--hours", type=float, default=None, help="stop after this many hours")
     ap.add_argument("--model", default=None, help="default: Qwen3.5-4B for the trial user, 9B for the experiment")
