@@ -232,8 +232,9 @@ committed, so the step below does not need the download.
 
 Every run has 16 personas (4 attributes x 2 levels), 2 controls and 2 wordings. The 9B model needs
 about 20 GB of GPU memory, which does not fit on Colab's free T4. So
-[the notebook](notebooks/run_32m.ipynb) runs on Kaggle with two T4s and explains how. The same steps
-by hand, on a machine with a GPU:
+[the notebook](notebooks/run_32m.ipynb) runs on Kaggle with two T4s and explains how
+([open it in Kaggle](https://www.kaggle.com/kernels/welcome?src=https://github.com/wardelias/explainable-multi-agent-recommender-PILOT/blob/main/notebooks/run_32m.ipynb)).
+The same steps by hand, on a machine with a GPU:
 
 ```bash
 pip install -r requirements.txt
