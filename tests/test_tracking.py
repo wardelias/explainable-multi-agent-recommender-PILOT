@@ -32,15 +32,15 @@ def file(run, name):
 
 def test_every_32m_call_is_logged_with_the_boards_fields(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(R, "MLFLOW_DIR", tmp_path / "mlflow")
-    options = ["--dry-run", "--model", "fake", "--out", str(tmp_path), "--limit", "20"]
+    options = ["trial3", "--model", "fake", "--out", str(tmp_path), "--limit", "20"]
     for extra in ([], ["--determinism"]):
         R.run(R.arguments([*options, *extra]), lambda model: FakeLLM())
-    logged = runs(tmp_path / "mlflow", "main-ml32m")
+    logged = runs(tmp_path / "mlflow", "ml32m-trial3")
     assert len(logged) == 20 + 18 and sum(r.data.tags["repeat"] == "true" for r in logged) == 18
 
-    saved = json.loads((tmp_path / "dry_run.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    saved = json.loads((tmp_path / "trial3.jsonl").read_text(encoding="utf-8").splitlines()[0])
     run = next(r for r in logged if r.info.run_name == saved["run_id"])
-    assert run.data.params["prompt_version"] == "v3_genres" and run.data.params["n_orders"] == "3"
+    assert run.data.params["prompt_version"] == "v3_genres" and run.data.params["n_orders"] == "4"
     assert run.data.params["candidate_sha256"] == saved["candidate_sha256"]
     assert {k: run.data.params[f"attr_{k}"] for k in C.SLOTS} == saved["levels"]
     assert run.data.tags["parse_status"] == "valid" and run.data.metrics["latency_s"] == saved["seconds_total"]
@@ -51,20 +51,21 @@ def test_every_32m_call_is_logged_with_the_boards_fields(tmp_path, monkeypatch, 
     # On another computer the store is filled from the JSON lines. Doing that twice adds nothing.
     monkeypatch.setattr(R, "MLFLOW_DIR", tmp_path / "elsewhere")
     for _ in range(2):
-        R.rebuild_mlflow(tmp_path)
-        assert len(runs(tmp_path / "elsewhere", "main-ml32m")) == 38
+        R.rebuild_mlflow(tmp_path, "trial3")
+        assert len(runs(tmp_path / "elsewhere", "ml32m-trial3")) == 38
     assert "38 calls are in" in capsys.readouterr().out
 
 
-def test_both_trials_are_in_the_store(tmp_path, monkeypatch):
+def test_each_run_has_its_own_place_in_the_store(tmp_path, monkeypatch):
+    """Trials 1 and 3 ask some of the same questions, so their calls have the same names."""
     monkeypatch.setattr(R, "MLFLOW_DIR", tmp_path / "mlflow")
-    for extra in (["--ids", "numbers"], ["--ids", "letters"], ["--ids", "letters", "--mirrored"]):
-        R.run(R.arguments(["--dry-run", "--model", "fake", "--out", str(tmp_path), "--limit", "2", *extra]), lambda model: FakeLLM())
-    monkeypatch.setattr(R, "MLFLOW_DIR", tmp_path / "elsewhere")
-    R.rebuild_mlflow(tmp_path)
-    for store in ("mlflow", "elsewhere"):
-        settings = [(r.data.params["prompt_version"], r.data.params["order_strategy"]) for r in runs(tmp_path / store, "main-ml32m")]
-        assert sorted(settings) == [("v3_genres", "random_v1")] * 2 + [("v4_letters", "random_v1")] * 2 + [("v4_letters", "random_v1_mirrored")] * 2
+    for run in R.RUNS:
+        R.run(R.arguments([run, "--model", "fake", "--out", str(tmp_path), "--limit", "2"]), lambda model: FakeLLM())
+    settings = {run: {(r.data.params["prompt_version"], r.data.params["order_strategy"]) for r in runs(tmp_path / "mlflow", f"ml32m-{run}")}
+                for run in R.RUNS}
+    assert settings == {"trial1": {("v3_genres", "random_v1")}, "trial2": {("v4_letters", "random_v1")},
+                        "trial3": {("v3_genres", "cyclic_v2")}, "experiment": {("v3_genres", "cyclic_v2")}}
+    assert all(len(runs(tmp_path / "mlflow", f"ml32m-{run}")) == 2 for run in R.RUNS)
 
 
 def test_the_first_pilot_answers_keep_their_settings(tmp_path):
@@ -85,11 +86,11 @@ def test_a_logging_error_warns_once_and_nothing_is_lost(tmp_path, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(mlflow, "log_metrics", broken)
         with pytest.warns(UserWarning, match="disk is full") as warned:
-            R.run(R.arguments(["--dry-run", "--model", "fake", "--out", str(tmp_path), "--limit", "5"]), lambda model: FakeLLM())
+            R.run(R.arguments(["trial3", "--model", "fake", "--out", str(tmp_path), "--limit", "5"]), lambda model: FakeLLM())
     assert sum("MLflow logging stopped" in str(w.message) for w in warned) == 1
-    assert len((tmp_path / "dry_run.jsonl").read_text(encoding="utf-8").splitlines()) == 5
-    R.rebuild_mlflow(tmp_path)
-    complete = [r for r in runs(tmp_path / "mlflow", "main-ml32m") if r.info.status == "FINISHED"]
+    assert len((tmp_path / "trial3.jsonl").read_text(encoding="utf-8").splitlines()) == 5
+    R.rebuild_mlflow(tmp_path, "trial3")
+    complete = [r for r in runs(tmp_path / "mlflow", "ml32m-trial3") if r.info.status == "FINISHED"]
     assert len(complete) == 5 and all("latency_s" in r.data.metrics for r in complete)
 
 

@@ -740,6 +740,9 @@ MovieLens 32M, all 18 conditions and the 9B model came later, see the
 *Added on 27 December:* proposals 1, 3, 4, 5 and 6 are in the 32M code. Of 2, the number and
 rotation of the orders is still open. Of 7, vLLM and the Hugging Face Space are not built yet.
 
+*Added on 28 December:* the four rotated orders of proposal 2 are in as well, after two trials on
+MovieLens 32M. [README.md](README.md#run-the-agents-on-the-32m-lists) says why.
+
 ## 8. How to reproduce
 
 ```bash

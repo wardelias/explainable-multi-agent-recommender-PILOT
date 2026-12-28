@@ -1,6 +1,6 @@
-# Trial run on MovieLens 32M
+# Trial 1 on MovieLens 32M
 
-1 user, 108 of 108 calls to Qwen/Qwen3.5-4B, 108 valid answers, 0 needed a retry. Median 24.2 s per call, 95% under 24.9 s (Tesla T4). 1 rationales reached the limit of 400 characters.
+1 user, 108 of 108 calls to Qwen/Qwen3.5-4B, 108 valid answers, 0 needed a retry. Median 24.2 s per call, 95% under 24.9 s (Tesla T4). 1 rationale reached the limit of 400 characters.
 Repeating 18 calls gave the identical list 18 times.
 
 **One user only, so there are no tests or intervals.**
@@ -17,14 +17,14 @@ Read this first. If a sentence fails here, the model did not follow it, and its 
 
 ## 2. Which sentences change the list? (H1, H2)
 
-**Against order noise.** Extra distance: 1 - RBO between two personas that differ in one sentence, minus 1 - RBO of one persona with itself, both at different film orders. The order noise itself is 0.30 (96 pairs, 96 planned).
+**Against order noise.** Extra distance: 1 - RBO between two personas that differ in one sentence, minus 1 - RBO of one persona with itself, both at different film orders. The order noise itself is 0.30 (96 pairs, 96 planned). The last two columns repeat the test with 1 - Jaccard, which asks only which ten films are chosen. A film's place in the prompt affects its rank (section 10), so a result that holds both ways is safer.
 
-| Sentence | Extra distance | 95% interval | p (Holm) |
-|---|---:|---:|---:|
-| Popularity | 0.218 | – | – |
-| Genres | 0.075 | – | – |
-| New things | 0.023 | – | – |
-| Favourite colour (placebo) | 0.007 | – | – |
+| Sentence | Extra distance | 95% interval | p (Holm) | With 1 - Jaccard | p (Holm) |
+|---|---:|---:|---:|---:|---:|
+| Popularity | 0.218 | – | – | 0.131 | – |
+| Genres | 0.075 | – | – | 0.066 | – |
+| New things | 0.023 | – | – | 0.031 | – |
+| Favourite colour (placebo) | 0.007 | – | – | 0.009 | – |
 
 The placebo counts as no effect if it stays within ±0.10. Equivalence test p: – (below 0.05 means equivalent).
 
@@ -79,7 +79,7 @@ In 69 of 96 lists, 13.8 percentage points above what naming traits at the same r
 
 ## 6. Counterfactual table: flip one sentence, and the list changes by this much
 
-Average over 48 pairs of lists per sentence (48 planned), same film order. Every single pair is in `dry_run_counterfactuals.csv`.
+Average over 48 pairs of lists per sentence (48 planned), same film order. Every single pair is in `trial1_counterfactuals.csv`.
 
 | Flipped sentence | Films kept of 10 | Jaccard@10 | 1 - RBO | Popularity | Genres | Distance from history |
 |---|---:|---:|---:|---:|---:|---:|
@@ -102,6 +102,8 @@ Films shared with the two baselines, of 10:
 | No persona | 5.3 | – |
 
 The joint list keeps 7.5 of 10 films when only the film order changes. Credit for it (Shapley, adds up to 1): Reference 0.28, Hidden-Gem Explorer 0.15, Genre Loyalist 0.30, Deep-Cut Fan 0.27.
+
+When only the wording changes, a joint list from one film order keeps 8.3 of 10 films. With the points added up over all film orders it keeps 9.0.
 
 ## 8. Can the explanations be trusted?
 
@@ -130,13 +132,15 @@ Partial eta squared: the share of the variation between lists that a sentence, o
 | Genres × Favourite colour | 0.00 | 0.01 | 0.00 |
 | New things × Favourite colour | 0.00 | 0.00 | 0.00 |
 
-## 10. Position in the prompt
+## 10. Place in the prompt
 
-Without an effect of the position or the ID, each group gets its share of the films when many users are averaged. With one user it also depends on where the favourites of the model happen to stand.
+Each quarter of the list holds 25% of the films. The orders are shuffled, so with one user the shares also depend on where the favourites of the model happen to stand.
 
-| Shown at place | Share of the films | Share of all picks | Share of first places |
-|---|---:|---:|---:|
-| 1 to 9 (C01 to C09) | 45% | 53% | 100% |
-| 10 to 20 (C10 to C20) | 55% | 47% | 0% |
+| Shown at place | Share of all picks | Share of first places |
+|---|---:|---:|
+| 1 to 5 | 28% | 100% |
+| 6 to 10 | 28% | 0% |
+| 11 to 15 | 19% | 0% |
+| 16 to 20 | 25% | 0% |
 
 First places by film ID: C01 17, C02 35, C03 2, C04 26, C05 28.

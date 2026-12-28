@@ -18,7 +18,7 @@ pytest.importorskip("statsmodels")
 from pilot import analysis32m as A  # noqa: E402
 
 
-def planted(sets, role="experiment", niche_works=True, seed=0, shuffles={}, narrow_needs_popular=0.0, novelty_works=0.0):
+def planted(sets, run="experiment", niche_works=True, seed=0, shuffles={}, narrow_needs_popular=0.0, novelty_works=0.0):
     """Answers in which only the popularity sentence matters. Film order adds noise.
 
     shuffles: how much each sentence moves the list without meaning anything, as the placebo did in the pilot.
@@ -28,7 +28,7 @@ def planted(sets, role="experiment", niche_works=True, seed=0, shuffles={}, narr
     rng = np.random.default_rng(seed)
     taste = {i: rng.normal(size=20) for i in range(len(sets["sets"]))}
     records = []
-    for condition, s, o, w in run32m.grid(sets, role):
+    for condition, s, o, w in run32m.grid(sets, run):
         cset, spec = sets["sets"][s], run32m.CONDITIONS[condition]
         noise = np.random.default_rng([seed, s, o, ord(w)]).normal(size=20)
         popular = np.array([f["group"] == "popular" for f in cset["candidates"]], dtype=float)
@@ -44,9 +44,9 @@ def planted(sets, role="experiment", niche_works=True, seed=0, shuffles={}, narr
             score -= novelty_works * (close - close.mean()) / close.std()
         ranking = np.argsort(-score, kind="stable")[:10]
         ids = [cset["candidates"][i]["movie_id"] for i in ranking]
-        records.append({"run_id": run32m.run_id(condition, s, o, w), "condition": condition,
+        records.append({"run_id": run32m.run_id(condition, s, o, w, run), "condition": condition,
                         "levels": spec if isinstance(spec, dict) else None, "set_idx": s, "order_idx": o, "wording": w,
-                        "order": run32m.make_request(condition, cset, s, o, w)["order"], "ranking": ids, "valid": True,
+                        "order": run32m.make_request(condition, cset, s, o, w, run)["order"], "ranking": ids, "valid": True,
                         "key_trait": "niche", "rationale": "short", "rationale_chars": 400, "n_attempts": 1,
                         "seconds_total": 10.0, "model_id": "stand-in", "hardware": "test"})
     return records
@@ -62,6 +62,7 @@ def test_a_planted_effect_is_found_and_the_placebo_is_not():
     niche = out["effects"]["niche"]
     assert niche["mean"] > 0.1 and niche["ci"][0] > 0
     assert niche["p"] == 1 / 1024 and niche["p_holm"] == pytest.approx(4 / 1024)  # ten users agree
+    assert out["films_only"]["niche"]["mean"] > 0.1 and out["films_only"]["niche"]["p_holm"] == pytest.approx(4 / 1024)
     for slot in ("narrow", "novelty", "colour"):  # these sentences change nothing at all
         assert out["effects"][slot]["mean"] == pytest.approx(0, abs=1e-12)
         assert out["flip_means"][slot]["films_kept"] == 10
@@ -71,24 +72,26 @@ def test_a_planted_effect_is_found_and_the_placebo_is_not():
     assert out["wordings"]["same_persona"] > 0  # the planted noise differs between the wordings
     assert out["checks"]["niche"]["users_as_expected"] == 10
     assert out["popularity"]["little-known personas"] < out["popularity"]["no persona"] < out["popularity"]["well-known personas"]
-    assert out["stated"]["agree"] == out["stated"]["lists"] == 960
+    assert out["stated"]["agree"] == out["stated"]["lists"] == 1280
     assert sum(out["joint"]["credit"].values()) == pytest.approx(1)
+    kept = out["joint"]["kept_in_other_wording"]
+    assert kept["one order"] < kept["all orders"] < 10  # the planted noise averages out over the orders
     # agents always say "niche" here and niche always is the mover: habit and truth cannot be told apart
     assert [passed for _, passed, _ in out["faithfulness"]] == [True, True, True, None, True]
     sizes = out["regression"]["niche"]
     assert sizes["niche"] > 0.5 and max(v for k, v in sizes.items() if k != "niche") < 0.01
     text = A.report(out, "t")
     assert "| Popularity | " in text and "nan" not in text.lower()
-    assert "1,080 of 1,080 calls" in text and "not finished" not in text
+    assert "1,440 of 1,440 calls" in text and "not finished" not in text
 
 
 def test_the_number_of_pairs_is_the_boards():
     sets = run32m.load_sets()
     out = A.analyse(planted(sets), sets)
-    assert out["pairs"] == dict.fromkeys(C.SLOTS, 480) and out["planned"]["pairs"] == 480
-    assert out["order_noise_pairs"] == out["planned"]["order_noise_pairs"] == 960
+    assert out["pairs"] == dict.fromkeys(C.SLOTS, 640) and out["planned"]["pairs"] == 640
+    assert out["order_noise_pairs"] == out["planned"]["order_noise_pairs"] == 1920
     table = A.readable(out["counterfactuals"], sets)
-    assert len(table) == 4 * 480
+    assert len(table) == 4 * 640
     row = table.iloc[0]
     assert (row["persona"], row["flip"], row["from"], row["to"]) == ("mainstream-broad-similar-blue", "niche", "mainstream", "niche")
 
@@ -137,7 +140,7 @@ def test_stated_traits_pass_only_when_they_name_the_mover():
         return max(gaps, key=gaps.get) if any(gaps.values()) else "none"
 
     truth = [mover(r) if r["levels"] else "none" for r in records]
-    shuffled = np.random.default_rng(1).permutation(truth).tolist()
+    shuffled = np.random.default_rng(0).permutation(truth).tolist()  # 5% of the seeds pass by chance, and 1 is one of them
     for traits, passed in ((truth, True), (shuffled, False)):
         for r, trait in zip(records, traits):
             r["key_trait"] = trait
@@ -177,15 +180,15 @@ def test_missing_answers_are_skipped_not_filled():
     for r in records[::7]:
         r.update(valid=False, ranking=None)
     out = A.analyse(records, sets)
-    assert out["health"]["valid"] == sum(r["valid"] for r in records) < 1080
+    assert out["health"]["valid"] == sum(r["valid"] for r in records) < 1440
     assert out["effects"]["niche"]["mean"] > 0.1
 
 
-@pytest.mark.parametrize("n", [18, 20, 40, 60, 107])
+@pytest.mark.parametrize("n", [18, 20, 40, 80, 143])
 def test_an_unfinished_trial_can_be_read(n):
     sets = run32m.load_sets()
-    text = A.report(A.analyse(planted(sets, "dry_run")[:n], sets), "Trial")
-    assert "nan" not in text.lower() and f"{n} of 108 calls" in text and "not finished" in text
+    text = A.report(A.analyse(planted(sets, "trial3")[:n], sets, "trial3"), "Trial", "trial3")
+    assert "nan" not in text.lower() and f"{n} of 144 calls" in text and "not finished" in text
 
 
 def test_too_few_answers_are_refused():
@@ -196,8 +199,8 @@ def test_too_few_answers_are_refused():
 
 def test_the_trial_user_gets_descriptions_without_tests():
     sets = run32m.load_sets()
-    out = A.analyse(planted(sets, "dry_run"), sets)
-    assert out["health"]["users"] == 1 and out["planned"] == {"pairs": 48, "order_noise_pairs": 96}
+    out = A.analyse(planted(sets, "trial3"), sets, "trial3")
+    assert out["health"]["users"] == 1 and out["planned"] == {"pairs": 64, "order_noise_pairs": 192}
     assert [passed for _, passed, _ in out["faithfulness"][:4]] == [None] * 4
     assert math.isnan(out["effects"]["niche"]["p"]) and math.isnan(out["checks"]["niche"]["ci"][0])
     text = A.report(out, "Trial")
@@ -247,8 +250,28 @@ def test_sign_flip_matches_counting_by_hand():
     assert math.isnan(A.sign_flip_p(values[:4]))
 
 
-@pytest.mark.parametrize("ids, prefix, labels", [("numbers", "dry_run_", "C01 to C09"), ("letters", "dry_run_letters_", "A to I")])
-def test_command_line_writes_the_report_and_the_table(tmp_path, ids, prefix, labels):
+def test_rotated_orders_give_every_quarter_its_share_when_the_place_has_no_effect():
+    """In random orders a favourite can stand near the top every time. In rotated ones it cannot."""
+    sets = run32m.load_sets()
+    favourite = {i: s["candidates"][3]["movie_id"] for i, s in enumerate(sets["sets"])}
+    for run, fair in (("trial3", True), ("trial1", False)):
+        records = [{**r, "ranking": [favourite[r["set_idx"]]] + [m for m in r["ranking"] if m != favourite[r["set_idx"]]][:9]}
+                   for r in planted(sets, run)]
+        first = A.analyse(records, sets, run)["position"]["first"]
+        assert (first == [0.25] * 4) is fair and sum(first) == pytest.approx(1)
+
+
+def test_place_effect_is_reported():
+    sets = run32m.load_sets()
+    records = [{**r, "ranking": r["order"][:10]} for r in planted(sets, "trial3")]  # the model copies the top of the list
+    position = A.analyse(records, sets, "trial3")["position"]
+    assert position["first"] == [1, 0, 0, 0] and position["picks"] == [0.5, 0.5, 0, 0]
+    assert position["first_by_place"][1] == 144
+
+
+@pytest.mark.parametrize("run, calls, first, pairs", [
+    ("trial1", 108, "C01", 48), ("trial2", 108, "A", 48), ("trial3", 144, "C01", 64)])
+def test_command_line_writes_the_report_and_the_table(tmp_path, run, calls, first, pairs):
     class FakeLLM:
         model_id, constrained, hardware = "fake", True, "stand-in"
 
@@ -258,12 +281,12 @@ def test_command_line_writes_the_report_and_the_table(tmp_path, ids, prefix, lab
             return {"text": text, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0.0, "constrained": True}
 
     for extra in ([], ["--determinism"]):
-        run32m.run(run32m.arguments(["--dry-run", "--ids", ids, "--model", "fake", "--out", str(tmp_path), "--no-mlflow", *extra]),
-                   lambda model: FakeLLM())
-    A.main(["--dry-run", "--ids", ids, "--out", str(tmp_path)])
-    text = (tmp_path / f"{prefix}summary.md").read_text(encoding="utf-8")
-    assert f"| 1 to 9 ({labels}) | 45% |" in text and f"First places by film ID: {labels.split()[0]} " in text
+        run32m.run(run32m.arguments([run, "--model", "fake", "--out", str(tmp_path), "--no-mlflow", *extra]), lambda model: FakeLLM())
+    A.main([run, "--out", str(tmp_path)])
+    text = (tmp_path / f"{run}_summary.md").read_text(encoding="utf-8")
+    assert text.startswith(f"# Trial {run[-1]} on MovieLens 32M") and f"{calls} of {calls} calls" in text
+    assert "| 1 to 5 |" in text and "| 16 to 20 |" in text and f"First places by film ID: {first} " in text
     assert "Repeating 18 calls gave the identical list 18 times" in text and "(stand-in)" in text
-    json.loads((tmp_path / f"{prefix}analysis.json").read_text(encoding="utf-8"))
-    table = pd.read_csv(tmp_path / f"{prefix}counterfactuals.csv")
-    assert len(table) == 4 * 48 and set(table.user_id) == {129880} and not table.isna().any().any()
+    json.loads((tmp_path / f"{run}_analysis.json").read_text(encoding="utf-8"))
+    table = pd.read_csv(tmp_path / f"{run}_counterfactuals.csv")
+    assert len(table) == 4 * pairs and set(table.user_id) == {129880} and not table.isna().any().any()

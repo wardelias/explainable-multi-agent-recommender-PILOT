@@ -131,10 +131,9 @@ def pilot_source(recommender: str, short: str, name: str, about: str) -> dict:
 
 
 def source_32m(folder: Path = run32m.RESULTS_DIR) -> dict | None:
-    """The 32M runs, once there are answers. Users without any answer are left out."""
+    """The newest 32M run that has answers, without the trial with letters. Users without any answer are left out."""
     sets = run32m.load_sets()
-    runs = [r for name in ("dry_run", "runs") if (folder / f"{name}.jsonl").exists()
-            for r in run32m.Store(folder / f"{name}.jsonl", sets).records()]
+    runs = next(filter(None, (run32m.Store(folder, run, sets).records() for run in ("experiment", "trial3", "trial1"))), [])
     users = [user_case(s, mine, "als_score", run32m.tidy_title, ", ".join(run32m.favourite_genres(s)))
              for i, s in enumerate(sets["sets"]) if (mine := [r for r in runs if r["set_idx"] == i])]
     return None if not users else {

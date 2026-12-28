@@ -9,7 +9,7 @@ Two stores, same content:
     rebuild it on any machine with `python -m pilot.tracking`. The LangGraph demo adds
     its traces under the experiment "demo-graph".
 
-The 32M experiment uses the same logger: see `python -m pilot.run32m --rebuild-mlflow`.
+The 32M runs use the same logger, with one MLflow experiment per run: see `python -m pilot.run32m trial3 --rebuild-mlflow`.
 
 Browse:  mlflow ui --backend-store-uri sqlite:///results/pilot/mlflow/mlflow.db
 """

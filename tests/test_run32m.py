@@ -25,17 +25,31 @@ class FakeLLM:
 
 
 def args(out, **changes):
-    values = vars(R.arguments(["--model", "fake", "--out", str(out), "--no-mlflow"]))
+    values = vars(R.arguments(["experiment", "--model", "fake", "--out", str(out), "--no-mlflow"]))
     return argparse.Namespace(**{**values, **changes})
+
+
+def no_model(model):
+    raise AssertionError("nothing should be left to run")
 
 
 def test_the_grid_matches_the_work_plan():
     sets = R.load_sets()
     assert len(R.CONDITIONS) == 18
     cells = list(R.grid(sets))
-    assert len(cells) == len(set(cells)) == 1080
+    assert len(cells) == len(set(cells)) == 18 * 10 * 4 * 2
     assert {sets["sets"][c[1]]["role"] for c in cells} == {"experiment"}
-    assert len(list(R.grid(sets, "dry_run"))) == 108
+    assert [len(list(R.grid(sets, f"trial{i}"))) for i in (1, 2, 3)] == [108, 108, 144]
+    assert R.RUNS["trial3"][1:] == R.RUNS["experiment"][1:]  # the last trial has the experiment's settings
+
+
+def test_every_film_visits_each_quarter_of_the_list_once():
+    sets = R.load_sets()
+    for set_idx, cset in enumerate(sets["sets"]):
+        orders = [R.make_request("neutral", cset, set_idx, o, "A")["order"] for o in range(4)]
+        assert all({order.index(film["movie_id"]) // 5 for order in orders} == {0, 1, 2, 3} for film in cset["candidates"])
+        # the first order is the one of the first trials, so 36 questions of the last trial were asked before
+        assert orders[0] == R.make_request("neutral", cset, set_idx, 0, "A", "trial1")["order"]
 
 
 def test_only_the_persona_block_differs_inside_a_cell():
@@ -65,24 +79,20 @@ def test_titles(raw, tidy):
     assert R.tidy_title(raw) == tidy
 
 
-def test_dry_run_resumes_and_repeats(tmp_path, capsys):
-    R.run(args(tmp_path, dry_run=True, limit=20), lambda model: FakeLLM())
-    R.run(args(tmp_path, dry_run=True), lambda model: FakeLLM())
-    lines = (tmp_path / "dry_run.jsonl").read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 108
-    assert not (tmp_path / "runs.jsonl").exists()
-
-    def no_model(model):
-        raise AssertionError("nothing should be left to run")
-
-    R.run(args(tmp_path, dry_run=True), no_model)
-    R.run(args(tmp_path, dry_run=True, determinism=True), lambda model: FakeLLM())
+def test_a_trial_resumes_and_repeats(tmp_path, capsys):
+    R.run(args(tmp_path / "new", run="trial3", limit=20), lambda model: FakeLLM())
+    R.run(args(tmp_path / "new", run="trial3"), lambda model: FakeLLM())
+    assert len((tmp_path / "new" / "trial3.jsonl").read_text(encoding="utf-8").splitlines()) == 144
+    R.run(args(tmp_path / "new", run="trial3"), no_model)
+    R.run(args(tmp_path / "new", run="trial3", determinism=True), lambda model: FakeLLM())
+    R.run(args(tmp_path / "new", run="trial3", determinism=True), no_model)
     assert "determinism: 18/18" in capsys.readouterr().out
+    assert sorted(p.name for p in (tmp_path / "new").iterdir()) == ["trial3.jsonl", "trial3_determinism.jsonl"]
 
 
 def test_answers_to_a_different_prompt_are_rejected(tmp_path):
     R.run(args(tmp_path, limit=1), lambda model: FakeLLM())
-    path = tmp_path / "runs.jsonl"
+    path = tmp_path / "experiment.jsonl"
     record = json.loads(path.read_text(encoding="utf-8"))
     record["prompt"] += " edited"
     path.write_text(json.dumps(record) + "\n", encoding="utf-8")
@@ -96,11 +106,12 @@ def test_a_second_model_is_refused(tmp_path):
         R.run(args(tmp_path, model="other"), lambda model: FakeLLM())
 
 
-def test_the_trial_asks_the_4b_model_and_the_experiment_the_9b(tmp_path):
+def test_the_first_trials_ask_the_4b_model_and_the_rest_the_9b(tmp_path, capsys):
     asked = []
-    for dry_run in (True, False):
-        R.run(args(tmp_path, dry_run=dry_run, model=None, limit=1), lambda model: asked.append(model) or FakeLLM(model))
-    assert asked == ["Qwen/Qwen3.5-4B", "Qwen/Qwen3.5-9B"]
+    for run in R.RUNS:
+        R.run(args(tmp_path, run=run, model=None, limit=1), lambda model: asked.append(model) or FakeLLM(model))
+    assert asked == ["Qwen/Qwen3.5-4B"] * 2 + ["Qwen/Qwen3.5-9B"] * 2
+    assert capsys.readouterr().out.count("hours for the 1,440 calls of the experiment") == 2  # the 9B's speed tells
 
 
 def test_the_9b_model_is_not_started_on_one_small_gpu(monkeypatch):
@@ -124,46 +135,22 @@ def test_agents_may_write_a_longer_rationale_than_in_the_pilot(tmp_path):
     R.run(args(tmp_path, limit=1), lambda model: llm)
     rank(llm, [{"role": "user", "content": "x"}], [f"C{i:02d}" for i in range(1, 21)])
     assert llm.asked == [(400, 300), (200, 200)]  # the saved 1M answers were made with 200
-    record = json.loads((tmp_path / "runs.jsonl").read_text(encoding="utf-8"))
+    record = json.loads((tmp_path / "experiment.jsonl").read_text(encoding="utf-8"))
     assert record["rationale_chars"] == 400 and record["max_new_tokens"] == 300
 
 
 def test_a_time_limit_stops_cleanly_and_the_next_run_continues(tmp_path, capsys):
-    R.run(args(tmp_path, dry_run=True, hours=1e-12), lambda model: FakeLLM())
-    assert "107 calls left" in capsys.readouterr().out
-    R.run(args(tmp_path, dry_run=True, hours=5), lambda model: FakeLLM())
+    R.run(args(tmp_path, run="trial3", hours=1e-12), lambda model: FakeLLM())
+    assert "143 calls left" in capsys.readouterr().out
+    R.run(args(tmp_path, run="trial3", hours=5), lambda model: FakeLLM())
     out = capsys.readouterr().out
-    assert "1 of 108 already done, 107 to run" in out and "calls left" not in out
-
-
-def test_answers_from_before_the_longer_rationale_still_count(tmp_path):
-    """A trial started with the first version of this runner has no rationale settings in its records."""
-    R.run(args(tmp_path, dry_run=True, limit=3), lambda model: FakeLLM())
-    path = tmp_path / "dry_run.jsonl"
-    old = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    path.write_text("".join(json.dumps({k: v for k, v in r.items() if k not in ("rationale_chars", "max_new_tokens")}) + "\n"
-                            for r in old), encoding="utf-8")
-    R.run(args(tmp_path, dry_run=True), lambda model: FakeLLM())
-    assert len(path.read_text(encoding="utf-8").splitlines()) == 108
-
-
-def test_four_rotated_orders_need_two_changed_lines(tmp_path, monkeypatch):
-    """The board's other proposal: every film then visits each quarter of the list once."""
-    monkeypatch.setattr(R, "N_ORDERS", 4)
-    monkeypatch.setattr(R, "TAGS", {**R.TAGS, "order_strategy": "cyclic_v2", "n_orders": 4})
-    sets = R.load_sets()
-    assert len(list(R.grid(sets))) == 1440
-    for set_idx, cset in enumerate(sets["sets"]):
-        orders = [R.make_request("neutral", cset, set_idx, o, "A")["order"] for o in range(4)]
-        assert all({order.index(film["movie_id"]) // 5 for order in orders} == {0, 1, 2, 3} for film in cset["candidates"])
-    R.run(args(tmp_path, dry_run=True), lambda model: FakeLLM())
-    assert len((tmp_path / "dry_run.jsonl").read_text(encoding="utf-8").splitlines()) == 144
+    assert "1 of 144 already done, 143 to run" in out and "calls left" not in out
 
 
 def test_letter_ids_change_the_labels_and_nothing_else():
     sets = R.load_sets()
     for wording in C.WORDINGS:
-        numbers, letters = (R.make_request("neutral", sets["sets"][0], 0, 1, wording, ids) for ids in ("numbers", "letters"))
+        numbers, letters = (R.make_request("neutral", sets["sets"][10], 10, 1, wording, run) for run in ("trial1", "trial2"))
         assert letters["ids"] == list("ABCDEFGHIJKLMNOPQRST") and letters["order"] == numbers["order"]
         assert [letters["id_to_movie"][x] for x in letters["ids"]] == letters["order"]
         text = letters["messages"][1]["content"]
@@ -172,45 +159,23 @@ def test_letter_ids_change_the_labels_and_nothing_else():
         assert text == numbers["messages"][1]["content"] != letters["messages"][1]["content"]
 
 
-def test_the_two_trials_are_kept_apart(tmp_path):
+def test_one_run_is_not_accepted_as_another(tmp_path):
+    """Trials 1 and 3 even share a third of their questions."""
     sets = R.load_sets()
-    for ids in ("numbers", "letters"):
-        R.run(args(tmp_path, dry_run=True, ids=ids), lambda model: FakeLLM())
-        R.run(args(tmp_path, dry_run=True, ids=ids, determinism=True), lambda model: FakeLLM())
-    assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "dry_run.jsonl", "dry_run_determinism.jsonl", "dry_run_letters.jsonl", "dry_run_letters_determinism.jsonl"]
-    numbers, letters = (R.Store(R.answers_file(tmp_path, True, ids), sets, ids).records() for ids in ("numbers", "letters"))
-    assert [r["run_id"] + "-letters" for r in numbers] == [r["run_id"] for r in letters] and len(letters) == 108
-    assert [r["order"] for r in numbers] == [r["order"] for r in letters]
-    assert {r["prompt_version"] for r in letters} == {"v4_letters"} and letters[0]["ranking_ids"] == list("ABCDEFGHIJ")
-    for ids, other in (("numbers", "letters"), ("letters", "numbers")):
+    for run in ("trial1", "trial2", "trial3"):
+        R.run(args(tmp_path, run=run, limit=18), lambda model: FakeLLM())
+        assert len(R.Store(tmp_path, run, sets).records()) == 18
+    for run, other in (("trial1", "trial2"), ("trial2", "trial1"), ("trial1", "trial3"), ("trial3", "trial1")):
+        (tmp_path / "copy").mkdir(exist_ok=True)
+        (tmp_path / "copy" / f"{other}.jsonl").write_bytes((tmp_path / f"{run}.jsonl").read_bytes())
         with pytest.raises(ValueError):
-            R.Store(R.answers_file(tmp_path, True, ids), sets, other).records()
+            R.Store(tmp_path / "copy", other, sets).records()
 
 
-def test_mirrored_lists_are_the_same_lists_upside_down(tmp_path):
+@pytest.mark.parametrize("run", ["trial1", "trial2"])
+def test_the_saved_trials_still_match_the_prompts(run):
     sets = R.load_sets()
-    options = dict(dry_run=True, ids="letters")
-    R.run(args(tmp_path, **options), lambda model: FakeLLM())
-    R.run(args(tmp_path, **options, mirrored=True, limit=20), lambda model: FakeLLM())
-    R.run(args(tmp_path, **options, mirrored=True), lambda model: FakeLLM())
-    R.run(args(tmp_path, **options, mirrored=True), lambda model: pytest.fail("nothing should be left to run"))
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["dry_run_letters.jsonl", "dry_run_letters_mirrored.jsonl"]
-    upright, turned = (R.Store(R.answers_file(tmp_path, True, "letters", check), sets, "letters", check == "mirrored").records()
-                       for check in ("", "mirrored"))
-    partners = [r for r in upright if r["wording"] == "A"]
-    assert len(upright) == 108 and len(turned) == len(partners) == 54
-    for r, partner in zip(turned, partners):
-        assert r["run_id"] == partner["run_id"] + "-mirrored" and r["order"] == partner["order"][::-1]
-        lines, partner_lines = ([line[3:] for line in x["prompt"].split("\n") if line[1:3] == ". " and line[0].isupper()] for x in (r, partner))
-        assert len(lines) == 20 and lines == partner_lines[::-1]
-        assert r["ranking"] == r["order"][:10]  # the answer is read with the labels of the turned list
-    assert {r["order_strategy"] for r in turned} == {"random_v1_mirrored"} and {r["order_strategy"] for r in upright} == {"random_v1"}
-    for check, mirrored in (("", True), ("mirrored", False)):  # neither file is accepted as the other
-        with pytest.raises(ValueError):
-            R.Store(R.answers_file(tmp_path, True, "letters", check), sets, "letters", mirrored).records()
-
-
-def test_one_check_at_a_time():
-    with pytest.raises(SystemExit):
-        R.arguments(["--dry-run", "--determinism", "--mirrored"])
+    records, repeats = (R.Store(R.RESULTS_DIR, run, sets, repeat).records() for repeat in (False, True))
+    assert len(records) == 108 and all(r["valid"] for r in records)
+    first = {r["run_id"]: r["ranking"] for r in records}
+    assert len(repeats) == 18 and all(r["ranking"] == first[r["run_id"]] for r in repeats)
