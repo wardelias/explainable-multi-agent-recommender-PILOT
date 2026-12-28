@@ -233,8 +233,12 @@ pip install -r requirements.txt
 python -m pilot.run32m --dry-run                  # separate trial user: 108 calls, Qwen3.5-4B
 python -m pilot.run32m --dry-run --determinism    # repeat 18 of them and compare
 python -m pilot.analysis32m --dry-run             # describe the trial user
-# second trial: the same three commands with --ids letters, then
-python -m pilot.compare_ids                       # C01-C20 against A-T
+# second trial: the films are labelled A to T instead of C01 to C20
+python -m pilot.run32m --dry-run --ids letters             # the same 108 questions
+python -m pilot.run32m --dry-run --ids letters --mirrored  # 54 of them with the list upside down
+python -m pilot.analysis32m --dry-run --ids letters
+python -m pilot.compare_ids                       # which labels the experiment should use
+# full experiment
 python -m pilot.run32m                            # ten users: 1,080 calls, Qwen3.5-9B
 python -m pilot.run32m --determinism              # repeat 18 of them and compare
 python -m pilot.analysis32m                       # test the hypotheses over the ten users
@@ -248,14 +252,21 @@ resumes after a stop. The MLflow store works only on the computer that made it. 
 deletes local files, so mount Google Drive and add `--out /content/drive/MyDrive/main32m` for
 long runs.
 
-**The first trial** ran on 27 December. All 108 answers were valid, 18 of 18 repeated calls gave
-the identical list, and a call took 24 seconds on a T4. It also showed a problem. First place
-always went to one of the first ten films in the shown list. In the 320 pilot answers it was
-always C01 to C09 and never C10. The model writes an ID digit by digit, so the first digit chooses
-between groups of films and not between films. The second trial labels the films A to T, which are
-single tokens. [Gangi Reddy et al. (2024)](https://aclanthology.org/2024.emnlp-main.491) use
-letters for the same reason. `pilot/compare_ids.py` compares the two trials and holds the rule for
-choosing the IDs, written before the second trial.
+**The first trial** ran on 27 December ([report](results/main_ml32m/dry_run_summary.md)). All 108
+answers were valid, 18 of 18 repeated calls gave the identical list, and a call took 24 seconds on
+a T4. It also showed a problem. First place always went to one of C01 to C05, and in the 320 pilot
+answers always to one of C01 to C09. A film that won in one film order won again in 132 of 169
+cases when another order showed it at C01 to C09, and in 0 of 47 cases when it was at C10 to C20.
+The likely cause: the model writes an ID digit by digit, so the first digit chooses between groups
+of films and not between films.
+
+**The second trial** labels the films A to T, which are single tokens.
+[Gangi Reddy et al. (2024)](https://aclanthology.org/2024.emnlp-main.491) use letters for the same
+reason. It also shows 54 lists upside down, so that every film is in the lower half of the list
+exactly half of the time. If only the film matters, the lower half then gets half of the first
+places. `pilot/compare_ids.py` compares the two trials and holds the rule for choosing the IDs. The
+rule was changed once, on 28 December, before anyone had read an answer to the second trial. The
+file says why.
 
 **What changed since the 1M pilot.** Four proposals from the pilot are in: the format line has no
 example IDs, an agent may write 400 characters of rationale instead of 200, each sentence is
@@ -267,7 +278,8 @@ asks. Titles such as `Hunt, The (Jagten)` read `The Hunt (Jagten)`.
 
 - Film IDs. C01 to C20 as on the board, or A to T. The second trial decides.
 - Film orders. The experiment frame of the board and the work plan say three shuffled orders, and
-  the code does that. The pilot frame proposes four rotated orders, which means 1,440 calls. That
+  the code does that. The pilot frame proposes four rotated orders, which means 1,440 calls. They
+  are needed if the second trial shows that the place in the list decides whatever the label. That
   is a change of two lines in `pilot/run32m.py`.
 - Speed. The models run with Transformers and Outlines. The board names vLLM for the batch runs,
   which would be faster and is not built yet. The 9B model has not been timed.

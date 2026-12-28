@@ -479,7 +479,8 @@ def report(out: dict, title: str, table_file: str = "counterfactuals.csv", ids: 
     md += [f"| {term_name(term)} | " + " | ".join(fmt(out["regression"][s][term]) for s in MEASURES) + " |" for term in out["regression"]["niche"]]
     pos, label = out["position"], lambda a, b: f"{candidate_id(a, ids)} to {candidate_id(b, ids)}"  # noqa: E731
     md += ["", "## 10. Position in the prompt", "",
-           "Films are shown in shuffled orders, so without an effect of the position or the ID each group would get its share of the films.", "",
+           "Without an effect of the position or the ID, each group gets its share of the films when many users are averaged. "
+           "With one user it also depends on where the favourites of the model happen to stand.", "",
            "| Shown at place | Share of the films | Share of all picks | Share of first places |", "|---|---:|---:|---:|",
            f"| 1 to 9 ({label(1, 9)}) | 45% | {pos['picks_1_to_9']:.0%} | {pos['first_1_to_9']:.0%} |",
            f"| 10 to 20 ({label(10, 20)}) | 55% | {1 - pos['picks_1_to_9']:.0%} | {1 - pos['first_1_to_9']:.0%} |", "",
@@ -504,8 +505,8 @@ def main(argv=None) -> None:
     ap.add_argument("--out", type=Path, default=run32m.RESULTS_DIR, help="folder with the answers")
     args = ap.parse_args(argv)
     sets = run32m.load_sets()
-    records, repeats = (run32m.Store(run32m.answers_file(args.out, args.dry_run, args.ids, repeat), sets, args.ids).records()
-                        for repeat in (False, True))
+    records, repeats = (run32m.Store(run32m.answers_file(args.out, args.dry_run, args.ids, check), sets, args.ids).records()
+                        for check in ("", "determinism"))
     prefix = ("dry_run_" if args.dry_run else "") + ("letters_" if args.ids == "letters" else "")
     out = analyse(records, sets, repeats)
     table = readable(out.pop("counterfactuals"), sets)

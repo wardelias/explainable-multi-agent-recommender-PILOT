@@ -32,7 +32,7 @@ The original format line contained an example starting with C07. That slot ranke
 
 For user 336, *Sleepy Hollow (1999)* occupied C07 in orders 1 and 2. It ranked first in 0/20 calls in order 1 and 17/20 in order 2. The example and the film in that slot stayed fixed. This is a reason to examine the surrounding order, even after removing the example.
 
-*Added on 28 December:* removing the example did not solve it. In the first trial on MovieLens 32M the format line has no example, and first place still always went to one of the first ten films. C10 is a clue. It is among the first ten, but it was never first in the 320 answers of V1 and V2, while C08 and C09 were first 28 times. That points at the digits of the ID. [README.md](README.md#run-the-agents-on-the-32m-lists) describes the second trial that tests this.
+*Added on 28 December:* removing the example did not solve it. In the first trial on MovieLens 32M the format line has no example, and first place still always went to one of C01 to C05. C10 is a clue. It is next in line after C09, but it was never first in the 320 answers of V1 and V2, while C08 and C09 were first 28 times. That points at the digits of the ID. [README.md](README.md#run-the-agents-on-the-32m-lists) describes the second trial that tests this.
 
 ## Four grids
 

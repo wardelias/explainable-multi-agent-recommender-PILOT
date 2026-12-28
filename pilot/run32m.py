@@ -14,9 +14,11 @@ the prompt names the user's favourite genres, shows no example IDs and has tidie
 titles, and an agent may write a longer rationale.
 
 --ids letters labels the films A to T instead of C01 to C20. With numbers the first place
-always went to a film from the top of the shown list (pilot/compare_ids.py says why), so a
-second trial with letters comes before the experiment. Its answers go to separate files
-(dry_run_letters.jsonl). python -m pilot.compare_ids compares the two trials.
+always went to C01-C09 (pilot/compare_ids.py says why), so a second trial with letters comes
+before the experiment. --mirrored then shows every list upside down: 54 more calls that tell
+whether a film wins because of what it is or because of where it stands. Each kind of answer has
+its own file (dry_run_letters.jsonl, dry_run_letters_mirrored.jsonl).
+python -m pilot.compare_ids compares the two trials.
 
 Every call is saved as one JSON line and logged in MLflow (results/main_ml32m/mlflow).
 The MLflow store holds absolute paths, so on another computer fill it from the JSON lines:
@@ -44,6 +46,7 @@ MLFLOW_DIR = RESULTS_DIR / "mlflow"
 N_ORDERS = 3  # for four rotated orders (a proposal on the board): 4 here and "cyclic_v2" below
 TOP_GENRES = 3
 PROMPT_VERSIONS = {"numbers": "v3_genres", "letters": "v4_letters"}  # how the films are labelled
+CHECKS = ("", "determinism", "mirrored")  # "" = the grid itself; the others ask part of it again
 RATIONALE_CHARS = 400  # the pilot's limit of 200 cut nearly every rationale in mid-sentence
 MAX_NEW_TOKENS = 300
 TAGS = {"experiment": "main_ml32m", "recommender": "als",
@@ -89,10 +92,13 @@ def taste_sentences(condition: str) -> list[str] | None:
     return [C.ATTRIBUTES[slot][spec[slot]] for slot in C.SLOTS]
 
 
-def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str, ids: str = "numbers") -> dict:
+def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wording: str, ids: str = "numbers",
+                 mirrored: bool = False) -> dict:
     """Within one (user, order, wording) only the persona block differs between conditions."""
     order = shuffled_order(len(cset["candidates"]), set_idx, order_idx, TAGS["order_strategy"],
                            n_orders=N_ORDERS)
+    if mirrored:
+        order.reverse()
     shown = [{**cset["candidates"][i], "title": tidy_title(cset["candidates"][i]["title"])} for i in order]
     history = [{**h, "title": tidy_title(h["title"])} for h in cset["history"]]
     labels = [candidate_id(i, ids) for i in range(1, len(shown) + 1)]
@@ -115,54 +121,57 @@ def load_sets(path: Path = OUT_PATH) -> dict:
     return sets
 
 
-def grid(sets: dict, role: str = "experiment"):
-    """Wording A first, so one full wording exists early."""
+def grid(sets: dict, role: str = "experiment", mirrored: bool = False):
+    """Wording A first, so one full wording exists early. It is enough for the mirrored lists."""
     users = [i for i, s in enumerate(sets["sets"]) if s["role"] == role]
-    for wording in C.WORDINGS:
+    for wording in C.WORDINGS[:1] if mirrored else C.WORDINGS:
         for set_idx in users:
             for order_idx in range(N_ORDERS):
                 for condition in CONDITIONS:
                     yield condition, set_idx, order_idx, wording
 
 
-def run_id(condition, set_idx, order_idx, wording, ids="numbers") -> str:
-    return f"{wording}-s{set_idx}-o{order_idx}-{condition}" + ("-letters" if ids == "letters" else "")
+def run_id(condition, set_idx, order_idx, wording, ids="numbers", mirrored=False) -> str:
+    return (f"{wording}-s{set_idx}-o{order_idx}-{condition}" + ("-letters" if ids == "letters" else "")
+            + ("-mirrored" if mirrored else ""))
 
 
-def answers_file(folder: Path, dry_run: bool, ids: str = "numbers", repeat: bool = False) -> Path:
-    """dry_run.jsonl or runs.jsonl, with _letters and _determinism where they apply."""
-    return folder / (("dry_run" if dry_run else "runs") + ("_letters" if ids == "letters" else "")
-                     + ("_determinism" if repeat else "") + ".jsonl")
+def answers_file(folder: Path, dry_run: bool, ids: str = "numbers", check: str = "") -> Path:
+    """dry_run.jsonl or runs.jsonl, with _letters and _determinism or _mirrored where they apply."""
+    parts = ["dry_run" if dry_run else "runs", "letters" if ids == "letters" else "", check]
+    return folder / ("_".join(filter(None, parts)) + ".jsonl")
 
 
 class Store(RunStore):
     """The pilot's append-only JSONL store, checked against this experiment's prompts."""
 
-    def __init__(self, path: Path, sets: dict, ids: str = "numbers"):
-        self.path, self.sets, self.ids = path, sets, ids
+    def __init__(self, path: Path, sets: dict, ids: str = "numbers", mirrored: bool = False):
+        self.path, self.sets, self.how = path, sets, (ids, mirrored)
         self.tags = {**TAGS, "prompt_version": PROMPT_VERSIONS[ids], "candidate_sha256": fingerprint(sets)}
+        if mirrored:
+            self.tags["order_strategy"] += "_mirrored"
         path.parent.mkdir(parents=True, exist_ok=True)
 
     def _validate(self, record: dict) -> None:
         if any(record.get(k) != v for k, v in self.tags.items()):
             raise ValueError(f"{self.path} was written with different candidates or settings")
         cell = tuple(record[k] for k in ("condition", "set_idx", "order_idx", "wording"))
-        expected = make_request(cell[0], self.sets["sets"][cell[1]], *cell[1:], self.ids)
-        if (record["run_id"] != run_id(*cell, self.ids) or record["order"] != expected["order"]
+        expected = make_request(cell[0], self.sets["sets"][cell[1]], *cell[1:], *self.how)
+        if (record["run_id"] != run_id(*cell, *self.how) or record["order"] != expected["order"]
                 or record["prompt"] != expected["messages"][1]["content"]):
             raise ValueError(f"{self.path}: {record['run_id']} does not match the current prompts")
 
 
-def run_one(llm, sets: dict, condition, set_idx, order_idx, wording, ids="numbers") -> dict:
+def run_one(llm, sets: dict, condition, set_idx, order_idx, wording, ids="numbers", mirrored=False) -> dict:
     cset = sets["sets"][set_idx]
-    req = make_request(condition, cset, set_idx, order_idx, wording, ids)
+    req = make_request(condition, cset, set_idx, order_idx, wording, ids, mirrored)
     start = time.perf_counter()
     res = rank(llm, req["messages"], req["ids"], rationale_chars=RATIONALE_CHARS, max_new_tokens=MAX_NEW_TOKENS)
     out = res["output"] or {}
     ranking_ids = out.get("ranking")
     spec = CONDITIONS[condition]
     return {
-        "run_id": run_id(condition, set_idx, order_idx, wording, ids),
+        "run_id": run_id(condition, set_idx, order_idx, wording, ids, mirrored),
         "condition": condition,
         "levels": spec if isinstance(spec, dict) else None,
         "set_idx": set_idx,
@@ -191,9 +200,9 @@ def run_one(llm, sets: dict, condition, set_idx, order_idx, wording, ids="number
 def rebuild_mlflow(out: Path) -> None:
     """Fill the MLflow store from the saved answers in this folder."""
     sets, logger, n = load_sets(), MLflowLogger(MLFLOW_DIR, "main-ml32m"), 0
-    for dry_run, ids, repeat in itertools.product((True, False), PROMPT_VERSIONS, (False, True)):
-        for record in Store(answers_file(out, dry_run, ids, repeat), sets, ids).records():
-            logger.log(record, repeat)
+    for dry_run, ids, check in itertools.product((True, False), PROMPT_VERSIONS, CHECKS):
+        for record in Store(answers_file(out, dry_run, ids, check), sets, ids, check == "mirrored").records():
+            logger.log(record, repeat=check == "determinism")
             n += 1
     if logger.ok:
         print(f"{n} calls are in {MLFLOW_DIR}")
@@ -205,7 +214,8 @@ def run(args, make_llm) -> None:
     role = "dry_run" if args.dry_run else "experiment"
     main_store = Store(answers_file(args.out, args.dry_run, args.ids), sets, args.ids)
     finished = main_store.records()
-    cells = list(grid(sets, role))
+    cells = list(grid(sets, role, args.mirrored))
+    how = (args.ids, args.mirrored)
 
     if args.determinism:
         by_id = {r["run_id"]: r for r in finished}
@@ -213,24 +223,27 @@ def run(args, make_llm) -> None:
         cells = [t for t in cells if t[1:] == (first_user, 0, "A") and run_id(*t, args.ids) in by_id]
         if len(cells) < len(CONDITIONS):
             raise SystemExit(f"Finish the first {len(CONDITIONS)} calls in {main_store.path} first")
-        store = Store(answers_file(args.out, args.dry_run, args.ids, repeat=True), sets, args.ids)
+        store = Store(answers_file(args.out, args.dry_run, args.ids, "determinism"), sets, args.ids)
+    elif args.mirrored:
+        store = Store(answers_file(args.out, args.dry_run, args.ids, "mirrored"), sets, *how)
     else:
         store = main_store
 
-    previous = store.records() if args.determinism else finished
+    previous = finished if store is main_store else store.records()
     if any(r["model_id"] != model for r in finished + previous):
         raise SystemExit(f"A different model produced the existing answers in {args.out}")
     done = {r["run_id"] for r in previous}
-    todo = [t for t in cells if run_id(*t, args.ids) not in done][: args.limit]
-    n_done = sum(run_id(*t, args.ids) in done for t in cells)
-    print(f"{role}: {n_done} of {len(cells)} already done, {len(todo)} to run", flush=True)
+    todo = [t for t in cells if run_id(*t, *how) not in done][: args.limit]
+    n_done = sum(run_id(*t, *how) in done for t in cells)
+    print(f"{role}{', lists upside down' if args.mirrored else ''}: {n_done} of {len(cells)} already done, "
+          f"{len(todo)} to run", flush=True)
 
     if todo:
         llm = make_llm(model)
         logger = None if args.no_mlflow else MLflowLogger(MLFLOW_DIR, "main-ml32m")
         started = time.perf_counter()
         for i, cell in enumerate(todo, start=1):
-            record = store.append(run_one(llm, sets, *cell, args.ids))
+            record = store.append(run_one(llm, sets, *cell, *how))
             if logger:
                 logger.log(record, repeat=args.determinism)
             elapsed = time.perf_counter() - started
@@ -269,7 +282,9 @@ def load_model(model_id: str):
 def arguments(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="use the separate trial user")
-    ap.add_argument("--determinism", action="store_true", help="repeat finished calls and compare")
+    check = ap.add_mutually_exclusive_group()
+    check.add_argument("--determinism", action="store_true", help="repeat finished calls and compare")
+    check.add_argument("--mirrored", action="store_true", help="show every film list upside down, in wording A")
     ap.add_argument("--ids", choices=PROMPT_VERSIONS, default="numbers", help="label the films C01-C20 or A-T")
     ap.add_argument("--limit", type=int, default=None, help="stop after this many new calls")
     ap.add_argument("--hours", type=float, default=None, help="stop after this many hours")

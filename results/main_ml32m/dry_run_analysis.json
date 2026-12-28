@@ -1,0 +1,527 @@
+{
+ "health": {
+  "calls": 108,
+  "planned_calls": 108,
+  "valid": 108,
+  "needed_retry": 0,
+  "users": 1,
+  "median_s": 24.17,
+  "p95_s": 24.9065,
+  "models": [
+   "Qwen/Qwen3.5-4B"
+  ],
+  "hardware": [
+   "Tesla T4"
+  ],
+  "rationale_limit": [
+   400
+  ],
+  "rationales_at_limit": 1,
+  "repeated": 18,
+  "repeated_same": 18
+ },
+ "pairs": {
+  "niche": 48,
+  "narrow": 48,
+  "novelty": 48,
+  "colour": 48
+ },
+ "checks": {
+  "niche": {
+   "measure": "popularity percentile",
+   "expected": "down",
+   "mean": -8.677041666666666,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    -8.677041666666666
+   ],
+   "users_as_expected": 1,
+   "p": null
+  },
+  "narrow": {
+   "measure": "distinct genres",
+   "expected": "down",
+   "mean": -0.14583333333333334,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    -0.14583333333333334
+   ],
+   "users_as_expected": 1,
+   "p": null
+  },
+  "novelty": {
+   "measure": "distance from history",
+   "expected": "up",
+   "mean": 0.007429375000000006,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.007429375000000006
+   ],
+   "users_as_expected": 1,
+   "p": null
+  }
+ },
+ "effects": {
+  "niche": {
+   "mean": 0.2183904191114583,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.2183904191114583
+   ],
+   "p": null,
+   "p_holm": null
+  },
+  "narrow": {
+   "mean": 0.07548277408980654,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.07548277408980654
+   ],
+   "p": null,
+   "p_holm": null
+  },
+  "novelty": {
+   "mean": 0.023262461677901802,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.023262461677901802
+   ],
+   "p": null,
+   "p_holm": null
+  },
+  "colour": {
+   "mean": 0.007462449323139886,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.007462449323139886
+   ],
+   "p": null,
+   "p_holm": null
+  }
+ },
+ "placebo_equivalence_p": null,
+ "order_noise": 0.30337305862991076,
+ "order_noise_pairs": 96,
+ "planned": {
+  "pairs": 48,
+  "order_noise_pairs": 96
+ },
+ "over_placebo": {
+  "niche": {
+   "distance": 0.5041303455529761,
+   "mean": 0.39775753993377966,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.39775753993377966
+   ],
+   "p": null,
+   "p_holm": null,
+   "matters": null
+  },
+  "narrow": {
+   "distance": 0.24556807712098216,
+   "mean": 0.13919527150178573,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.13919527150178573
+   ],
+   "p": null,
+   "p_holm": null,
+   "matters": null
+  },
+  "novelty": {
+   "distance": 0.173315720296131,
+   "mean": 0.06694291467693454,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.06694291467693454
+   ],
+   "p": null,
+   "p_holm": null,
+   "matters": null
+  }
+ },
+ "wordings": {
+  "extra_distance": {
+   "niche": {
+    "A": 0.1892269335630952,
+    "B": 0.2475539046598214
+   },
+   "narrow": {
+    "A": 0.13214422374538687,
+    "B": 0.018821324434226218
+   },
+   "novelty": {
+    "A": 0.018496231824702388,
+    "B": 0.02802869153110121
+   },
+   "colour": {
+    "A": 0.007747017550446438,
+    "B": 0.007177881095833334
+   }
+  },
+  "same_persona": 0.21726427100997023
+ },
+ "flip_means": {
+  "niche": {
+   "films_kept": 6.854166666666667,
+   "jaccard": 0.5581983376101023,
+   "distance": 0.5041303455529761,
+   "change_niche": -8.677041666666666,
+   "change_narrow": 0.4375,
+   "change_novelty": 0.01568729166666667
+  },
+  "narrow": {
+   "films_kept": 8.0625,
+   "jaccard": 0.7123952436452438,
+   "distance": 0.24556807712098216,
+   "change_niche": 1.6847083333333337,
+   "change_narrow": -0.14583333333333334,
+   "change_novelty": -0.0017027083333333397
+  },
+  "novelty": {
+   "films_kept": 8.541666666666666,
+   "jaccard": 0.7699245199245199,
+   "distance": 0.173315720296131,
+   "change_niche": -3.4140416666666655,
+   "change_narrow": 0.3958333333333333,
+   "change_novelty": 0.007429375000000006
+  },
+  "colour": {
+   "films_kept": 8.833333333333334,
+   "jaccard": 0.8170922215039863,
+   "distance": 0.10637280561919644,
+   "change_niche": 0.9220833333333324,
+   "change_narrow": 0.0625,
+   "change_novelty": 0.0013677083333333284
+  }
+ },
+ "interactions": {
+  "niche|narrow": {
+   "ordinary": 0.3273475788773809,
+   "distinctive": 0.1094332593455357,
+   "mean": -0.2179143195318452,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    -0.2179143195318452
+   ],
+   "p": null,
+   "p_holm": null
+  },
+  "niche|novelty": {
+   "ordinary": 0.14065934590148807,
+   "distinctive": 0.29612149232142854,
+   "mean": 0.15546214641994047,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.15546214641994047
+   ],
+   "p": null,
+   "p_holm": null
+  },
+  "narrow|niche": {
+   "ordinary": 0.0008174304656250048,
+   "distinctive": 0.1501481177139881,
+   "mean": 0.14933068724836307,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.14933068724836307
+   ],
+   "p": null,
+   "p_holm": null
+  },
+  "narrow|novelty": {
+   "ordinary": 0.0392880969799107,
+   "distinctive": 0.11167745119970236,
+   "mean": 0.07238935421979166,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.07238935421979166
+   ],
+   "p": null,
+   "p_holm": null
+  },
+  "novelty|niche": {
+   "ordinary": 0.0013754435156250096,
+   "distinctive": 0.045149479840178586,
+   "mean": 0.043774036324553574,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.043774036324553574
+   ],
+   "p": null,
+   "p_holm": null
+  },
+  "novelty|narrow": {
+   "ordinary": 0.03556721967113097,
+   "distinctive": 0.010957703684672629,
+   "mean": -0.024609515986458337,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    -0.024609515986458337
+   ],
+   "p": null,
+   "p_holm": null
+  }
+ },
+ "distinctive": {
+  "niche": {
+   "between_agents": {
+    "mean": 0.2780659595855159,
+    "ci": [
+     null,
+     null
+    ],
+    "per_user": [
+     0.2780659595855159
+    ],
+    "p": null
+   },
+   "from_no_persona": {
+    "mean": 0.4529260723895832,
+    "ci": [
+     null,
+     null
+    ],
+    "per_user": [
+     0.4529260723895832
+    ],
+    "p": null
+   }
+  },
+  "narrow": {
+   "between_agents": {
+    "mean": -0.13711995227906745,
+    "ci": [
+     null,
+     null
+    ],
+    "per_user": [
+     -0.13711995227906745
+    ],
+    "p": null
+   },
+   "from_no_persona": {
+    "mean": -0.17060253718392857,
+    "ci": [
+     null,
+     null
+    ],
+    "per_user": [
+     -0.17060253718392857
+    ],
+    "p": null
+   }
+  }
+ },
+ "popularity": {
+  "well-known personas": 72.59704166666667,
+  "little-known personas": 63.919999999999995,
+  "no persona": 71.62616666666666,
+  "neutral persona": 70.77833333333334,
+  "all 20 candidates": 70.837,
+  "recommender's own top 10": 97.626
+ },
+ "real_user_gap": 10.9,
+ "stated": {
+  "lists": 96,
+  "agree": 69,
+  "says": {
+   "narrow": 28,
+   "novelty": 3,
+   "niche": 65
+  },
+  "drives": {
+   "niche": 77,
+   "colour": 3,
+   "narrow": 12,
+   "novelty": 4
+  },
+  "above_chance": {
+   "mean": 0.13791232638888884,
+   "ci": [
+    null,
+    null
+   ],
+   "per_user": [
+    0.13791232638888884
+   ],
+   "p": null
+  }
+ },
+ "joint": {
+  "repeats": 6,
+  "shared": {
+   "Reference": {
+    "recommender": 6.0,
+    "no_persona": 9.333333333333334
+   },
+   "Hidden-Gem Explorer": {
+    "recommender": 2.6666666666666665,
+    "no_persona": 4.5
+   },
+   "Genre Loyalist": {
+    "recommender": 5.333333333333333,
+    "no_persona": 9.833333333333334
+   },
+   "Deep-Cut Fan": {
+    "recommender": 4.5,
+    "no_persona": 7.833333333333333
+   },
+   "Joint list": {
+    "recommender": 4.666666666666667,
+    "no_persona": 8.666666666666666
+   },
+   "No persona": {
+    "recommender": 5.333333333333333,
+    "no_persona": 10.0
+   }
+  },
+  "shared_after_reorder": 7.5,
+  "credit": {
+   "Reference": 0.2791666666666666,
+   "Hidden-Gem Explorer": 0.15138888888888888,
+   "Genre Loyalist": 0.2986111111111111,
+   "Deep-Cut Fan": 0.2708333333333333
+  }
+ },
+ "faithfulness": [
+  [
+   "Popularity pairs differ by more than order noise",
+   null,
+   "extra distance 0.218, p \u2013"
+  ],
+  [
+   "Colour pairs stay at the noise floor",
+   null,
+   "extra distance 0.007, equivalence test (\u00b10.10) p \u2013"
+  ],
+  [
+   "Little-known personas get less popular films",
+   null,
+   "-8.7 percentile points, p \u2013"
+  ],
+  [
+   "The trait an agent names is the one that moved its list",
+   null,
+   "69 of 96 lists, p \u2013 against naming traits by habit"
+  ],
+  [
+   "Undoing a sentence that the explanation blames moves the list back",
+   true,
+   "15 of 15 times (needs 80%)"
+  ]
+ ],
+ "regression": {
+  "niche": {
+   "niche": 0.5814051673356044,
+   "narrow": 0.049753908019833655,
+   "novelty": 0.1769684263730425,
+   "colour": 0.01544269177244682,
+   "niche:narrow": 0.19861780369417362,
+   "niche:novelty": 0.07636605493367526,
+   "niche:colour": 0.03201242233502786,
+   "narrow:novelty": 0.029239755968105654,
+   "narrow:colour": 0.0021426109532132914,
+   "novelty:colour": 0.002802812104522278
+  },
+  "narrow": {
+   "niche": 0.061275531471446945,
+   "narrow": 0.007200587803085513,
+   "novelty": 0.050723619502598336,
+   "colour": 0.0013303769401331103,
+   "niche:narrow": 0.0036867718625573165,
+   "niche:novelty": 0.050723619502599925,
+   "niche:colour": 0.0013303769401332023,
+   "narrow:novelty": 0.007200587803085845,
+   "narrow:colour": 0.007200587803086022,
+   "novelty:colour": 0.00014799467219180082
+  },
+  "novelty": {
+   "niche": 0.3000350998198954,
+   "narrow": 0.005024499056720347,
+   "novelty": 0.08770782999401175,
+   "colour": 0.003247686477734955,
+   "niche:narrow": 0.011809617667842625,
+   "niche:novelty": 0.14939070119134648,
+   "niche:colour": 0.006775178219475653,
+   "narrow:novelty": 0.0019326353255518238,
+   "narrow:colour": 0.0018422403019534657,
+   "novelty:colour": 2.587377022154979e-06
+  }
+ },
+ "position": {
+  "picks_1_to_9": 0.5342592592592592,
+  "first_1_to_9": 1.0,
+  "first_by_place": {
+   "1": 17,
+   "2": 35,
+   "3": 2,
+   "4": 26,
+   "5": 28,
+   "6": 0,
+   "7": 0,
+   "8": 0,
+   "9": 0,
+   "10": 0,
+   "11": 0,
+   "12": 0,
+   "13": 0,
+   "14": 0,
+   "15": 0,
+   "16": 0,
+   "17": 0,
+   "18": 0,
+   "19": 0,
+   "20": 0
+  }
+ }
+}

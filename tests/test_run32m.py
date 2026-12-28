@@ -186,3 +186,31 @@ def test_the_two_trials_are_kept_apart(tmp_path):
     for ids, other in (("numbers", "letters"), ("letters", "numbers")):
         with pytest.raises(ValueError):
             R.Store(R.answers_file(tmp_path, True, ids), sets, other).records()
+
+
+def test_mirrored_lists_are_the_same_lists_upside_down(tmp_path):
+    sets = R.load_sets()
+    options = dict(dry_run=True, ids="letters")
+    R.run(args(tmp_path, **options), lambda model: FakeLLM())
+    R.run(args(tmp_path, **options, mirrored=True, limit=20), lambda model: FakeLLM())
+    R.run(args(tmp_path, **options, mirrored=True), lambda model: FakeLLM())
+    R.run(args(tmp_path, **options, mirrored=True), lambda model: pytest.fail("nothing should be left to run"))
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["dry_run_letters.jsonl", "dry_run_letters_mirrored.jsonl"]
+    upright, turned = (R.Store(R.answers_file(tmp_path, True, "letters", check), sets, "letters", check == "mirrored").records()
+                       for check in ("", "mirrored"))
+    partners = [r for r in upright if r["wording"] == "A"]
+    assert len(upright) == 108 and len(turned) == len(partners) == 54
+    for r, partner in zip(turned, partners):
+        assert r["run_id"] == partner["run_id"] + "-mirrored" and r["order"] == partner["order"][::-1]
+        lines, partner_lines = ([line[3:] for line in x["prompt"].split("\n") if line[1:3] == ". " and line[0].isupper()] for x in (r, partner))
+        assert len(lines) == 20 and lines == partner_lines[::-1]
+        assert r["ranking"] == r["order"][:10]  # the answer is read with the labels of the turned list
+    assert {r["order_strategy"] for r in turned} == {"random_v1_mirrored"} and {r["order_strategy"] for r in upright} == {"random_v1"}
+    for check, mirrored in (("", True), ("mirrored", False)):  # neither file is accepted as the other
+        with pytest.raises(ValueError):
+            R.Store(R.answers_file(tmp_path, True, "letters", check), sets, "letters", mirrored).records()
+
+
+def test_one_check_at_a_time():
+    with pytest.raises(SystemExit):
+        R.arguments(["--dry-run", "--determinism", "--mirrored"])
