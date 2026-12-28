@@ -686,7 +686,7 @@ MovieLens 32M, all 18 conditions and the 9B model came later, see the
 | Q11 baselines (CF ranking, no persona), consistency, latency | ✅ |
 | Tools: Transformers + Outlines; sentence-transformers; LangGraph; Pydantic; MLflow; pandas/statsmodels/SciPy; pytest; uv; Git | ✅ |
 | Tools: vLLM, Gradio on a Space, Docker, plots | ❌ (full project; the pilot reports tables) |
-| Tips: thinking off; fp16 on a T4 | ✅ `enable_thinking=False`; `pick_dtype()` chooses fp16 on a GPU without bf16 |
+| Tips: thinking off; fp16 on a T4 | 🟡 `enable_thinking=False`; bf16 on every machine, which a T4 only emulates. The third 32M trial tests fp16 |
 | Tip: LangGraph's `ChatHuggingFace` does not enforce structured output | ✅ avoided: the graph nodes call our own model wrapper, which enforces the JSON schema |
 | **The pilot deliverable:** 20 candidates, two personas differing in one attribute, top-10 as JSON, 3 shuffled repeats, Jaccard and RBO, half a page with the overlap table | ✅ 20 candidates; 4 one-attribute pairs instead of 1; 16 runs per persona instead of 3; the overlap table is in section 1 |
 

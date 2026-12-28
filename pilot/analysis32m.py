@@ -191,7 +191,7 @@ def regression(lists: dict, films: list) -> dict:
 
 
 # ------------------------------------------------------------------ the analysis
-def analyse(records: list[dict], sets: dict, run: str = "experiment", repeats: list[dict] = ()) -> dict:
+def analyse(records: list[dict], sets: dict, run: str = "experiment", repeats: list[dict] = (), fp16: list[dict] = ()) -> dict:
     films = [{f["movie_id"]: f for f in s["candidates"]} for s in sets["sets"]]
     lists: dict = {}
     for r in records:
@@ -212,7 +212,15 @@ def analyse(records: list[dict], sets: dict, run: str = "experiment", repeats: l
         "hardware": sorted({r["hardware"] for r in records if r.get("hardware")}),
         "rationale_limit": sorted({limit(r) for r in records}),
         "rationales_at_limit": sum(len(r["rationale"] or "") >= limit(r) for r in records),
-        "repeated": len(repeats), "repeated_same": sum(r["ranking"] == by_id[r["run_id"]]["ranking"] for r in repeats)}}
+        "repeated": len(repeats), "repeated_same": sum(r["valid"] and r["ranking"] == by_id[r["run_id"]]["ranking"] for r in repeats)}}
+    if fp16:  # the same questions with fp16 numbers instead of bf16
+        pairs = [(r, by_id[r["run_id"]]) for r in fp16]
+        both = [(a["ranking"], b["ranking"]) for a, b in pairs if a["valid"] and b["valid"]]
+        out["health"]["float16"] = {
+            "calls": len(pairs), "valid": sum(r["valid"] for r in fp16), "same": sum(a == b for a, b in both),
+            "films_kept": mean(len(set(a) & set(b)) for a, b in both),
+            "median_s": float(np.median([a["seconds_total"] for a, _ in pairs])),
+            "median_s_before": float(np.median([b["seconds_total"] for _, b in pairs]))}
 
     table = counterfactuals(lists, films)
     if table.empty:
@@ -411,6 +419,10 @@ def report(out: dict, title: str, run: str = "experiment") -> str:
           f"{h['rationales_at_limit']} rationale{'s' * (h['rationales_at_limit'] != 1)} reached the limit of {' or '.join(map(str, h['rationale_limit']))} characters.",
           f"Repeating {h['repeated']} calls gave the identical list {h['repeated_same']} times." if h["repeated"] else
           "The repeat check has not been run.", ""]
+    if fp := h.get("float16"):
+        md += [f"With fp16 numbers instead of bf16, the same {fp['calls']} questions took a median of {fp['median_s']:.1f} s instead of "
+               f"{fp['median_s_before']:.1f} s. {fp['valid']} answers were valid, {fp['same']} lists were identical, and "
+               f"{fmt(fp['films_kept'], 1)} of 10 films stayed on average.", ""]
     if h["calls"] < h["planned_calls"]:
         md += ["**The run is not finished, so these numbers will still change.**", ""]
     if n < 5:
@@ -532,8 +544,8 @@ def main(argv=None) -> None:
     ap.add_argument("--out", type=Path, default=run32m.RESULTS_DIR, help="folder with the answers")
     args = ap.parse_args(argv)
     sets, how = run32m.load_sets(), run32m.RUNS[args.run]
-    records, repeats = (run32m.Store(args.out, args.run, sets, repeat).records() for repeat in (False, True))
-    out = analyse(records, sets, args.run, repeats)
+    records, repeats, fp16 = (run32m.Store(args.out, args.run, sets, repeat).records() for repeat in ("", *run32m.REPEATS))
+    out = analyse(records, sets, args.run, repeats, fp16)
     table = readable(out.pop("counterfactuals"), sets)
     title = "Main experiment" if args.run == "experiment" else f"Trial {args.run[-1]}"
     text = report(out, f"{title} on MovieLens 32M" + (", films labelled A to T" if how.ids == "letters" else ""), args.run)

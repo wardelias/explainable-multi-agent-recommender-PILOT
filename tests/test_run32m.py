@@ -119,13 +119,13 @@ def test_the_9b_model_is_not_started_on_one_small_gpu(monkeypatch):
         return SimpleNamespace(cuda=SimpleNamespace(
             device_count=lambda: n, get_device_properties=lambda i: SimpleNamespace(total_memory=16.1e9)))
 
-    monkeypatch.setitem(sys.modules, "pilot.llm", SimpleNamespace(LocalLLM=lambda model: f"loaded {model}"))
+    monkeypatch.setitem(sys.modules, "pilot.llm", SimpleNamespace(LocalLLM=lambda model, dtype: f"loaded {model} in {dtype}"))
     monkeypatch.setitem(sys.modules, "torch", gpus(1))
-    assert R.load_model(C.MODEL_ID) == f"loaded {C.MODEL_ID}"
+    assert R.load_model(C.MODEL_ID) == f"loaded {C.MODEL_ID} in bfloat16"
     with pytest.raises(SystemExit, match="T4 x2"):
         R.load_model(C.FINAL_MODEL_ID)
     monkeypatch.setitem(sys.modules, "torch", gpus(2))
-    assert R.load_model(C.FINAL_MODEL_ID) == f"loaded {C.FINAL_MODEL_ID}"
+    assert R.load_model(C.FINAL_MODEL_ID, "float16") == f"loaded {C.FINAL_MODEL_ID} in float16"
 
 
 def test_agents_may_write_a_longer_rationale_than_in_the_pilot(tmp_path):
@@ -172,10 +172,39 @@ def test_one_run_is_not_accepted_as_another(tmp_path):
             R.Store(tmp_path / "copy", other, sets).records()
 
 
+def test_the_fp16_check_asks_the_same_18_questions(tmp_path, capsys):
+    formats = []
+
+    def load(model, dtype="bfloat16"):
+        formats.append(dtype)
+        return FakeLLM()
+
+    with pytest.raises(SystemExit, match="Finish the first 18 calls"):
+        R.run(args(tmp_path, run="trial3", float16=True), load)
+    for extra in ({}, {"determinism": True}, {"float16": True}):
+        R.run(args(tmp_path, run="trial3", **extra), load)
+    assert formats == ["bfloat16", "bfloat16", "float16"] and "float16: 18/18 repeated calls" in capsys.readouterr().out
+    sets = R.load_sets()
+    again, fp16 = ([r["run_id"] for r in R.Store(tmp_path, "trial3", sets, repeat).records()] for repeat in R.REPEATS)
+    assert again == fp16 and len(fp16) == 18
+    with pytest.raises(SystemExit):
+        R.arguments(["trial3", "--determinism", "--float16"])
+
+
+def test_two_invalid_answers_do_not_count_as_the_same_list(tmp_path, capsys):
+    class Broken(FakeLLM):
+        def generate(self, messages, schema=None, max_new_tokens=200):
+            return {**super().generate(messages, schema), "text": "{"}
+
+    for extra in ({"limit": 18}, {"determinism": True}):
+        R.run(args(tmp_path, run="trial3", **extra), lambda model: Broken())
+    assert "determinism: 0/18 repeated calls" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("run", ["trial1", "trial2"])
 def test_the_saved_trials_still_match_the_prompts(run):
     sets = R.load_sets()
-    records, repeats = (R.Store(R.RESULTS_DIR, run, sets, repeat).records() for repeat in (False, True))
+    records, repeats = (R.Store(R.RESULTS_DIR, run, sets, repeat).records() for repeat in ("", "determinism"))
     assert len(records) == 108 and all(r["valid"] for r in records)
     first = {r["run_id"]: r["ranking"] for r in records}
     assert len(repeats) == 18 and all(r["ranking"] == first[r["run_id"]] for r in repeats)

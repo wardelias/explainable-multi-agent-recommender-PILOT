@@ -280,13 +280,14 @@ def test_command_line_writes_the_report_and_the_table(tmp_path, run, calls, firs
             text = json.dumps({"ranking": ids[len(messages[1]["content"]) % 9:][:10], "rationale": "x", "key_trait": "none"})
             return {"text": text, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0.0, "constrained": True}
 
-    for extra in ([], ["--determinism"]):
-        run32m.run(run32m.arguments([run, "--model", "fake", "--out", str(tmp_path), "--no-mlflow", *extra]), lambda model: FakeLLM())
+    for extra in ([], ["--determinism"], *([["--float16"]] if run == "trial3" else [])):
+        run32m.run(run32m.arguments([run, "--model", "fake", "--out", str(tmp_path), "--no-mlflow", *extra]), lambda *_: FakeLLM())
     A.main([run, "--out", str(tmp_path)])
     text = (tmp_path / f"{run}_summary.md").read_text(encoding="utf-8")
     assert text.startswith(f"# Trial {run[-1]} on MovieLens 32M") and f"{calls} of {calls} calls" in text
     assert "| 1 to 5 |" in text and "| 16 to 20 |" in text and f"First places by film ID: {first} " in text
     assert "Repeating 18 calls gave the identical list 18 times" in text and "(stand-in)" in text
+    assert ("18 answers were valid, 18 lists were identical, and 10.0 of 10 films stayed" in text) is (run == "trial3")
     json.loads((tmp_path / f"{run}_analysis.json").read_text(encoding="utf-8"))
     table = pd.read_csv(tmp_path / f"{run}_counterfactuals.csv")
     assert len(table) == 4 * pairs and set(table.user_id) == {129880} and not table.isna().any().any()

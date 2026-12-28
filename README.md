@@ -239,6 +239,7 @@ by hand, on a machine with a GPU:
 pip install -r requirements.txt
 python -m pilot.run32m trial3                     # 144 calls
 python -m pilot.run32m trial3 --determinism       # repeat 18 of them and compare
+python -m pilot.run32m trial3 --float16           # repeat them with fp16 numbers instead of bf16
 python -m pilot.analysis32m trial3                # describe the trial user
 python -m pilot.run32m experiment                 # 1,440 calls
 python -m pilot.run32m experiment --determinism
@@ -277,8 +278,10 @@ asks. Titles such as `Hunt, The (Jagten)` read `The Hunt (Jagten)`.
 
 **Still open.**
 
-- Speed. The 9B model has not been timed. The models run with Transformers and Outlines. The board
-  names vLLM for the batch runs, which would be faster and is not built yet.
+- Speed. The 9B model has not been timed. All answers so far were made with bf16 numbers, which a T4
+  only emulates. The third trial repeats 18 calls with fp16 to see whether that is faster and gives
+  the same lists. The models run with Transformers and Outlines. The board names vLLM for the batch
+  runs, which would be faster and is not built yet.
 - The 9B model may depend less on the place in the list, or more. The third trial shows it.
 
 [The analysis](pilot/analysis32m.py) was written before any 32M answer existed, so its tests

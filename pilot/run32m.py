@@ -3,6 +3,7 @@
     python -m pilot.run32m trial3                     # last trial, with the experiment's settings: 144 calls
     python -m pilot.run32m experiment                 # the ten experiment users: 1,440 calls
     python -m pilot.run32m experiment --determinism   # repeat 18 finished calls and compare
+    python -m pilot.run32m trial3 --float16           # repeat them in fp16: faster, and the same lists?
 
 Stop at any time and run the same command again: finished calls are skipped.
 Kaggle ends a session after 12 hours: --hours 10.5 stops in time.
@@ -56,6 +57,7 @@ class Run(NamedTuple):
     n_orders: int
 
 
+REPEATS = ("determinism", "float16")  # 18 finished calls again: in the same way, or in fp16 instead of bf16
 RUNS = {
     "trial1": Run("dry_run", C.MODEL_ID, "numbers", "random_v1", 3),
     "trial2": Run("dry_run", C.MODEL_ID, "letters", "random_v1", 3),
@@ -146,11 +148,11 @@ def run_id(condition, set_idx, order_idx, wording, run="experiment") -> str:
 class Store(RunStore):
     """The pilot's append-only JSONL store, checked against this experiment's prompts.
 
-    One file per run (trial3.jsonl), and one for its repeated calls (trial3_determinism.jsonl).
+    One file per run (trial3.jsonl), and one for each kind of repeated calls (trial3_determinism.jsonl).
     """
 
-    def __init__(self, folder: Path, run: str, sets: dict, repeat: bool = False):
-        self.path, self.run, self.sets = folder / f"{run}{'_determinism' if repeat else ''}.jsonl", run, sets
+    def __init__(self, folder: Path, run: str, sets: dict, repeat: str = ""):
+        self.path, self.run, self.sets = folder / f"{'_'.join(filter(None, (run, repeat)))}.jsonl", run, sets
         self.tags = {"experiment": "main_ml32m", "recommender": "als", "order_strategy": RUNS[run].orders,
                      "order_seed": C.ORDER_SEED, "n_orders": RUNS[run].n_orders,
                      "prompt_version": PROMPT_VERSIONS[RUNS[run].ids], "candidate_sha256": fingerprint(sets)}
@@ -196,23 +198,25 @@ def run_one(llm, sets: dict, run: str, condition, set_idx, order_idx, wording) -
         "model_id": llm.model_id,
         "constrained": llm.constrained,
         "hardware": getattr(llm, "hardware", None),
+        "dtype": getattr(llm, "dtype", None),
         "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
     }
 
 
-def mlflow_logger(run: str) -> MLflowLogger:
-    return MLflowLogger(MLFLOW_DIR, f"ml32m-{run}")
+def mlflow_logger(run: str, repeat: str = "") -> MLflowLogger:
+    return MLflowLogger(MLFLOW_DIR, f"ml32m-{run}" + ("-float16" if repeat == "float16" else ""))
 
 
 def rebuild_mlflow(folder: Path, run: str) -> None:
     """Fill the MLflow store from the saved answers in this folder."""
-    sets, logger, n = load_sets(), mlflow_logger(run), 0
-    for repeat in (False, True):
-        for record in Store(folder, run, sets, repeat).records():
-            logger.log(record, repeat)
-            n += 1
-    if logger.ok:
-        print(f"{n} calls are in {MLFLOW_DIR}")
+    sets, n = load_sets(), 0
+    for repeat in ("", *REPEATS):
+        records = Store(folder, run, sets, repeat).records()
+        logger = mlflow_logger(run, repeat) if records else None
+        for record in records:
+            logger.log(record, bool(repeat))
+            n += logger.ok
+    print(f"{n} calls are in {MLFLOW_DIR}")
 
 
 def run(args, make_llm) -> None:
@@ -222,14 +226,15 @@ def run(args, make_llm) -> None:
     store = Store(args.out, args.run, sets)
     finished = previous = store.records()
     cells = list(grid(sets, args.run))
+    repeat = "determinism" if args.determinism else "float16" if args.float16 else ""
 
-    if args.determinism:
+    if repeat:
         by_id = {r["run_id"]: r for r in finished}
         first_user = cells[0][1]
         cells = [t for t in cells if t[1:] == (first_user, 0, "A") and run_id(*t, args.run) in by_id]
         if len(cells) < len(CONDITIONS):
             raise SystemExit(f"Finish the first {len(CONDITIONS)} calls in {store.path} first")
-        store = Store(args.out, args.run, sets, repeat=True)
+        store = Store(args.out, args.run, sets, repeat)
         previous = store.records()
 
     if any(r["model_id"] != model for r in finished + previous):
@@ -237,17 +242,17 @@ def run(args, make_llm) -> None:
     done = {r["run_id"] for r in previous}
     todo = [t for t in cells if run_id(*t, args.run) not in done][: args.limit]
     n_done = sum(run_id(*t, args.run) in done for t in cells)
-    print(f"{args.run}{', repeated calls' if args.determinism else ''}: "
+    print(f"{args.run}{f', repeated calls ({repeat})' if repeat else ''}: "
           f"{n_done} of {len(cells)} already done, {len(todo)} to run", flush=True)
 
     if todo:
-        llm = make_llm(model)
-        logger = None if args.no_mlflow else mlflow_logger(args.run)
+        llm = make_llm(model, "float16") if args.float16 else make_llm(model)
+        logger = None if args.no_mlflow else mlflow_logger(args.run, repeat)
         started = time.perf_counter()
         for i, cell in enumerate(todo, start=1):
             record = store.append(run_one(llm, sets, args.run, *cell))
             if logger:
-                logger.log(record, repeat=args.determinism)
+                logger.log(record, bool(repeat))
             elapsed = time.perf_counter() - started
             print(f"[{i}/{len(todo)}] {record['run_id']:<40} valid={record['valid']} "
                   f"{record['seconds_total']:.0f}s | ETA {elapsed / i * (len(todo) - i) / 60:.0f} min", flush=True)
@@ -265,12 +270,12 @@ def run(args, make_llm) -> None:
           f"with {model.split('/')[-1]}"
           + (f" -> about {typical * total / 3600:.1f} hours for the {total:,} calls of the experiment"
              if model == RUNS["experiment"].model else ""))
-    if args.determinism:
-        same = [r["ranking"] == by_id[r["run_id"]]["ranking"] for r in records]
-        print(f"determinism: {sum(same)}/{len(same)} repeated calls gave the identical top-10")
+    if repeat:
+        same = [r["valid"] and r["ranking"] == by_id[r["run_id"]]["ranking"] for r in records]
+        print(f"{repeat}: {sum(same)}/{len(same)} repeated calls gave the identical top-10")
 
 
-def load_model(model_id: str):
+def load_model(model_id: str, dtype: str = "bfloat16"):
     import torch
 
     memory = sum(torch.cuda.get_device_properties(i).total_memory for i in range(torch.cuda.device_count())) / 1e9
@@ -279,13 +284,15 @@ def load_model(model_id: str):
                          "Use Kaggle with GPU T4 x2, or a GPU with 24 GB.")
     from pilot.llm import LocalLLM  # heavy import only when actually running
 
-    return LocalLLM(model_id)
+    return LocalLLM(model_id, dtype=dtype)
 
 
 def arguments(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("run", choices=RUNS, help="a trial with the separate trial user, or the experiment")
-    ap.add_argument("--determinism", action="store_true", help="repeat finished calls and compare")
+    again = ap.add_mutually_exclusive_group()
+    again.add_argument("--determinism", action="store_true", help="repeat 18 finished calls and compare")
+    again.add_argument("--float16", action="store_true", help="repeat them with fp16 numbers instead of bf16")
     ap.add_argument("--limit", type=int, default=None, help="stop after this many new calls")
     ap.add_argument("--hours", type=float, default=None, help="stop after this many hours")
     ap.add_argument("--model", default=None, help="another model than the one in RUNS")

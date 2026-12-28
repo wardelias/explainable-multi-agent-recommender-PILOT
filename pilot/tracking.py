@@ -26,7 +26,7 @@ from pilot.experiment import fingerprint, load_sets
 MLFLOW_DIR = C.OUT_DIR / "mlflow"
 EXPERIMENT = "persona-pilot"
 SETTINGS = ("experiment", "protocol", "order_strategy", "prompt_version", "order_seed", "n_orders",
-            "rationale_chars", "max_new_tokens", "hardware")
+            "rationale_chars", "max_new_tokens", "hardware", "dtype")
 
 
 class RunStore:

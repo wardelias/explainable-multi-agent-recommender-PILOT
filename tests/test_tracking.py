@@ -33,8 +33,9 @@ def file(run, name):
 def test_every_32m_call_is_logged_with_the_boards_fields(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(R, "MLFLOW_DIR", tmp_path / "mlflow")
     options = ["trial3", "--model", "fake", "--out", str(tmp_path), "--limit", "20"]
-    for extra in ([], ["--determinism"]):
-        R.run(R.arguments([*options, *extra]), lambda model: FakeLLM())
+    for extra in ([], ["--determinism"], ["--float16"]):
+        R.run(R.arguments([*options, *extra]), lambda *_: FakeLLM())
+    assert len(runs(tmp_path / "mlflow", "ml32m-trial3-float16")) == 18
     logged = runs(tmp_path / "mlflow", "ml32m-trial3")
     assert len(logged) == 20 + 18 and sum(r.data.tags["repeat"] == "true" for r in logged) == 18
 
@@ -52,8 +53,8 @@ def test_every_32m_call_is_logged_with_the_boards_fields(tmp_path, monkeypatch, 
     monkeypatch.setattr(R, "MLFLOW_DIR", tmp_path / "elsewhere")
     for _ in range(2):
         R.rebuild_mlflow(tmp_path, "trial3")
-        assert len(runs(tmp_path / "elsewhere", "ml32m-trial3")) == 38
-    assert "38 calls are in" in capsys.readouterr().out
+        assert [len(runs(tmp_path / "elsewhere", name)) for name in ("ml32m-trial3", "ml32m-trial3-float16")] == [38, 18]
+    assert "56 calls are in" in capsys.readouterr().out
 
 
 def test_each_run_has_its_own_place_in_the_store(tmp_path, monkeypatch):
