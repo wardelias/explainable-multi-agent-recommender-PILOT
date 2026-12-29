@@ -143,7 +143,7 @@ def test_the_page_shows_the_exact_prompts(data, tmp_path):
 
 @needs_node
 def test_32m_answers_join_the_page_when_they_exist(data, tmp_path):
-    assert F.source_32m(tmp_path / "nothing-here") is None and not (tmp_path / "nothing-here").exists()
+    assert F.sources_32m(tmp_path / "nothing-here") == [] and not (tmp_path / "nothing-here").exists()
 
     class FakeLLM:
         model_id, constrained = "fake", True
@@ -154,10 +154,12 @@ def test_32m_answers_join_the_page_when_they_exist(data, tmp_path):
             text = json.dumps({"ranking": ids, "rationale": "stand-in", "key_trait": "none"})
             return {"text": text, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0.0, "constrained": True}
 
-    for run, repeats in (("trial1", 6), ("trial2", 6), ("trial3", 8)):  # the newest run shows, but never the letters
+    for run, repeats in (("trial1", [6]), ("trial2", [6]), ("trial3", [6, 8])):  # one source for each model, never the letters
         run32m.run(run32m.arguments([run, "--model", "fake", "--out", str(tmp_path), "--no-mlflow"]), lambda model: FakeLLM())
-        source = F.source_32m(tmp_path)
-        assert [len(u["answers"]) for u in source["users"]] == [repeats]
+        sources = F.sources_32m(tmp_path)
+        assert [[len(u["answers"]) for u in s["users"]] for s in sources] == [[n] for n in repeats]
+    small, source = sources
+    assert (small["model"], small["of"], source["model"], source["of"]) == (C.MODEL_ID, None, C.FINAL_MODEL_ID, small["id"])
     codes = {"".join(bits) for bits in itertools.product("01", repeat=4)}
     assert all(set(cell) == codes | {"order", "none", "neutral"} for cell in source["users"][0]["answers"].values())
 
@@ -166,7 +168,7 @@ def test_32m_answers_join_the_page_when_they_exist(data, tmp_path):
     checked = 0
     for r in records:
         if r["levels"]:
-            key = f"ml32m-0-{r['wording']}{r['order_idx']}-{F.persona_code(r['levels'])}"
+            key = f"ml32m-9b-0-{r['wording']}{r['order_idx']}-{F.persona_code(r['levels'])}"
             assert prompts[key] == r["prompt"]
             checked += 1
     assert checked == 128

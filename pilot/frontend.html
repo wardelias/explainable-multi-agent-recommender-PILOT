@@ -61,6 +61,7 @@ header h1 { font-size: clamp(44px, 8vw, 68px); line-height: .94; }
 .liked { color: #d9c9de; margin-top: 8px; line-height: 1.4; }
 .pick { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; }
 .pick fieldset { border: 0; margin: 0; padding: 0; }
+#model-box { grid-column: 1 / -1; }
 .pick legend { padding: 0; margin-bottom: 5px; font-size: 14px; color: #d9c9de; }
 .seg { display: flex; gap: 4px; }
 .seg button { flex: 1 1 0; min-height: 44px; padding: 4px 6px; text-align: center; line-height: 1.15; font-weight: 600; border-radius: 6px; background: #ffffff1f; }
@@ -78,6 +79,7 @@ header h1 { font-size: clamp(44px, 8vw, 68px); line-height: .94; }
     <div class="pick">
       <fieldset><legend>User</legend><div class="seg" id="users"></div></fieldset>
       <fieldset><legend>Candidate films come from</legend><div class="seg" id="sources"></div></fieldset>
+      <fieldset id="model-box" hidden><legend>Language model</legend><div class="seg" id="models"></div></fieldset>
     </div>
   </div>
 </header>
@@ -309,6 +311,7 @@ footer a { color: #fff; }
       <div><h3>How far to trust this</h3>
         <ul class="rows" style="gap:8px">
           <li>Two users and one small model. This shows the method works, not what most people would like.</li>
+          <li>A bigger model, Qwen3.5-9B, hardly followed the popularity sentence for the one user we tried. Its four agents nearly agree. To compare, choose 32M viewers and switch the language model.</li>
           <li>Counting both wordings of a question as one, the popularity effect has p&nbsp;=&nbsp;<span id="p-joint"></span> after correction. The usual limit is 0.05.</li>
           <li>In all 320 answers, first place went to one of the first nine films in the question. So the winner depends on the order too, not only on taste.</li>
           <li>The two film sources ran on different computers, so compare them with care.</li>
@@ -472,7 +475,10 @@ function drawHeader(v) {
   $("users").innerHTML = source.users.length > 4  // the 32M experiment has ten users
     ? `<select id="user-list" aria-label="User">${source.users.map((u, i) => `<option value="${i}" ${i === state.user ? "selected" : ""}>${u.id}</option>`).join("")}</select>`
     : source.users.map((u, i) => button(`user-${i}`, `user:${i}`, u.id, i === state.user)).join("");
-  $("sources").innerHTML = SOURCES.map((s, i) => button(`source-${i}`, `source:${i}`, esc(s.short), i === state.source, `title="${esc(s.about)}"`)).join("");
+  const root = source.of ?? source.id, models = SOURCES.flatMap((s, i) => (s.of ?? s.id) === root ? [[s, i]] : []);
+  $("sources").innerHTML = SOURCES.map((s, i) => s.of ? "" : button(`source-${i}`, `source:${i}`, esc(s.short), s.id === root, `title="${esc(s.about)}"`)).join("");
+  $("model-box").hidden = models.length < 2;
+  $("models").innerHTML = models.map(([s, i]) => button(`model-${i}`, `source:${i}`, esc(s.model.split("/").at(-1)), i === state.source)).join("");
 }
 
 // The explanation above the list. Every number in it is computed from the votes.
@@ -699,8 +705,8 @@ function drawPrompt(v) {
   let text = esc(promptText(v.source, v.user, v.key, code, SLOTS));
   SLOTS.forEach((s, j) => { const t = esc(s.sentences[+code[j]]); text = text.replace(t, `<mark class="a${i}">${t}</mark>`); });
   $("prompt-text").innerHTML = `${esc(DATA.system)}\n\n${text}`;
-  $("about").textContent = SOURCES.map(s => `“${s.short}”: ${s.about}`).join(" ");
-  $("credit").textContent = `Student research project, Tel Aviv University. Every agent's list is a saved answer from ${DATA.model} on ${v.source.dataset}, and the joint lists are counted from them. Nothing here is simulated.`;
+  $("about").textContent = SOURCES.filter(s => !s.of).map(s => `“${s.short}”: ${s.about}`).join(" ");
+  $("credit").textContent = `Student research project, Tel Aviv University. Every agent's list is a saved answer from ${v.source.model} on ${v.source.dataset}, and the joint lists are counted from them. Nothing here is simulated.`;
 }
 
 // hold: the element that must not move on screen, so that the change happens under the reader's eyes.
