@@ -1,7 +1,9 @@
 """pilot.run32m on the saved 32M candidate lists, with a stand-in for the language model."""
 
 import argparse
+import itertools
 import json
+import re
 import sys
 from types import SimpleNamespace
 
@@ -39,8 +41,8 @@ def test_the_grid_matches_the_work_plan():
     cells = list(R.grid(sets))
     assert len(cells) == len(set(cells)) == 18 * 10 * 4 * 2
     assert {sets["sets"][c[1]]["role"] for c in cells} == {"experiment"}
-    assert [len(list(R.grid(sets, f"trial{i}"))) for i in (1, 2, 3)] == [108, 108, 144]
-    assert R.RUNS["trial3"][1:] == R.RUNS["experiment"][1:]  # the last trial has the experiment's settings
+    assert [len(list(R.grid(sets, run))) for run in R.RUNS] == [108, 108, 144, 144, 144, 144, 1440]
+    assert R.RUNS["trial3"][1:] == R.RUNS["experiment"][1:]  # until trial 4 decides about the question
 
 
 def test_every_film_visits_each_quarter_of_the_list_once():
@@ -110,8 +112,8 @@ def test_the_first_trials_ask_the_4b_model_and_the_rest_the_9b(tmp_path, capsys)
     asked = []
     for run in R.RUNS:
         R.run(args(tmp_path, run=run, model=None, limit=1), lambda model: asked.append(model) or FakeLLM(model))
-    assert asked == ["Qwen/Qwen3.5-4B"] * 2 + ["Qwen/Qwen3.5-9B"] * 2
-    assert capsys.readouterr().out.count("hours for the 1,440 calls of the experiment") == 2  # the 9B's speed tells
+    assert asked == ["Qwen/Qwen3.5-4B"] * 2 + ["Qwen/Qwen3.5-9B"] * 5
+    assert capsys.readouterr().out.count("hours for the 1,440 calls of the experiment") == 5  # the 9B's speed tells
 
 
 def test_the_9b_model_is_not_started_on_one_small_gpu(monkeypatch):
@@ -159,13 +161,30 @@ def test_letter_ids_change_the_labels_and_nothing_else():
         assert text == numbers["messages"][1]["content"] != letters["messages"][1]["content"]
 
 
+def test_trial_4_changes_only_the_lines_it_tests():
+    sets = R.load_sets()
+    cset, films = sets["sets"][10], {c["movie_id"]: c for c in sets["sets"][10]["candidates"]}
+    for wording in C.WORDINGS:
+        plain, ratings, no_genres, both = (R.make_request("neutral", cset, 10, 1, wording, run) for run in
+                                           ("trial3", "trial4_ratings", "trial4_no_genres", "trial4_both"))
+        assert plain["order"] == ratings["order"] == no_genres["order"] == both["order"]
+        text, shown, without, neither = (r["messages"][1]["content"] for r in (plain, ratings, no_genres, both))
+        rated = re.findall(r" \| rated by ([\d,]+) viewers\n", shown)
+        assert [int(n.replace(",", "")) for n in rated] == [films[m]["n_ratings"] for m in ratings["order"]]
+        assert re.sub(r" \| rated by [\d,]+ viewers", "", shown) == text
+        genres = next(line for line in text.split("\n") if "favourite genres" in line)
+        assert text.replace(f"\n{genres}\n", "") == without and "favourite genres" not in without
+        assert re.sub(r" \| rated by [\d,]+ viewers", "", neither) == without
+
+
 def test_one_run_is_not_accepted_as_another(tmp_path):
     """Trials 1 and 3 even share a third of their questions."""
     sets = R.load_sets()
-    for run in ("trial1", "trial2", "trial3"):
+    trials = [run for run in R.RUNS if run != "experiment"]
+    for run in trials:
         R.run(args(tmp_path, run=run, limit=18), lambda model: FakeLLM())
         assert len(R.Store(tmp_path, run, sets).records()) == 18
-    for run, other in (("trial1", "trial2"), ("trial2", "trial1"), ("trial1", "trial3"), ("trial3", "trial1")):
+    for run, other in itertools.permutations(trials, 2):
         (tmp_path / "copy").mkdir(exist_ok=True)
         (tmp_path / "copy" / f"{other}.jsonl").write_bytes((tmp_path / f"{run}.jsonl").read_bytes())
         with pytest.raises(ValueError):
@@ -201,10 +220,10 @@ def test_two_invalid_answers_do_not_count_as_the_same_list(tmp_path, capsys):
     assert "determinism: 0/18 repeated calls" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("run", ["trial1", "trial2"])
-def test_the_saved_trials_still_match_the_prompts(run):
+@pytest.mark.parametrize("run, calls", [("trial1", 108), ("trial2", 108), ("trial3", 144)])
+def test_the_saved_trials_still_match_the_prompts(run, calls):
     sets = R.load_sets()
     records, repeats = (R.Store(R.RESULTS_DIR, run, sets, repeat).records() for repeat in ("", "determinism"))
-    assert len(records) == 108 and all(r["valid"] for r in records)
+    assert len(records) == calls and all(r["valid"] for r in records)
     first = {r["run_id"]: r["ranking"] for r in records}
     assert len(repeats) == 18 and all(r["ranking"] == first[r["run_id"]] for r in repeats)

@@ -122,6 +122,7 @@ def pilot_source(recommender: str, short: str, name: str, about: str) -> dict:
     version = C.protocol_tags("original")["prompt_version"]
     return {
         "id": recommender, "short": short, "name": name, "about": about, "dataset": "MovieLens 1M",
+        "model": C.MODEL_ID, "of": None,
         "prompts": {w: prompt_template(w, version) for w in C.WORDINGS},
         "users": [user_case(s, [r for r in runs if r["set_idx"] == i],
                             "als_score" if recommender == "als" else "content_score")
@@ -130,18 +131,29 @@ def pilot_source(recommender: str, short: str, name: str, about: str) -> dict:
     }
 
 
-def source_32m(folder: Path = run32m.RESULTS_DIR) -> dict | None:
-    """The newest 32M run that has answers, without the trial with letters. Users without any answer are left out."""
-    sets = run32m.load_sets()
-    runs = next(filter(None, (run32m.Store(folder, run, sets).records() for run in ("experiment", "trial3", "trial1"))), [])
-    users = [user_case(s, mine, "als_score", run32m.tidy_title, ", ".join(run32m.favourite_genres(s)))
-             for i, s in enumerate(sets["sets"]) if (mine := [r for r in runs if r["set_idx"] == i])]
-    return None if not users else {
-        "id": "ml32m", "short": "32M viewers", "name": "Similar viewers, 32M (ALS)", "dataset": "MovieLens 32M",
-        "about": "the same method (ALS), learned from 32 million ratings.",
-        "prompts": {w: prompt_template(w, "v2_no_example", True) for w in C.WORDINGS},
-        "users": users, "evidence": None,
-    }
+def sources_32m(folder: Path = run32m.RESULTS_DIR) -> list[dict]:
+    """The newest 32M run of each model, small model first, without the trial with letters and trial 4.
+
+    "of" ties the bigger model to the same choice of films, so the page offers it as a second model.
+    Users without any answer are left out.
+    """
+    sets, newest = run32m.load_sets(), {}
+    for run in ("experiment", "trial3", "trial1"):
+        model = run32m.RUNS[run].model
+        if model not in newest and (records := run32m.Store(folder, run, sets).records()):
+            newest[model] = records
+    out: list[dict] = []
+    for model in sorted(newest):
+        users = [user_case(s, mine, "als_score", run32m.tidy_title, ", ".join(run32m.favourite_genres(s)))
+                 for i, s in enumerate(sets["sets"]) if (mine := [r for r in newest[model] if r["set_idx"] == i])]
+        out.append({
+            "id": f"ml32m-{model.split('-')[-1].lower()}", "short": "32M viewers", "name": "Similar viewers, 32M (ALS)",
+            "about": "the same method (ALS), learned from 32 million ratings.", "dataset": "MovieLens 32M",
+            "model": model, "of": out[0]["id"] if out else None,
+            "prompts": {w: prompt_template(w, "v2_no_example", True) for w in C.WORDINGS},
+            "users": users, "evidence": None,
+        })
+    return out
 
 
 def page_data(folder_32m: Path = run32m.RESULTS_DIR) -> dict:
@@ -150,16 +162,16 @@ def page_data(folder_32m: Path = run32m.RESULTS_DIR) -> dict:
                      "films liked by people with similar ratings, learned from 1 million ratings (ALS)."),
         pilot_source("content", "Similar films", "Similar films (content)",
                      "films whose title and genres are closest to the five films this user liked."),
-        source_32m(folder_32m),
+        *sources_32m(folder_32m),
     ]
     return {
-        "model": C.MODEL_ID, "system": SYSTEM_PROMPT,
+        "system": SYSTEM_PROMPT,
         "slots": [{"id": s, "label": LABELS[s][0], "levels": LABELS[s][1:],
                    "sentences": [C.ATTRIBUTES[s][C.REFERENCE[s]],
                                  next(v for k, v in C.ATTRIBUTES[s].items() if k != C.REFERENCE[s])]}
                   for s in C.SLOTS],
         "agents": [{"id": a, "name": C.DEMO_AGENTS[a], "code": persona_code(C.CONDITIONS[a])} for a in AGENTS],
-        "sources": [s for s in sources if s],
+        "sources": sources,
     }
 
 
@@ -188,7 +200,7 @@ def main() -> None:
     data = page_data()
     args.out.write_text(render(data), encoding="utf-8", newline="\n")
     print(f"Saved {args.out} ({args.out.stat().st_size / 1024:.0f} KB): "
-          + ", ".join(f"{s['name']} with {len(s['users'])} users" for s in data["sources"]))
+          + ", ".join(f"{s['name']} with {len(s['users'])} users and {s['model'].split('/')[-1]}" for s in data["sources"]))
 
 
 if __name__ == "__main__":

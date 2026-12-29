@@ -1,6 +1,6 @@
 """Main experiment on MovieLens 32M: the agents re-rank the saved candidate lists.
 
-    python -m pilot.run32m trial3                     # last trial, with the experiment's settings: 144 calls
+    python -m pilot.run32m trial4_ratings             # one of the three versions of trial 4: 144 calls
     python -m pilot.run32m experiment                 # the ten experiment users: 1,440 calls
     python -m pilot.run32m experiment --determinism   # repeat 18 finished calls and compare
     python -m pilot.run32m trial3 --float16           # repeat them in fp16: faster, and the same lists?
@@ -14,10 +14,14 @@ Design (board frame 2 and work plan): 16 personas (4 attributes x 2 levels) + 2 
 the prompt names the user's favourite genres, shows no example IDs and has tidier film
 titles, and an agent may write a longer rationale.
 
-RUNS holds the settings of the experiment and of the three trials before it. In the first two
+RUNS holds the settings of the experiment and of the trials before it. In the first two
 trials, as in the pilot, first place always went to one of the first nine films in the shown
 list, with the labels C01 to C20 as well as A to T. So the experiment shows each list in four
 rotated orders: every film is in the top quarter once, and in each other quarter once.
+
+In the third trial the 9B model hardly followed the popularity sentence. The fourth trial asks it
+the same questions in three other ways. The model and the question of the experiment follow from
+that, by the rule in pilot/compare_prompts.py. Do not start the experiment before.
 
 Every call is saved as one JSON line and logged in MLflow (results/main_ml32m/mlflow).
 The MLflow store holds absolute paths, so on another computer fill it from the JSON lines:
@@ -44,7 +48,13 @@ from pilot.tracking import MLflowLogger, RunStore
 RESULTS_DIR = C.ROOT / "results" / "main_ml32m"
 MLFLOW_DIR = RESULTS_DIR / "mlflow"
 TOP_GENRES = 3
-PROMPT_VERSIONS = {"numbers": "v3_genres", "letters": "v4_letters"}  # how the films are labelled
+PROMPT_VERSIONS = {  # (film labels, favourite genres named, number of ratings shown)
+    ("numbers", True, False): "v3_genres",
+    ("letters", True, False): "v4_letters",
+    ("numbers", True, True): "v5_ratings",
+    ("numbers", False, False): "v6_no_genres",
+    ("numbers", False, True): "v7_ratings_no_genres",
+}
 RATIONALE_CHARS = 400  # the pilot's limit of 200 cut nearly every rationale in mid-sentence
 MAX_NEW_TOKENS = 300
 
@@ -55,6 +65,8 @@ class Run(NamedTuple):
     ids: str  # "numbers" = C01 to C20, "letters" = A to T
     orders: str  # "random_v1" = shuffled again each time, "cyclic_v2" = shuffled once, then rotated
     n_orders: int
+    genres: bool = True  # name the user's favourite genres, as in the work plan
+    ratings: bool = False  # say how many viewers rated each film
 
 
 REPEATS = ("determinism", "float16")  # 18 finished calls again: in the same way, or in fp16 instead of bf16
@@ -62,6 +74,9 @@ RUNS = {
     "trial1": Run("dry_run", C.MODEL_ID, "numbers", "random_v1", 3),
     "trial2": Run("dry_run", C.MODEL_ID, "letters", "random_v1", 3),
     "trial3": Run("dry_run", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4),
+    "trial4_ratings": Run("dry_run", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4, ratings=True),
+    "trial4_no_genres": Run("dry_run", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4, genres=False),
+    "trial4_both": Run("dry_run", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4, genres=False, ratings=True),
     "experiment": Run("experiment", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4),
 }
 
@@ -114,7 +129,7 @@ def make_request(condition: str, cset: dict, set_idx: int, order_idx: int, wordi
     labels = [candidate_id(i, how.ids) for i in range(1, len(shown) + 1)]
     return {
         "messages": build_messages(history, taste_sentences(condition), shown, wording,
-                                   "v2_no_example", favourite_genres(cset), how.ids),
+                                   "v2_no_example", favourite_genres(cset) if how.genres else None, how.ids, how.ratings),
         "ids": labels,
         "id_to_movie": {label: c["movie_id"] for label, c in zip(labels, shown)},
         "order": [c["movie_id"] for c in shown],
@@ -153,9 +168,10 @@ class Store(RunStore):
 
     def __init__(self, folder: Path, run: str, sets: dict, repeat: str = ""):
         self.path, self.run, self.sets = folder / f"{'_'.join(filter(None, (run, repeat)))}.jsonl", run, sets
-        self.tags = {"experiment": "main_ml32m", "recommender": "als", "order_strategy": RUNS[run].orders,
-                     "order_seed": C.ORDER_SEED, "n_orders": RUNS[run].n_orders,
-                     "prompt_version": PROMPT_VERSIONS[RUNS[run].ids], "candidate_sha256": fingerprint(sets)}
+        how = RUNS[run]
+        self.tags = {"experiment": "main_ml32m", "recommender": "als", "order_strategy": how.orders,
+                     "order_seed": C.ORDER_SEED, "n_orders": how.n_orders,
+                     "prompt_version": PROMPT_VERSIONS[how.ids, how.genres, how.ratings], "candidate_sha256": fingerprint(sets)}
 
     def _validate(self, record: dict) -> None:
         if any(record.get(k) != v for k, v in self.tags.items()):

@@ -547,8 +547,11 @@ def main(argv=None) -> None:
     records, repeats, fp16 = (run32m.Store(args.out, args.run, sets, repeat).records() for repeat in ("", *run32m.REPEATS))
     out = analyse(records, sets, args.run, repeats, fp16)
     table = readable(out.pop("counterfactuals"), sets)
-    title = "Main experiment" if args.run == "experiment" else f"Trial {args.run[-1]}"
-    text = report(out, f"{title} on MovieLens 32M" + (", films labelled A to T" if how.ids == "letters" else ""), args.run)
+    title = ("Main experiment" if args.run == "experiment" else f"Trial {args.run[5]}") + " on MovieLens 32M"
+    for differs, words in ((how.ids == "letters", "films labelled A to T"), (how.ratings, "number of ratings shown"),
+                           (not how.genres, "favourite genres left out")):
+        title += f", {words}" if differs else ""
+    text = report(out, title, args.run)
     table.to_csv(args.out / f"{args.run}_counterfactuals.csv", index=False)
     (args.out / f"{args.run}_summary.md").write_text(text, encoding="utf-8")
     (args.out / f"{args.run}_analysis.json").write_text(json.dumps(_json_ready(out), indent=1, allow_nan=False), encoding="utf-8")

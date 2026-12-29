@@ -10,7 +10,8 @@ their lists, and every explanation is backed by counterfactual runs.
 
 Download the project and double-click [docs/index.html](docs/index.html). The page needs no
 installation, no server and no model. Pick a user, switch agents off, change one sentence of
-a taste, and see which films move, why, and how that compares with simply asking again.
+a taste, and see which films move, why, and how that compares with simply asking again. For the
+32M user you can also switch to the bigger language model.
 
 `python -m pilot.app` opens the same page in Gradio, with a second tab for the raw tables.
 To give it a public link, the repository owner can turn on GitHub Pages: Settings, Pages,
@@ -227,22 +228,22 @@ committed, so the step below does not need the download.
 |---|---|---|---|---|---:|
 | `trial1`, 27 December | trial user | Qwen3.5-4B | C01 to C20 | 3 shuffled | 108 |
 | `trial2`, 28 December | trial user | Qwen3.5-4B | A to T | 3 shuffled | 108 |
-| `trial3`, next | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 144 |
-| `experiment` | ten users | Qwen3.5-9B | C01 to C20 | 4 rotated | 1,440 |
+| `trial3`, 29 December | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 144 |
+| `trial4_ratings`, `trial4_no_genres`, `trial4_both`, next | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 3 x 144 |
+| `experiment` | ten users | trial 4 decides | C01 to C20 | 4 rotated | 1,440 |
 
 Every run has 16 personas (4 attributes x 2 levels), 2 controls and 2 wordings. The 9B model needs
 about 20 GB of GPU memory, which does not fit on Colab's free T4. So
 [the notebook](notebooks/run_32m.ipynb) runs on Kaggle with two T4s and explains how
-([open it in Kaggle](https://www.kaggle.com/kernels/welcome?src=https://github.com/wardelias/explainable-multi-agent-recommender-PILOT/blob/main/notebooks/run_32m.ipynb)).
+([open it in Kaggle](https://www.kaggle.com/notebooks/welcome?src=https://github.com/wardelias/explainable-multi-agent-recommender-PILOT/blob/main/notebooks/run_32m.ipynb&accelerator=nvidiaTeslaT4)).
 The same steps by hand, on a machine with a GPU:
 
 ```bash
 pip install -r requirements.txt
-python -m pilot.run32m trial3                     # 144 calls
-python -m pilot.run32m trial3 --determinism       # repeat 18 of them and compare
-python -m pilot.run32m trial3 --float16           # repeat them with fp16 numbers instead of bf16
-python -m pilot.analysis32m trial3                # describe the trial user
-python -m pilot.run32m experiment                 # 1,440 calls
+python -m pilot.run32m trial4_ratings             # 144 calls; then trial4_no_genres and trial4_both
+python -m pilot.analysis32m trial4_ratings        # describe the trial user
+python -m pilot.compare_prompts                   # which model and which question for the experiment?
+python -m pilot.run32m experiment                 # 1,440 calls, only after that decision
 python -m pilot.run32m experiment --determinism
 python -m pilot.analysis32m experiment            # test the hypotheses over the ten users
 ```
@@ -250,6 +251,8 @@ python -m pilot.analysis32m experiment            # test the hypotheses over the
 Each answer is saved to `results/main_ml32m/` as a JSON line when it arrives and logged in MLflow,
 and the same command resumes after a stop. The MLflow store works only on the computer that made
 it. On another one, `python -m pilot.run32m trial3 --rebuild-mlflow` fills it from the JSON lines.
+`--determinism` repeats 18 finished calls to compare the lists, and `--float16` repeats them with fp16
+numbers instead of bf16.
 
 **What the first two trials showed.** All 216 answers were valid, 36 of 36 repeated calls gave the
 identical list, and a call took 24 seconds on a T4. But first place always went to one of the first
@@ -271,6 +274,34 @@ in different orders and merging the lists.
 - The analysis repeats its main test with 1 - Jaccard, which asks only which ten films are chosen.
 - A list that is shown to a user should add up the points over all four orders.
 
+**What the third trial showed.** The bigger model, Qwen3.5-9B, gave 144 valid answers, and 18 of 18
+repeated calls gave the identical list. But it hardly follows the popularity sentence. Told to like
+little-known films instead of well-known ones, it replaced 1.25 of ten films, and the list did not
+become less popular:
+
+| Same user, same 20 films | 4B (`trial1`) | 9B (`trial3`) |
+|---|---:|---:|
+| Films of ten replaced by the popularity sentence | 3.15 | 1.25 |
+| Change in popularity, percentile points | -8.7 | -0.1 |
+| Films of ten that two of the four agents share | 6.4 | 9.0 |
+| First places from places 10 to 20 of the list | 0 of 108 | 23 of 144 |
+| Seconds per answer | 24 (one T4) | 31 (two T4s) |
+
+With the 9B model the four agents nearly agree, so votes and explanations have little to show. Its own
+reasons hide this. All 64 that it wrote for a taste in little-known films mention that taste, and 40 of
+those lists start with one of the ten popular films. This is one user, so it may be different for others.
+
+Two things may stand in the way. The question names the user's favourite genres, and every film shows
+its genres, so genres are easy to follow. How popular a film is, the model has to guess, and
+its guesses can differ from MovieLens: in some reasons *Memento* (53,658 ratings) counts as little-known
+and *Descendants* (225 ratings) as a mainstream hit.
+
+**What the fourth trial asks.** The same 144 questions in three other ways: with the number of ratings of
+each film (a check that the work plan already names), without the line about favourite genres, and with
+both changes. The rule that picks the model and the question of the experiment was written before the
+trial ([`pilot/compare_prompts.py`](pilot/compare_prompts.py)). The
+[comparison](results/main_ml32m/prompts_comparison.md) shows the results so far.
+
 **What changed since the 1M pilot.** Four proposals from the pilot are in: the format line has no
 example IDs, an agent may write 400 characters of rationale instead of 200, each sentence is
 judged against the placebo, and interactions are reported. The shared part of the prompt also
@@ -279,11 +310,10 @@ asks. Titles such as `Hunt, The (Jagten)` read `The Hunt (Jagten)`.
 
 **Still open.**
 
-- Speed. The 9B model has not been timed. All answers so far were made with bf16 numbers, which a T4
-  only emulates. The third trial repeats 18 calls with fp16 to see whether that is faster and gives
-  the same lists. The models run with Transformers and Outlines. The board names vLLM for the batch
-  runs, which would be faster and is not built yet.
-- The 9B model may depend less on the place in the list, or more. The third trial shows it.
+- The model and the question of the experiment. The fourth trial decides.
+- Speed. At 31 seconds per answer, 1,440 calls to the 9B model take about 12 hours, which is two Kaggle
+  sessions. With fp16 numbers instead of bf16 an answer took 27 seconds, but 8 of 18 lists changed, so the
+  answers stay in bf16. The board names vLLM for the batch runs, which would be faster and is not built.
 
 [The analysis](pilot/analysis32m.py) was written before any 32M answer existed, so its tests
 were not chosen after seeing results. The changes above came after the first two trials and before
@@ -333,9 +363,10 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 | `pilot/analysis.py` | Manipulation checks, noise floor, H1-H5, counterfactual table, faithfulness checks |
 | `pilot/demo_graph.py`, `pilot/app.py` | LangGraph demo pipeline and Gradio UI |
 | `pilot/frontend.py`, `pilot/frontend.html` | Builds the web page `docs/index.html` from the saved answers |
-| `pilot/data32m.py`, `pilot/run32m.py`, `pilot/analysis32m.py`, `pilot/compare_ids.py` | MovieLens 32M: candidate lists, agent runs, analysis, comparison of the film labels |
-| `pilot/compare_ids.py` | Compares the two 32M trials: films labelled C01 to C20 or A to T |
-| `notebooks/run_32m.ipynb` | The 32M runs: the trials in Colab, the full experiment on Kaggle |
+| `pilot/data32m.py`, `pilot/run32m.py`, `pilot/analysis32m.py` | MovieLens 32M: candidate lists, agent runs, analysis |
+| `pilot/compare_ids.py` | Compares trials 1 and 2: films labelled C01 to C20 or A to T |
+| `pilot/compare_prompts.py` | Compares trials 1, 3 and 4 and picks the model and the question of the experiment |
+| `notebooks/run_32m.ipynb` | The 32M runs on Kaggle, now the fourth trial |
 | `pilot/v1/` | The first, most basic pilot (mainstream vs niche, 3 orders), kept for reference |
 
 ## Project Status
