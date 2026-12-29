@@ -11,7 +11,8 @@ Two lines are added to both wordings so the answer matches the board's
 identical in both wordings and for every persona.
 
 Board prompt rules kept here:
-  * popularity is never shown in the candidate list (only title, year, genres);
+  * popularity is never shown in the candidate list (only title, year, genres),
+    except in the fourth 32M trial, which tests just that (pilot/compare_prompts.py);
   * candidates are referred to by IDs, and the answer must use IDs, not titles;
   * the order of candidates is given by the caller (shuffled per run, the same
     order for every persona in a run).
@@ -45,17 +46,19 @@ def candidate_id(position: int, ids: str = "numbers") -> str:
     return chr(ord("A") + position - 1) if ids == "letters" else f"C{position:02d}"
 
 
-def candidate_lines(candidates: list[dict], ids: str = "numbers") -> list[str]:
+def candidate_lines(candidates: list[dict], ids: str = "numbers", ratings: bool = False) -> list[str]:
     return [
         f"{candidate_id(i, ids)}. {c['title']} | {', '.join(c['genres'])}"
+        + (f" | rated by {c['n_ratings']:,} viewers" if ratings else "")
         for i, c in enumerate(candidates, start=1)
     ]
 
 
 def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[dict], wording: str,
                 prompt_version: str = "v1_example", liked_genres: list[str] | None = None,
-                ids: str = "numbers") -> str:
+                ids: str = "numbers", ratings: bool = False) -> str:
     n = len(candidates)
+    films = candidate_lines(candidates, ids, ratings)
     if wording == "A":  # board "Prompt 2"
         parts = ["I've recently watched these movies:"]
         parts += [f"{i}. {h['title']}" for i, h in enumerate(history, start=1)]
@@ -64,7 +67,7 @@ def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[d
         if taste is not None:
             parts += ["", "My taste:"] + [f"- {s}" for s in taste]
         parts += ["", f"Here are {n} candidate movies I could watch next:"]
-        parts += candidate_lines(candidates, ids)
+        parts += films
         parts += [
             "",
             "Pick the 10 movies I am most likely to want to watch next, ranked from most to "
@@ -79,7 +82,7 @@ def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[d
         if taste is not None:
             parts += ["", "My taste: " + " ".join(taste)]
         parts += ["", f"Now there are {n} candidate movies that I can watch next:"]
-        parts += candidate_lines(candidates, ids)
+        parts += films
         parts += [
             "",
             f"Please rank these {n} movies by measuring the possibilities that I would like to "
@@ -93,9 +96,9 @@ def user_prompt(history: list[dict], taste: list[str] | None, candidates: list[d
 
 
 def build_messages(history, taste, candidates, wording, prompt_version="v1_example",
-                   liked_genres=None, ids="numbers") -> list[dict]:
+                   liked_genres=None, ids="numbers", ratings=False) -> list[dict]:
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user",
-         "content": user_prompt(history, taste, candidates, wording, prompt_version, liked_genres, ids)},
+         "content": user_prompt(history, taste, candidates, wording, prompt_version, liked_genres, ids, ratings)},
     ]
