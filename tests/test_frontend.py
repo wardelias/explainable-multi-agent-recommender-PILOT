@@ -154,7 +154,7 @@ def test_32m_answers_join_the_page_when_they_exist(data, tmp_path):
             text = json.dumps({"ranking": ids, "rationale": "stand-in", "key_trait": "none"})
             return {"text": text, "prompt_tokens": 1, "output_tokens": 1, "seconds": 0.0, "constrained": True}
 
-    for run, repeats in (("trial1", [6]), ("trial2", [6]), ("trial3", [6, 8])):  # one source for each model, never the letters
+    for run, repeats in (("trial1", [6]), ("trial2", [6]), ("trial4_ratings", [6, 8])):  # one source for each model, never the letters
         run32m.run(run32m.arguments([run, "--model", "fake", "--out", str(tmp_path), "--no-mlflow"]), lambda model: FakeLLM())
         sources = F.sources_32m(tmp_path)
         assert [[len(u["answers"]) for u in s["users"]] for s in sources] == [[n] for n in repeats]
@@ -164,14 +164,15 @@ def test_32m_answers_join_the_page_when_they_exist(data, tmp_path):
     assert all(set(cell) == codes | {"order", "none", "neutral"} for cell in source["users"][0]["answers"].values())
 
     prompts = run_js(PROMPTS_JS, {**data, "sources": [source]}, tmp_path)
-    records = [json.loads(line) for line in (tmp_path / "trial3.jsonl").read_text(encoding="utf-8").splitlines()]
+    records = [json.loads(line) for line in (tmp_path / "trial4_ratings.jsonl").read_text(encoding="utf-8").splitlines()]
     checked = 0
     for r in records:
         if r["levels"]:
             key = f"ml32m-9b-0-{r['wording']}{r['order_idx']}-{F.persona_code(r['levels'])}"
             assert prompts[key] == r["prompt"]
             checked += 1
-    assert checked == 128
+    assert checked == 128 and (small["ratings"], source["ratings"]) == (False, True)
+    assert "| rated by {n0} viewers" in source["prompts"]["A"]
 
 
 def test_titles_cannot_break_out_of_the_page(data):

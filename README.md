@@ -229,8 +229,8 @@ committed, so the step below does not need the download.
 | `trial1`, 27 December | trial user | Qwen3.5-4B | C01 to C20 | 3 shuffled | 108 |
 | `trial2`, 28 December | trial user | Qwen3.5-4B | A to T | 3 shuffled | 108 |
 | `trial3`, 29 December | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 144 |
-| `trial4_ratings`, `trial4_no_genres`, `trial4_both`, next | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 3 x 144 |
-| `experiment` | ten users | trial 4 decides | C01 to C20 | 4 rotated | 1,440 |
+| `trial4_ratings`, `trial4_no_genres`, `trial4_both`, 30 December | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 3 x 144 |
+| `experiment`, next | ten users | Qwen3.5-9B, number of ratings shown | C01 to C20 | 4 rotated | 1,440 |
 
 Every run has 16 personas (4 attributes x 2 levels), 2 controls and 2 wordings. The 9B model needs
 about 20 GB of GPU memory, which does not fit on Colab's free T4. So
@@ -243,7 +243,7 @@ pip install -r requirements.txt
 python -m pilot.run32m trial4_ratings             # 144 calls; then trial4_no_genres and trial4_both
 python -m pilot.analysis32m trial4_ratings        # describe the trial user
 python -m pilot.compare_prompts                   # which model and which question for the experiment?
-python -m pilot.run32m experiment                 # 1,440 calls, only after that decision
+python -m pilot.run32m experiment                 # 1,440 calls, about 13 hours
 python -m pilot.run32m experiment --determinism
 python -m pilot.analysis32m experiment            # test the hypotheses over the ten users
 ```
@@ -296,11 +296,27 @@ its genres, so genres are easy to follow. How popular a film is, the model has t
 its guesses can differ from MovieLens: in some reasons *Memento* (53,658 ratings) counts as little-known
 and *Descendants* (225 ratings) as a mainstream hit.
 
-**What the fourth trial asks.** The same 144 questions in three other ways: with the number of ratings of
-each film (a check that the work plan already names), without the line about favourite genres, and with
-both changes. The rule that picks the model and the question of the experiment was written before the
-trial ([`pilot/compare_prompts.py`](pilot/compare_prompts.py)). The
-[comparison](results/main_ml32m/prompts_comparison.md) shows the results so far.
+**What the fourth trial showed.** It asked the same 144 questions in three other ways: with the number of
+ratings of each film (a check that the work plan already names), without the line about favourite genres,
+and with both changes. All 432 answers were valid. The rule that picks the model and the question of the
+experiment was written before the trial ([`pilot/compare_prompts.py`](pilot/compare_prompts.py)):
+
+| Same user, same 20 films | 9B as it was | ratings shown | genres left out | both |
+|---|---:|---:|---:|---:|
+| Films of ten replaced by the popularity sentence | 1.25 | 7.12 | 5.89 | 9.05 |
+| Films of ten replaced by the genres sentence | 0.70 | 0.98 | 1.34 | 0.11 |
+| Films of ten replaced by the favourite colour (placebo) | 0.48 | 0.47 | 0.69 | 0.05 |
+| Change in popularity, percentile points | -0.1 | -37.1 | -22.3 | -49.0 |
+| Films of ten that two of the four agents share | 9.0 | 4.9 | 5.5 | 3.9 |
+
+All three pass the rule, so the experiment takes the first one, which keeps every part of the question:
+**the 9B model, with the number of ratings shown** ([comparison](results/main_ml32m/prompts_comparison.md)).
+
+**What to watch.** With the number shown, the popularity sentence works largely as a sort by that number:
+on average 8.1 of the ten films of a well-known persona are among the ten most rated of the 20, and 8.7 of
+a little-known persona among the ten least rated (chance: 5). The other sentences move the list little. The
+genres sentence replaces 0.98 films and the new-things sentence 0.70, against 0.47 for the colour. This is
+one user. The experiment tests each sentence over ten users.
 
 **What changed since the 1M pilot.** Four proposals from the pilot are in: the format line has no
 example IDs, an agent may write 400 characters of rationale instead of 200, each sentence is
@@ -310,8 +326,9 @@ asks. Titles such as `Hunt, The (Jagten)` read `The Hunt (Jagten)`.
 
 **Still open.**
 
-- The model and the question of the experiment. The fourth trial decides.
-- Speed. At 31 seconds per answer, 1,440 calls to the 9B model take about 12 hours, which is two Kaggle
+- Whether the genres and new-things sentences move the 9B model's lists enough to explain anything.
+  The work plan fixes the final conditions on 26 January.
+- Speed. At 32 seconds per answer, 1,440 calls to the 9B model take about 13 hours, which is two Kaggle
   sessions. With fp16 numbers instead of bf16 an answer took 27 seconds, but 8 of 18 lists changed, so the
   answers stay in bf16. The board names vLLM for the batch runs, which would be faster and is not built.
 
@@ -366,7 +383,7 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 | `pilot/data32m.py`, `pilot/run32m.py`, `pilot/analysis32m.py` | MovieLens 32M: candidate lists, agent runs, analysis |
 | `pilot/compare_ids.py` | Compares trials 1 and 2: films labelled C01 to C20 or A to T |
 | `pilot/compare_prompts.py` | Compares trials 1, 3 and 4 and picks the model and the question of the experiment |
-| `notebooks/run_32m.ipynb` | The 32M runs on Kaggle, now the fourth trial |
+| `notebooks/run_32m.ipynb` | The 32M runs on Kaggle, now the full experiment |
 | `pilot/v1/` | The first, most basic pilot (mainstream vs niche, 3 orders), kept for reference |
 
 ## Project Status
@@ -376,8 +393,8 @@ Its niche sentence reduced popularity by 13.7 percentile points. The ALS candida
 sets were generated separately on 16 December, and their 160 agent calls ran on 26 December.
 
 For the MovieLens 32M experiment the candidate lists, the runner and the analysis are in place,
-and the first trial is done. The next step is a second trial with letters as film IDs. After it
-the team fixes the final conditions (see "Still open" above).
+and four trials with the separate trial user are done. They picked the model and the question of the
+experiment. The next step is the experiment over ten users (see "Still open" above).
 
 ## Team
 

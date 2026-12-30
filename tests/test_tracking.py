@@ -67,7 +67,7 @@ def test_each_run_has_its_own_place_in_the_store(tmp_path, monkeypatch):
     assert settings == {"trial1": {("v3_genres", "random_v1")}, "trial2": {("v4_letters", "random_v1")},
                         "trial3": {("v3_genres", "cyclic_v2")}, "trial4_ratings": {("v5_ratings", "cyclic_v2")},
                         "trial4_no_genres": {("v6_no_genres", "cyclic_v2")},
-                        "trial4_both": {("v7_ratings_no_genres", "cyclic_v2")}, "experiment": {("v3_genres", "cyclic_v2")}}
+                        "trial4_both": {("v7_ratings_no_genres", "cyclic_v2")}, "experiment": {("v5_ratings", "cyclic_v2")}}
     assert all(len(runs(tmp_path / "mlflow", f"ml32m-{run}")) == 2 for run in R.RUNS)
 
 

@@ -42,7 +42,7 @@ def test_the_grid_matches_the_work_plan():
     assert len(cells) == len(set(cells)) == 18 * 10 * 4 * 2
     assert {sets["sets"][c[1]]["role"] for c in cells} == {"experiment"}
     assert [len(list(R.grid(sets, run))) for run in R.RUNS] == [108, 108, 144, 144, 144, 144, 1440]
-    assert R.RUNS["trial3"][1:] == R.RUNS["experiment"][1:]  # until trial 4 decides about the question
+    assert R.RUNS["trial4_ratings"][1:] == R.RUNS["experiment"][1:]  # the question that trial 4 chose
 
 
 def test_every_film_visits_each_quarter_of_the_list_once():

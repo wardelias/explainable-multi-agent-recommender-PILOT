@@ -311,7 +311,7 @@ footer a { color: #fff; }
       <div><h3>How far to trust this</h3>
         <ul class="rows" style="gap:8px">
           <li>Two users and one small model. This shows the method works, not what most people would like.</li>
-          <li>A bigger model, Qwen3.5-9B, hardly followed the popularity sentence for the one user we tried. Its four agents nearly agree. To compare, choose 32M viewers and switch the language model.</li>
+          <li>A bigger model, Qwen3.5-9B, hardly followed the popularity sentence until its question also showed how many viewers rated each film. Its answers here come from that question, for one trial user. It then mostly picks films by that number. To compare, choose 32M viewers and switch the language model.</li>
           <li>Counting both wordings of a question as one, the popularity effect has p&nbsp;=&nbsp;<span id="p-joint"></span> after correction. The usual limit is 0.05.</li>
           <li>In all 320 answers, first place went to one of the first nine films in the question. So the winner depends on the order too, not only on taste.</li>
           <li>The two film sources ran on different computers, so compare them with care.</li>
@@ -422,8 +422,9 @@ function singleChanges(user, panel) {
 function promptText(source, user, cellKey, code, slots) {
   const order = user.answers[cellKey].order;
   const fill = { h: i => user.history[i], t: i => slots[i].sentences[+code[i]],
-                 c: i => user.films[order[i]].title, g: i => user.films[order[i]].genres.join(", ") };
-  return source.prompts[cellKey[0]].replace(/\{([htcg])(\d+)\}|\{genres\}/g, (_, k, i) => k ? fill[k](+i) : user.genres);
+                 c: i => user.films[order[i]].title, g: i => user.films[order[i]].genres.join(", "),
+                 n: i => user.films[order[i]].ratings.toLocaleString("en-US") };
+  return source.prompts[cellKey[0]].replace(/\{([htcgn])(\d+)\}|\{genres\}/g, (_, k, i) => k ? fill[k](+i) : user.genres);
 }
 </script>
 
@@ -543,7 +544,7 @@ function whyFilm(v, f) {
     : `It would ${now.top ? "drop out of" : "enter"} the top 10 ${and(turning.slice(0, 3), "or")}${more}.`;
   return `<div class="why">
     <ul class="votes">${v.active.map(i => { const r = v.now.ranks[f]?.[i]; return `<li class="a${i}"><span class="dot"></span><span>${esc(AGENTS[i].name)}: ${r ? `<b>${nth(r)}</b>` : "not picked"}</span></li>`; }).join("")}</ul>
-    <p>${verdict} ${info.ratings.toLocaleString("en")} people rated it, more than ${Math.floor(info.pct)}% of films get. The agents were not told this.</p>
+    <p>${verdict} ${info.ratings.toLocaleString("en")} people rated it, more than ${Math.floor(info.pct)}% of films get. ${v.source.ratings ? "The agents saw this number of ratings." : "The agents were not told this."}</p>
     <table class="what"><thead><tr><th scope="col">Tap a change to try it</th><th scope="col">Place</th><th scope="col">In the top 10</th></tr></thead><tbody>
       <tr><th scope="row">As it is now</th><td>${placeText(now.place)}</td><td>${strip(now.all)}</td></tr>
       ${shown.map((c, i) => `<tr><th scope="row"><button id="try-${c.kind}-${c.agent}-${c.slot ?? ""}" data-act="try:${encodeURIComponent(JSON.stringify(c.panel))}:${c.agent}">${Cap(changeText(c))}</button></th><td>${placeText(c.place)}</td><td>${strip(c.all)}</td></tr>`).join("")}

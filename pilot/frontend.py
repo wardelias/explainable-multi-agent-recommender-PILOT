@@ -47,13 +47,20 @@ def persona_code(spec) -> str:
     return "".join("0" if spec[slot] == C.REFERENCE[slot] else "1" for slot in C.SLOTS)
 
 
-def prompt_template(wording: str, version: str, with_genres: bool = False) -> str:
-    """The prompt with {h0}.. for history, {t0}.. for taste, {c0}/{g0}.. for the candidates."""
+class _Hole(str):
+    """A placeholder that stays as it is where the prompt formats a number."""
+
+    def __format__(self, spec: str) -> str:
+        return str(self)
+
+
+def prompt_template(wording: str, version: str, with_genres: bool = False, ratings: bool = False) -> str:
+    """The prompt with {h0}.. for history, {t0}.. for taste, {c0}/{g0}/{n0}.. for the candidates."""
     return user_prompt([{"title": f"{{h{i}}}"} for i in range(C.HISTORY_LEN)],
                        [f"{{t{i}}}" for i in range(len(C.SLOTS))],
-                       [{"title": f"{{c{i}}}", "genres": [f"{{g{i}}}"]}
+                       [{"title": f"{{c{i}}}", "genres": [f"{{g{i}}}"], "n_ratings": _Hole(f"{{n{i}}}")}
                         for i in range(C.N_POPULAR + C.N_LONG_TAIL)],
-                       wording, version, ["{genres}"] if with_genres else None)
+                       wording, version, ["{genres}"] if with_genres else None, ratings=ratings)
 
 
 def user_case(cset: dict, runs: list[dict], score: str, title=lambda t: t, genres: str = "") -> dict:
@@ -132,25 +139,27 @@ def pilot_source(recommender: str, short: str, name: str, about: str) -> dict:
 
 
 def sources_32m(folder: Path = run32m.RESULTS_DIR) -> list[dict]:
-    """The newest 32M run of each model, small model first, without the trial with letters and trial 4.
+    """The newest 32M run of each model, small model first: of trial 4, only the question it chose.
 
     "of" ties the bigger model to the same choice of films, so the page offers it as a second model.
     Users without any answer are left out.
     """
     sets, newest = run32m.load_sets(), {}
-    for run in ("experiment", "trial3", "trial1"):
-        model = run32m.RUNS[run].model
-        if model not in newest and (records := run32m.Store(folder, run, sets).records()):
-            newest[model] = records
+    for run in ("experiment", "trial4_ratings", "trial1"):
+        how = run32m.RUNS[run]
+        if how.model not in newest and (records := run32m.Store(folder, run, sets).records()):
+            newest[how.model] = how, records
     out: list[dict] = []
     for model in sorted(newest):
+        how, records = newest[model]
         users = [user_case(s, mine, "als_score", run32m.tidy_title, ", ".join(run32m.favourite_genres(s)))
-                 for i, s in enumerate(sets["sets"]) if (mine := [r for r in newest[model] if r["set_idx"] == i])]
+                 for i, s in enumerate(sets["sets"]) if (mine := [r for r in records if r["set_idx"] == i])]
         out.append({
             "id": f"ml32m-{model.split('-')[-1].lower()}", "short": "32M viewers", "name": "Similar viewers, 32M (ALS)",
             "about": "the same method (ALS), learned from 32 million ratings.", "dataset": "MovieLens 32M",
             "model": model, "of": out[0]["id"] if out else None,
-            "prompts": {w: prompt_template(w, "v2_no_example", True) for w in C.WORDINGS},
+            "prompts": {w: prompt_template(w, "v2_no_example", how.genres, how.ratings) for w in C.WORDINGS},
+            "ratings": how.ratings,
             "users": users, "evidence": None,
         })
     return out
