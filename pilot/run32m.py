@@ -19,9 +19,10 @@ trials, as in the pilot, first place always went to one of the first nine films 
 list, with the labels C01 to C20 as well as A to T. So the experiment shows each list in four
 rotated orders: every film is in the top quarter once, and in each other quarter once.
 
-In the third trial the 9B model hardly followed the popularity sentence. The fourth trial asks it
-the same questions in three other ways. The model and the question of the experiment follow from
-that, by the rule in pilot/compare_prompts.py. Do not start the experiment before.
+In the third trial the 9B model hardly followed the popularity sentence. The fourth trial asked it
+the same questions in three other ways. By the rule in pilot/compare_prompts.py, written before that
+trial, the experiment asks the 9B model and shows how many viewers rated each film
+(results/main_ml32m/prompts_comparison.md).
 
 Every call is saved as one JSON line and logged in MLflow (results/main_ml32m/mlflow).
 The MLflow store holds absolute paths, so on another computer fill it from the JSON lines:
@@ -77,7 +78,7 @@ RUNS = {
     "trial4_ratings": Run("dry_run", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4, ratings=True),
     "trial4_no_genres": Run("dry_run", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4, genres=False),
     "trial4_both": Run("dry_run", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4, genres=False, ratings=True),
-    "experiment": Run("experiment", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4),
+    "experiment": Run("experiment", C.FINAL_MODEL_ID, "numbers", "cyclic_v2", 4, ratings=True),
 }
 
 # "mainstream-broad-similar-blue" ... "niche-narrow-different-green", then the two controls.
