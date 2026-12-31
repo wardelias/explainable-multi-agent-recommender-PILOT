@@ -141,7 +141,7 @@ def pilot_source(recommender: str, short: str, name: str, about: str) -> dict:
 def sources_32m(folder: Path = run32m.RESULTS_DIR) -> list[dict]:
     """The newest 32M run of each model, small model first: of trial 4, only the question it chose.
 
-    "of" ties the bigger model to the same choice of films, so the page offers it as a second model.
+    "of" ties the bigger model to the same users and films, so the page offers it as a second model.
     Users without any answer are left out.
     """
     sets, newest = run32m.load_sets(), {}
@@ -154,10 +154,13 @@ def sources_32m(folder: Path = run32m.RESULTS_DIR) -> list[dict]:
         how, records = newest[model]
         users = [user_case(s, mine, "als_score", run32m.tidy_title, ", ".join(run32m.favourite_genres(s)))
                  for i, s in enumerate(sets["sets"]) if (mine := [r for r in records if r["set_idx"] == i])]
+        # the page offers a second model only for the same users: the experiment has other users than the trial
+        same = bool(out) and [u["id"] for u in users] == [u["id"] for u in out[0]["users"]]
         out.append({
-            "id": f"ml32m-{model.split('-')[-1].lower()}", "short": "32M viewers", "name": "Similar viewers, 32M (ALS)",
+            "id": f"ml32m-{model.split('-')[-1].lower()}", "short": "32M experiment" if out and not same else "32M viewers",
+            "name": "Similar viewers, 32M (ALS)",
             "about": "the same method (ALS), learned from 32 million ratings.", "dataset": "MovieLens 32M",
-            "model": model, "of": out[0]["id"] if out else None,
+            "model": model, "of": out[0]["id"] if same else None,
             "prompts": {w: prompt_template(w, "v2_no_example", how.genres, how.ratings) for w in C.WORDINGS},
             "ratings": how.ratings,
             "users": users, "evidence": None,
