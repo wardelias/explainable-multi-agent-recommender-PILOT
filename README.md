@@ -230,7 +230,7 @@ committed, so the step below does not need the download.
 | `trial2`, 28 December | trial user | Qwen3.5-4B | A to T | 3 shuffled | 108 |
 | `trial3`, 29 December | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 144 |
 | `trial4_ratings`, `trial4_no_genres`, `trial4_both`, 30 December | trial user | Qwen3.5-9B | C01 to C20 | 4 rotated | 3 x 144 |
-| `experiment`, next | ten users | Qwen3.5-9B, number of ratings shown | C01 to C20 | 4 rotated | 1,440 |
+| `experiment`, 30 and 31 December | ten users | Qwen3.5-9B, number of ratings shown | C01 to C20 | 4 rotated | 1,440 |
 
 Every run has 16 personas (4 attributes x 2 levels), 2 controls and 2 wordings. The 9B model needs
 about 20 GB of GPU memory, which does not fit on Colab's free T4. So
@@ -318,6 +318,28 @@ a little-known persona among the ten least rated (chance: 5). The other sentence
 genres sentence replaces 0.98 films and the new-things sentence 0.70, against 0.47 for the colour. This is
 one user. The experiment tests each sentence over ten users.
 
+**What the experiment showed.** All 1,440 answers were valid, and 18 of 18 repeated calls gave the
+identical list. It ran in two Kaggle sessions ([summary](results/main_ml32m/experiment_summary.md)).
+
+| Sentence | Films of ten replaced | Extra distance over order noise | What happened |
+|---|---:|---:|---|
+| Popularity (well-known to little-known) | 7.2 | 0.522 | followed: popularity fell 41.1 percentile points, for 10 of 10 users |
+| Genres (many to few) | 0.6 | 0.003 | not followed: the lists did not get narrower (p 0.246) |
+| New things | 0.6 | 0.002 | followed, but barely (distance from history +0.001) |
+| Favourite colour (placebo) | 0.3 | 0.000 | no effect |
+
+- **The explanations.** Undoing a sentence that an explanation blames moved the list back 175 of 196
+  times. The trait that an agent names says nothing: agents named the popularity taste in 1,250 of
+  1,280 lists, whatever moved them (no better than habit, p 1.000). The counterfactual is the evidence,
+  not the model's own reason.
+- **What the popularity sentence does.** It works largely as a sort by the number of ratings shown:
+  8.8 of the ten films of a well-known persona are among the ten most rated of the 20, and 8.1 of a
+  little-known persona among the ten least rated (chance: 5).
+- **The four agents differ.** The Hidden-Gem Explorer and the Deep-Cut Fan share 1.6 and 2.2 films with
+  the recommender's own top 10, the other two 8.9 and 8.8.
+- **Place in the prompt** still matters for first place: 59% of first places went to the first five films
+  shown. The rotated orders give every film the same turn there.
+
 **What changed since the 1M pilot.** Four proposals from the pilot are in: the format line has no
 example IDs, an agent may write 400 characters of rationale instead of 200, each sentence is
 judged against the placebo, and interactions are reported. The shared part of the prompt also
@@ -326,11 +348,9 @@ asks. Titles such as `Hunt, The (Jagten)` read `The Hunt (Jagten)`.
 
 **Still open.**
 
-- Whether the genres and new-things sentences move the 9B model's lists enough to explain anything.
-  The work plan fixes the final conditions on 26 January.
-- Speed. At 32 seconds per answer, 1,440 calls to the 9B model take about 13 hours, which is two Kaggle
-  sessions. With fp16 numbers instead of bf16 an answer took 27 seconds, but 8 of 18 lists changed, so the
-  answers stay in bf16. The board names vLLM for the batch runs, which would be faster and is not built.
+- Two of the three taste sentences hardly move the lists, so only the popularity taste has much to
+  explain. Whether to reword them, or to report this as a result, is for the team and the supervisors.
+- The interface, then the usability test.
 
 [The analysis](pilot/analysis32m.py) was written before any 32M answer existed, so its tests
 were not chosen after seeing results. The changes above came after the first two trials and before
@@ -383,7 +403,7 @@ python -m pilot.app                 # Gradio UI on http://127.0.0.1:7860
 | `pilot/data32m.py`, `pilot/run32m.py`, `pilot/analysis32m.py` | MovieLens 32M: candidate lists, agent runs, analysis |
 | `pilot/compare_ids.py` | Compares trials 1 and 2: films labelled C01 to C20 or A to T |
 | `pilot/compare_prompts.py` | Compares trials 1, 3 and 4 and picks the model and the question of the experiment |
-| `notebooks/run_32m.ipynb` | The 32M runs on Kaggle, now the full experiment |
+| `notebooks/run_32m.ipynb` | The 32M runs on Kaggle, the full experiment included |
 | `pilot/v1/` | The first, most basic pilot (mainstream vs niche, 3 orders), kept for reference |
 
 ## Project Status
@@ -392,9 +412,8 @@ The [original pilot](PILOT.md) recorded 160 valid content-based calls on 14 Dece
 Its niche sentence reduced popularity by 13.7 percentile points. The ALS candidate
 sets were generated separately on 16 December, and their 160 agent calls ran on 26 December.
 
-For the MovieLens 32M experiment the candidate lists, the runner and the analysis are in place,
-and four trials with the separate trial user are done. They picked the model and the question of the
-experiment. The next step is the experiment over ten users (see "Still open" above).
+The MovieLens 32M experiment ran on 30 and 31 December: 1,440 valid answers from ten users (see "What
+the experiment showed" above). Next are the team's reading of the results and the interface.
 
 ## Team
 
